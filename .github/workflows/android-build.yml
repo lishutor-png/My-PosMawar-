@@ -51,14 +51,93 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install required Android SDK platform & build-tools
+      - name: Setup Android SDK & required packages
         shell: bash
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platform-tools" "build-tools;36.0.0" "platforms;android-36.1"
+          set -euo pipefail
+
+          # Gunakan ANDROID_HOME / ANDROID_SDK_ROOT dari runner ubuntu-latest jika tersedia.
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_ROOT"
+
+          # Cari sdkmanager dari cmdline-tools yang sudah terpasang di runner.
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            FOUND="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [ -n "$FOUND" ] && [ -x "$FOUND" ]; then
+              SDKMANAGER="$FOUND"
+            elif command -v sdkmanager >/dev/null 2>&1; then
+              SDKMANAGER="$(command -v sdkmanager)"
+            fi
+          fi
+
+          # Pasang Google Android cmdline-tools hanya jika sdkmanager belum tersedia.
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager tidak ditemukan, mengunduh Android command-line tools resmi..."
+            TMP_DIR="$(mktemp -d)"
+            CMDLINE_URL="https://dl.google.com/android/repository/commandlinetools-linux-14742923_latest.zip"
+            curl -fsSL "$CMDLINE_URL" -o "$TMP_DIR/cmdline-tools.zip"
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            unzip -q "$TMP_DIR/cmdline-tools.zip" -d "$TMP_DIR/extracted"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv "$TMP_DIR/extracted/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            rm -rf "$TMP_DIR"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            chmod +x "$SDKMANAGER"
+          fi
+
+          CMDLINE_BIN_DIR="$(dirname "$SDKMANAGER")"
+          PLATFORM_TOOLS_DIR="$SDK_ROOT/platform-tools"
+
+          # Ekspor environment variables & PATH untuk seluruh langkah berikutnya.
+          {
+            echo "ANDROID_HOME=$SDK_ROOT"
+            echo "ANDROID_SDK_ROOT=$SDK_ROOT"
+          } >> "$GITHUB_ENV"
+          {
+            echo "$CMDLINE_BIN_DIR"
+            echo "$PLATFORM_TOOLS_DIR"
+          } >> "$GITHUB_PATH"
+
+          # Terima seluruh lisensi SDK dengan aman terhadap pipefail (menghindari exit code 141 SIGPIPE dari yes).
+          (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null
+
+          # Perbarui cmdline-tools hanya jika android-36.1 belum tersedia dan belum dikenali oleh sdkmanager saat ini.
+          if [ ! -d "$SDK_ROOT/platforms/android-36.1" ]; then
+            if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -q "platforms;android-36.1"; then
+              echo "Memperbarui cmdline-tools;latest agar mendukung platforms;android-36.1..."
+              "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "cmdline-tools;latest"
+              NEW_SM="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+              if [ -n "$NEW_SM" ] && [ -x "$NEW_SM" ]; then
+                SDKMANAGER="$NEW_SM"
+                echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+              fi
+              (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null
+            fi
+          fi
+
+          # Pasang komponen SDK sesuai konfigurasi aktual proyek:
+          # - app/build.gradle.kts: compileSdk release(36) minorApiLevel=1 -> platforms;android-36.1
+          # - AGP 9.1.1 default build-tools -> build-tools;36.0.0
+          # - adb/fastboot & utilitas dasar -> platform-tools
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
+            "platform-tools" \
+            "build-tools;36.0.0" \
+            "platforms;android-36.1"
+
+          # Verifikasi direktori komponen wajib benar-benar tersedia.
+          for REQUIRED_DIR in \
+            "$SDK_ROOT/platform-tools" \
+            "$SDK_ROOT/build-tools/36.0.0" \
+            "$SDK_ROOT/platforms/android-36.1"
+          do
+            if [ ! -d "$REQUIRED_DIR" ]; then
+              echo "::error::Komponen Android SDK tidak ditemukan: $REQUIRED_DIR"
+              exit 1
+            fi
+          done
 
       - name: Setup Gradle (via Gradle Wrapper)
         uses: gradle/actions/setup-gradle@v4
@@ -67,9 +146,33 @@ jobs:
 
       - name: Ensure Gradle Wrapper is executable
         shell: bash
+        run: chmod +x gradlew
+
+      - name: Diagnostics (Java, Gradle, Android SDK)
+        shell: bash
         run: |
-          chmod +x gradlew
+          set -euo pipefail
+          echo "=== Java ==="
+          java -version
+          javac -version
+
+          echo "=== Gradle Wrapper ==="
           ./gradlew --version
+
+          echo "=== Android SDK Location ==="
+          echo "ANDROID_HOME=${ANDROID_HOME:-<unset>}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<unset>}"
+          echo "sdkmanager=$(command -v sdkmanager || echo '<not in PATH>')"
+          echo "platform-tools=$(ls -d "${ANDROID_HOME}/platform-tools" 2>/dev/null || echo '<missing>')"
+
+          echo "=== Relevant Installed SDK Packages ==="
+          ls -1 "${ANDROID_HOME}/platforms" 2>/dev/null | sed 's/^/platform: /' || true
+          ls -1 "${ANDROID_HOME}/build-tools" 2>/dev/null | sed 's/^/build-tools: /' || true
+          if command -v sdkmanager >/dev/null 2>&1; then
+            sdkmanager --sdk_root="${ANDROID_HOME}" --list_installed 2>/dev/null \
+              | grep -E "Installed packages:|platform-tools|cmdline-tools|build-tools;36|platforms;android-36" \
+              || true
+          fi
 
       - name: Prepare debug keystore (ephemeral if absent)
         shell: bash
@@ -77,10 +180,9 @@ jobs:
           if [ ! -f "debug.keystore" ]; then
             if [ -f "debug.keystore.base64" ]; then
               base64 --decode debug.keystore.base64 > debug.keystore
-              echo "Debug keystore dipulihkan dari debug.keystore.base64."
+              echo "Debug keystore dipulihkan sementara dari debug.keystore.base64."
             else
               keytool -genkeypair \
-                -v \
                 -keystore debug.keystore \
                 -storepass android \
                 -alias androiddebugkey \
