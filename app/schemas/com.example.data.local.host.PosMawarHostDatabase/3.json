@@ -1,0 +1,3482 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "19669601010aed251ad282e5d0c54407",
+    "entities": [
+      {
+        "tableName": "families",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`family_id` TEXT NOT NULL, `family_card_number` TEXT, `head_of_family_name` TEXT NOT NULL, `address` TEXT NOT NULL, `rt` TEXT, `rw` TEXT NOT NULL, `village` TEXT NOT NULL, `notes` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`family_id`))",
+        "fields": [
+          {
+            "fieldPath": "familyId",
+            "columnName": "family_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "familyCardNumber",
+            "columnName": "family_card_number",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "headOfFamilyName",
+            "columnName": "head_of_family_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rt",
+            "columnName": "rt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rw",
+            "columnName": "rw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "village",
+            "columnName": "village",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "family_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_families_family_card_number",
+            "unique": false,
+            "columnNames": [
+              "family_card_number"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_families_family_card_number` ON `${TABLE_NAME}` (`family_card_number`)"
+          },
+          {
+            "name": "index_families_head_of_family_name",
+            "unique": false,
+            "columnNames": [
+              "head_of_family_name"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_families_head_of_family_name` ON `${TABLE_NAME}` (`head_of_family_name`)"
+          },
+          {
+            "name": "index_families_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_families_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ]
+      },
+      {
+        "tableName": "participants",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`participant_id` TEXT NOT NULL, `family_id` TEXT, `participant_code` TEXT NOT NULL, `nik_normalized` TEXT, `full_name` TEXT NOT NULL, `normalized_name` TEXT NOT NULL, `gender` TEXT NOT NULL, `birth_date` TEXT NOT NULL, `primary_category` TEXT NOT NULL, `address` TEXT NOT NULL, `status` TEXT NOT NULL, `guardian_name` TEXT, `registration_note` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`participant_id`), FOREIGN KEY(`family_id`) REFERENCES `families`(`family_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "familyId",
+            "columnName": "family_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "participantCode",
+            "columnName": "participant_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nikNormalized",
+            "columnName": "nik_normalized",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fullName",
+            "columnName": "full_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "normalizedName",
+            "columnName": "normalized_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gender",
+            "columnName": "gender",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "birthDate",
+            "columnName": "birth_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryCategory",
+            "columnName": "primary_category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "guardianName",
+            "columnName": "guardian_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "registrationNote",
+            "columnName": "registration_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "participant_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_participants_participant_code",
+            "unique": true,
+            "columnNames": [
+              "participant_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_participants_participant_code` ON `${TABLE_NAME}` (`participant_code`)"
+          },
+          {
+            "name": "index_participants_family_id",
+            "unique": false,
+            "columnNames": [
+              "family_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participants_family_id` ON `${TABLE_NAME}` (`family_id`)"
+          },
+          {
+            "name": "index_participants_nik_normalized",
+            "unique": false,
+            "columnNames": [
+              "nik_normalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participants_nik_normalized` ON `${TABLE_NAME}` (`nik_normalized`)"
+          },
+          {
+            "name": "index_participants_normalized_name_birth_date",
+            "unique": false,
+            "columnNames": [
+              "normalized_name",
+              "birth_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participants_normalized_name_birth_date` ON `${TABLE_NAME}` (`normalized_name`, `birth_date`)"
+          },
+          {
+            "name": "index_participants_primary_category_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "primary_category",
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participants_primary_category_is_deleted` ON `${TABLE_NAME}` (`primary_category`, `is_deleted`)"
+          },
+          {
+            "name": "index_participants_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participants_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "families",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "family_id"
+            ],
+            "referencedColumns": [
+              "family_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "participant_contacts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`contact_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `contact_type` TEXT NOT NULL, `contact_value` TEXT NOT NULL, `contact_label` TEXT, `is_primary` INTEGER NOT NULL, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`contact_id`), FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "contactId",
+            "columnName": "contact_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contactType",
+            "columnName": "contact_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contactValue",
+            "columnName": "contact_value",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contactLabel",
+            "columnName": "contact_label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isPrimary",
+            "columnName": "is_primary",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "contact_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_participant_contacts_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participant_contacts_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_participant_contacts_participant_id_is_primary",
+            "unique": false,
+            "columnNames": [
+              "participant_id",
+              "is_primary"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participant_contacts_participant_id_is_primary` ON `${TABLE_NAME}` (`participant_id`, `is_primary`)"
+          },
+          {
+            "name": "index_participant_contacts_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participant_contacts_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "participant_qr",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`qr_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `qr_token` TEXT NOT NULL, `is_active` INTEGER NOT NULL, `issued_at` INTEGER NOT NULL, `revoked_at` INTEGER, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`qr_id`), FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "qrId",
+            "columnName": "qr_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "qrToken",
+            "columnName": "qr_token",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isActive",
+            "columnName": "is_active",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "issuedAt",
+            "columnName": "issued_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revokedAt",
+            "columnName": "revoked_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "qr_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_participant_qr_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participant_qr_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_participant_qr_qr_token",
+            "unique": true,
+            "columnNames": [
+              "qr_token"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_participant_qr_qr_token` ON `${TABLE_NAME}` (`qr_token`)"
+          },
+          {
+            "name": "index_participant_qr_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participant_qr_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "participant_category_history",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`history_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `category_code` TEXT NOT NULL, `effective_from` INTEGER NOT NULL, `effective_until` INTEGER, `change_reason` TEXT, `is_active` INTEGER NOT NULL, `is_deleted` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`history_id`), FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "historyId",
+            "columnName": "history_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoryCode",
+            "columnName": "category_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "effectiveFrom",
+            "columnName": "effective_from",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "effectiveUntil",
+            "columnName": "effective_until",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "changeReason",
+            "columnName": "change_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isActive",
+            "columnName": "is_active",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "history_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_participant_category_history_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participant_category_history_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_participant_category_history_participant_id_is_active",
+            "unique": false,
+            "columnNames": [
+              "participant_id",
+              "is_active"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participant_category_history_participant_id_is_active` ON `${TABLE_NAME}` (`participant_id`, `is_active`)"
+          },
+          {
+            "name": "index_participant_category_history_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_participant_category_history_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "pregnancies",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`pregnancy_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `pregnancy_order` INTEGER NOT NULL, `hpht_date` TEXT, `estimated_due_date` TEXT, `pregnancy_status` TEXT NOT NULL, `risk_note` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`pregnancy_id`), FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "pregnancyId",
+            "columnName": "pregnancy_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pregnancyOrder",
+            "columnName": "pregnancy_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hphtDate",
+            "columnName": "hpht_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "estimatedDueDate",
+            "columnName": "estimated_due_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pregnancyStatus",
+            "columnName": "pregnancy_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "riskNote",
+            "columnName": "risk_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "pregnancy_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_pregnancies_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pregnancies_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_pregnancies_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pregnancies_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "mothers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mother_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `maternal_phase` TEXT NOT NULL, `delivery_date` TEXT, `breastfeeding_status` TEXT, `notes` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`mother_id`), FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "motherId",
+            "columnName": "mother_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maternalPhase",
+            "columnName": "maternal_phase",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deliveryDate",
+            "columnName": "delivery_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "breastfeedingStatus",
+            "columnName": "breastfeeding_status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "mother_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_mothers_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mothers_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_mothers_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mothers_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "children",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`child_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `mother_participant_id` TEXT, `age_group` TEXT NOT NULL, `birth_weight_grams` INTEGER, `birth_length_cm` REAL, `birth_order` INTEGER, `notes` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`child_id`), FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`mother_participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "childId",
+            "columnName": "child_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motherParticipantId",
+            "columnName": "mother_participant_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ageGroup",
+            "columnName": "age_group",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "birthWeightGrams",
+            "columnName": "birth_weight_grams",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "birthLengthCm",
+            "columnName": "birth_length_cm",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "birthOrder",
+            "columnName": "birth_order",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "child_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_children_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_children_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_children_mother_participant_id",
+            "unique": false,
+            "columnNames": [
+              "mother_participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_children_mother_participant_id` ON `${TABLE_NAME}` (`mother_participant_id`)"
+          },
+          {
+            "name": "index_children_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_children_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          },
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "mother_participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "elderly",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`elderly_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `independence_status` TEXT NOT NULL, `chronic_risk_summary` TEXT, `caregiver_contact_name` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`elderly_id`), FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "elderlyId",
+            "columnName": "elderly_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "independenceStatus",
+            "columnName": "independence_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chronicRiskSummary",
+            "columnName": "chronic_risk_summary",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "caregiverContactName",
+            "columnName": "caregiver_contact_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "elderly_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_elderly_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_elderly_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_elderly_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_elderly_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "users",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`user_id` TEXT NOT NULL, `username` TEXT NOT NULL, `full_name` TEXT NOT NULL, `role_code` TEXT NOT NULL, `pin_hash` TEXT, `is_active` INTEGER NOT NULL, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`user_id`))",
+        "fields": [
+          {
+            "fieldPath": "userId",
+            "columnName": "user_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "username",
+            "columnName": "username",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullName",
+            "columnName": "full_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "roleCode",
+            "columnName": "role_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pinHash",
+            "columnName": "pin_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isActive",
+            "columnName": "is_active",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "user_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_users_username",
+            "unique": true,
+            "columnNames": [
+              "username"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_users_username` ON `${TABLE_NAME}` (`username`)"
+          },
+          {
+            "name": "index_users_role_code",
+            "unique": false,
+            "columnNames": [
+              "role_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_users_role_code` ON `${TABLE_NAME}` (`role_code`)"
+          },
+          {
+            "name": "index_users_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_users_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ]
+      },
+      {
+        "tableName": "devices",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`device_id` TEXT NOT NULL, `device_identifier` TEXT NOT NULL, `device_name` TEXT NOT NULL, `device_mode` TEXT NOT NULL, `assigned_user_id` TEXT, `last_known_ip` TEXT, `is_trusted` INTEGER NOT NULL, `last_seen_at` INTEGER, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`device_id`), FOREIGN KEY(`assigned_user_id`) REFERENCES `users`(`user_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceIdentifier",
+            "columnName": "device_identifier",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceName",
+            "columnName": "device_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceMode",
+            "columnName": "device_mode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "assignedUserId",
+            "columnName": "assigned_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastKnownIp",
+            "columnName": "last_known_ip",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isTrusted",
+            "columnName": "is_trusted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenAt",
+            "columnName": "last_seen_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "device_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_devices_device_identifier",
+            "unique": true,
+            "columnNames": [
+              "device_identifier"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_devices_device_identifier` ON `${TABLE_NAME}` (`device_identifier`)"
+          },
+          {
+            "name": "index_devices_assigned_user_id",
+            "unique": false,
+            "columnNames": [
+              "assigned_user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_devices_assigned_user_id` ON `${TABLE_NAME}` (`assigned_user_id`)"
+          },
+          {
+            "name": "index_devices_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_devices_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "users",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "assigned_user_id"
+            ],
+            "referencedColumns": [
+              "user_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "device_roles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`device_role_id` TEXT NOT NULL, `device_id` TEXT NOT NULL, `user_id` TEXT NOT NULL, `role_code` TEXT NOT NULL, `granted_at` INTEGER NOT NULL, `revoked_at` INTEGER, `is_active` INTEGER NOT NULL, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`device_role_id`), FOREIGN KEY(`device_id`) REFERENCES `devices`(`device_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`user_id`) REFERENCES `users`(`user_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "deviceRoleId",
+            "columnName": "device_role_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "user_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "roleCode",
+            "columnName": "role_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "grantedAt",
+            "columnName": "granted_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revokedAt",
+            "columnName": "revoked_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isActive",
+            "columnName": "is_active",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "device_role_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_device_roles_device_id",
+            "unique": false,
+            "columnNames": [
+              "device_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_device_roles_device_id` ON `${TABLE_NAME}` (`device_id`)"
+          },
+          {
+            "name": "index_device_roles_user_id",
+            "unique": false,
+            "columnNames": [
+              "user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_device_roles_user_id` ON `${TABLE_NAME}` (`user_id`)"
+          },
+          {
+            "name": "index_device_roles_device_id_user_id_role_code",
+            "unique": false,
+            "columnNames": [
+              "device_id",
+              "user_id",
+              "role_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_device_roles_device_id_user_id_role_code` ON `${TABLE_NAME}` (`device_id`, `user_id`, `role_code`)"
+          },
+          {
+            "name": "index_device_roles_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_device_roles_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "devices",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "device_id"
+            ],
+            "referencedColumns": [
+              "device_id"
+            ]
+          },
+          {
+            "table": "users",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "user_id"
+            ],
+            "referencedColumns": [
+              "user_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "permissions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`permission_id` TEXT NOT NULL, `permission_code` TEXT NOT NULL, `role_code` TEXT NOT NULL, `description` TEXT NOT NULL, `is_allowed` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`permission_id`))",
+        "fields": [
+          {
+            "fieldPath": "permissionId",
+            "columnName": "permission_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "permissionCode",
+            "columnName": "permission_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "roleCode",
+            "columnName": "role_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isAllowed",
+            "columnName": "is_allowed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "permission_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_permissions_role_code_permission_code",
+            "unique": true,
+            "columnNames": [
+              "role_code",
+              "permission_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_permissions_role_code_permission_code` ON `${TABLE_NAME}` (`role_code`, `permission_code`)"
+          },
+          {
+            "name": "index_permissions_permission_code",
+            "unique": false,
+            "columnNames": [
+              "permission_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_permissions_permission_code` ON `${TABLE_NAME}` (`permission_code`)"
+          }
+        ]
+      },
+      {
+        "tableName": "posyandu_sessions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`session_id` TEXT NOT NULL, `session_code` TEXT NOT NULL, `session_date` TEXT NOT NULL, `title` TEXT NOT NULL, `location_name` TEXT NOT NULL, `status` TEXT NOT NULL, `opened_by_user_id` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`session_id`), FOREIGN KEY(`opened_by_user_id`) REFERENCES `users`(`user_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionCode",
+            "columnName": "session_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionDate",
+            "columnName": "session_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "locationName",
+            "columnName": "location_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openedByUserId",
+            "columnName": "opened_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "session_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_posyandu_sessions_session_code",
+            "unique": true,
+            "columnNames": [
+              "session_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_posyandu_sessions_session_code` ON `${TABLE_NAME}` (`session_code`)"
+          },
+          {
+            "name": "index_posyandu_sessions_session_date",
+            "unique": false,
+            "columnNames": [
+              "session_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_posyandu_sessions_session_date` ON `${TABLE_NAME}` (`session_date`)"
+          },
+          {
+            "name": "index_posyandu_sessions_opened_by_user_id",
+            "unique": false,
+            "columnNames": [
+              "opened_by_user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_posyandu_sessions_opened_by_user_id` ON `${TABLE_NAME}` (`opened_by_user_id`)"
+          },
+          {
+            "name": "index_posyandu_sessions_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_posyandu_sessions_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "users",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "opened_by_user_id"
+            ],
+            "referencedColumns": [
+              "user_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "visits",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`visit_id` TEXT NOT NULL, `session_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `category_at_visit` TEXT NOT NULL, `queue_number` INTEGER NOT NULL, `visit_status` TEXT NOT NULL, `arrived_at` INTEGER NOT NULL, `completed_at` INTEGER, `recorded_by_user_id` TEXT, `recorded_device_id` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`visit_id`), FOREIGN KEY(`session_id`) REFERENCES `posyandu_sessions`(`session_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`recorded_by_user_id`) REFERENCES `users`(`user_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`recorded_device_id`) REFERENCES `devices`(`device_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "visitId",
+            "columnName": "visit_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoryAtVisit",
+            "columnName": "category_at_visit",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "queueNumber",
+            "columnName": "queue_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "visitStatus",
+            "columnName": "visit_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arrivedAt",
+            "columnName": "arrived_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completedAt",
+            "columnName": "completed_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "recordedByUserId",
+            "columnName": "recorded_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recordedDeviceId",
+            "columnName": "recorded_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "visit_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_visits_session_id",
+            "unique": false,
+            "columnNames": [
+              "session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visits_session_id` ON `${TABLE_NAME}` (`session_id`)"
+          },
+          {
+            "name": "index_visits_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visits_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_visits_session_id_participant_id",
+            "unique": false,
+            "columnNames": [
+              "session_id",
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visits_session_id_participant_id` ON `${TABLE_NAME}` (`session_id`, `participant_id`)"
+          },
+          {
+            "name": "index_visits_session_id_queue_number",
+            "unique": false,
+            "columnNames": [
+              "session_id",
+              "queue_number"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visits_session_id_queue_number` ON `${TABLE_NAME}` (`session_id`, `queue_number`)"
+          },
+          {
+            "name": "index_visits_recorded_by_user_id",
+            "unique": false,
+            "columnNames": [
+              "recorded_by_user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visits_recorded_by_user_id` ON `${TABLE_NAME}` (`recorded_by_user_id`)"
+          },
+          {
+            "name": "index_visits_recorded_device_id",
+            "unique": false,
+            "columnNames": [
+              "recorded_device_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visits_recorded_device_id` ON `${TABLE_NAME}` (`recorded_device_id`)"
+          },
+          {
+            "name": "index_visits_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visits_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "posyandu_sessions",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "session_id"
+            ],
+            "referencedColumns": [
+              "session_id"
+            ]
+          },
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          },
+          {
+            "table": "users",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "recorded_by_user_id"
+            ],
+            "referencedColumns": [
+              "user_id"
+            ]
+          },
+          {
+            "table": "devices",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "recorded_device_id"
+            ],
+            "referencedColumns": [
+              "device_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "visit_stations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`station_id` TEXT NOT NULL, `visit_id` TEXT NOT NULL, `station_code` TEXT NOT NULL, `station_status` TEXT NOT NULL, `handled_by_user_id` TEXT, `started_at` INTEGER, `finished_at` INTEGER, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`station_id`), FOREIGN KEY(`visit_id`) REFERENCES `visits`(`visit_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`handled_by_user_id`) REFERENCES `users`(`user_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "stationId",
+            "columnName": "station_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "visitId",
+            "columnName": "visit_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stationCode",
+            "columnName": "station_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stationStatus",
+            "columnName": "station_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "handledByUserId",
+            "columnName": "handled_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "startedAt",
+            "columnName": "started_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "finishedAt",
+            "columnName": "finished_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "station_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_visit_stations_visit_id",
+            "unique": false,
+            "columnNames": [
+              "visit_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visit_stations_visit_id` ON `${TABLE_NAME}` (`visit_id`)"
+          },
+          {
+            "name": "index_visit_stations_handled_by_user_id",
+            "unique": false,
+            "columnNames": [
+              "handled_by_user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visit_stations_handled_by_user_id` ON `${TABLE_NAME}` (`handled_by_user_id`)"
+          },
+          {
+            "name": "index_visit_stations_visit_id_station_code",
+            "unique": false,
+            "columnNames": [
+              "visit_id",
+              "station_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visit_stations_visit_id_station_code` ON `${TABLE_NAME}` (`visit_id`, `station_code`)"
+          },
+          {
+            "name": "index_visit_stations_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visit_stations_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "visits",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "visit_id"
+            ],
+            "referencedColumns": [
+              "visit_id"
+            ]
+          },
+          {
+            "table": "users",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "handled_by_user_id"
+            ],
+            "referencedColumns": [
+              "user_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "visit_events",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`event_id` TEXT NOT NULL, `visit_id` TEXT NOT NULL, `event_type` TEXT NOT NULL, `event_detail` TEXT, `actor_user_id` TEXT, `actor_device_id` TEXT, `occurred_at` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `version` INTEGER NOT NULL, PRIMARY KEY(`event_id`), FOREIGN KEY(`visit_id`) REFERENCES `visits`(`visit_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`actor_user_id`) REFERENCES `users`(`user_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`actor_device_id`) REFERENCES `devices`(`device_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "eventId",
+            "columnName": "event_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "visitId",
+            "columnName": "visit_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventType",
+            "columnName": "event_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventDetail",
+            "columnName": "event_detail",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "actorUserId",
+            "columnName": "actor_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "actorDeviceId",
+            "columnName": "actor_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "occurredAt",
+            "columnName": "occurred_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "event_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_visit_events_visit_id",
+            "unique": false,
+            "columnNames": [
+              "visit_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visit_events_visit_id` ON `${TABLE_NAME}` (`visit_id`)"
+          },
+          {
+            "name": "index_visit_events_actor_user_id",
+            "unique": false,
+            "columnNames": [
+              "actor_user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visit_events_actor_user_id` ON `${TABLE_NAME}` (`actor_user_id`)"
+          },
+          {
+            "name": "index_visit_events_actor_device_id",
+            "unique": false,
+            "columnNames": [
+              "actor_device_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visit_events_actor_device_id` ON `${TABLE_NAME}` (`actor_device_id`)"
+          },
+          {
+            "name": "index_visit_events_occurred_at",
+            "unique": false,
+            "columnNames": [
+              "occurred_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_visit_events_occurred_at` ON `${TABLE_NAME}` (`occurred_at`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "visits",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "visit_id"
+            ],
+            "referencedColumns": [
+              "visit_id"
+            ]
+          },
+          {
+            "table": "users",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "actor_user_id"
+            ],
+            "referencedColumns": [
+              "user_id"
+            ]
+          },
+          {
+            "table": "devices",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "actor_device_id"
+            ],
+            "referencedColumns": [
+              "device_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "measurements",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`measurement_id` TEXT NOT NULL, `visit_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `measurement_type` TEXT NOT NULL, `value_numeric` REAL, `value_text` TEXT, `unit` TEXT NOT NULL, `recorded_at` INTEGER NOT NULL, `recorded_by_user_id` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`measurement_id`), FOREIGN KEY(`visit_id`) REFERENCES `visits`(`visit_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`recorded_by_user_id`) REFERENCES `users`(`user_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "measurementId",
+            "columnName": "measurement_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "visitId",
+            "columnName": "visit_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "measurementType",
+            "columnName": "measurement_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "valueNumeric",
+            "columnName": "value_numeric",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "valueText",
+            "columnName": "value_text",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "unit",
+            "columnName": "unit",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedAt",
+            "columnName": "recorded_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedByUserId",
+            "columnName": "recorded_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "measurement_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_measurements_visit_id",
+            "unique": false,
+            "columnNames": [
+              "visit_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_measurements_visit_id` ON `${TABLE_NAME}` (`visit_id`)"
+          },
+          {
+            "name": "index_measurements_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_measurements_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_measurements_recorded_by_user_id",
+            "unique": false,
+            "columnNames": [
+              "recorded_by_user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_measurements_recorded_by_user_id` ON `${TABLE_NAME}` (`recorded_by_user_id`)"
+          },
+          {
+            "name": "index_measurements_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_measurements_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "visits",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "visit_id"
+            ],
+            "referencedColumns": [
+              "visit_id"
+            ]
+          },
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          },
+          {
+            "table": "users",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "recorded_by_user_id"
+            ],
+            "referencedColumns": [
+              "user_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "examinations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`examination_id` TEXT NOT NULL, `visit_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `exam_category` TEXT NOT NULL, `summary_note` TEXT, `clinical_note` TEXT, `examined_at` INTEGER NOT NULL, `examined_by_user_id` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`examination_id`), FOREIGN KEY(`visit_id`) REFERENCES `visits`(`visit_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`examined_by_user_id`) REFERENCES `users`(`user_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "examinationId",
+            "columnName": "examination_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "visitId",
+            "columnName": "visit_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "examCategory",
+            "columnName": "exam_category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "summaryNote",
+            "columnName": "summary_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "clinicalNote",
+            "columnName": "clinical_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "examinedAt",
+            "columnName": "examined_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "examinedByUserId",
+            "columnName": "examined_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "examination_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_examinations_visit_id",
+            "unique": false,
+            "columnNames": [
+              "visit_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_examinations_visit_id` ON `${TABLE_NAME}` (`visit_id`)"
+          },
+          {
+            "name": "index_examinations_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_examinations_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_examinations_examined_by_user_id",
+            "unique": false,
+            "columnNames": [
+              "examined_by_user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_examinations_examined_by_user_id` ON `${TABLE_NAME}` (`examined_by_user_id`)"
+          },
+          {
+            "name": "index_examinations_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_examinations_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "visits",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "visit_id"
+            ],
+            "referencedColumns": [
+              "visit_id"
+            ]
+          },
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          },
+          {
+            "table": "users",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "examined_by_user_id"
+            ],
+            "referencedColumns": [
+              "user_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "services",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`service_id` TEXT NOT NULL, `visit_id` TEXT NOT NULL, `participant_id` TEXT NOT NULL, `service_type` TEXT NOT NULL, `service_status` TEXT NOT NULL, `provided_at` INTEGER NOT NULL, `provided_by_user_id` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`service_id`), FOREIGN KEY(`visit_id`) REFERENCES `visits`(`visit_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`participant_id`) REFERENCES `participants`(`participant_id`) ON UPDATE CASCADE ON DELETE RESTRICT , FOREIGN KEY(`provided_by_user_id`) REFERENCES `users`(`user_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "serviceId",
+            "columnName": "service_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "visitId",
+            "columnName": "visit_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serviceType",
+            "columnName": "service_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serviceStatus",
+            "columnName": "service_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "providedAt",
+            "columnName": "provided_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "providedByUserId",
+            "columnName": "provided_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "service_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_services_visit_id",
+            "unique": false,
+            "columnNames": [
+              "visit_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_services_visit_id` ON `${TABLE_NAME}` (`visit_id`)"
+          },
+          {
+            "name": "index_services_participant_id",
+            "unique": false,
+            "columnNames": [
+              "participant_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_services_participant_id` ON `${TABLE_NAME}` (`participant_id`)"
+          },
+          {
+            "name": "index_services_provided_by_user_id",
+            "unique": false,
+            "columnNames": [
+              "provided_by_user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_services_provided_by_user_id` ON `${TABLE_NAME}` (`provided_by_user_id`)"
+          },
+          {
+            "name": "index_services_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_services_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "visits",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "visit_id"
+            ],
+            "referencedColumns": [
+              "visit_id"
+            ]
+          },
+          {
+            "table": "participants",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "participant_id"
+            ],
+            "referencedColumns": [
+              "participant_id"
+            ]
+          },
+          {
+            "table": "users",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "provided_by_user_id"
+            ],
+            "referencedColumns": [
+              "user_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "service_details",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`service_detail_id` TEXT NOT NULL, `service_id` TEXT NOT NULL, `detail_key` TEXT NOT NULL, `detail_value` TEXT NOT NULL, `unit` TEXT, `is_deleted` INTEGER NOT NULL, `deleted_at` INTEGER, `deleted_by_user_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `created_by_user_id` TEXT, `updated_by_user_id` TEXT, `version` INTEGER NOT NULL, PRIMARY KEY(`service_detail_id`), FOREIGN KEY(`service_id`) REFERENCES `services`(`service_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "serviceDetailId",
+            "columnName": "service_detail_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serviceId",
+            "columnName": "service_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detailKey",
+            "columnName": "detail_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detailValue",
+            "columnName": "detail_value",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unit",
+            "columnName": "unit",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deletedByUserId",
+            "columnName": "deleted_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUserId",
+            "columnName": "created_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedByUserId",
+            "columnName": "updated_by_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "service_detail_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_service_details_service_id",
+            "unique": false,
+            "columnNames": [
+              "service_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_service_details_service_id` ON `${TABLE_NAME}` (`service_id`)"
+          },
+          {
+            "name": "index_service_details_service_id_detail_key",
+            "unique": false,
+            "columnNames": [
+              "service_id",
+              "detail_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_service_details_service_id_detail_key` ON `${TABLE_NAME}` (`service_id`, `detail_key`)"
+          },
+          {
+            "name": "index_service_details_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_service_details_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "services",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "service_id"
+            ],
+            "referencedColumns": [
+              "service_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "sync_queue",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`queue_id` TEXT NOT NULL, `target_device_id` TEXT, `entity_type` TEXT NOT NULL, `entity_id` TEXT NOT NULL, `operation_type` TEXT NOT NULL, `payload_json` TEXT NOT NULL, `entity_version` INTEGER NOT NULL, `idempotency_key` TEXT NOT NULL, `status` TEXT NOT NULL, `retry_count` INTEGER NOT NULL, `last_error` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`queue_id`))",
+        "fields": [
+          {
+            "fieldPath": "queueId",
+            "columnName": "queue_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetDeviceId",
+            "columnName": "target_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "entityType",
+            "columnName": "entity_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityId",
+            "columnName": "entity_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operationType",
+            "columnName": "operation_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "payloadJson",
+            "columnName": "payload_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityVersion",
+            "columnName": "entity_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idempotencyKey",
+            "columnName": "idempotency_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "retryCount",
+            "columnName": "retry_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastError",
+            "columnName": "last_error",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "queue_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_queue_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_queue_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_sync_queue_entity_type_entity_id",
+            "unique": false,
+            "columnNames": [
+              "entity_type",
+              "entity_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_queue_entity_type_entity_id` ON `${TABLE_NAME}` (`entity_type`, `entity_id`)"
+          },
+          {
+            "name": "index_sync_queue_idempotency_key",
+            "unique": true,
+            "columnNames": [
+              "idempotency_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_sync_queue_idempotency_key` ON `${TABLE_NAME}` (`idempotency_key`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_logs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sync_log_id` TEXT NOT NULL, `queue_id` TEXT, `device_id` TEXT, `direction` TEXT NOT NULL, `outcome` TEXT NOT NULL, `message` TEXT NOT NULL, `logged_at` INTEGER NOT NULL, PRIMARY KEY(`sync_log_id`), FOREIGN KEY(`queue_id`) REFERENCES `sync_queue`(`queue_id`) ON UPDATE CASCADE ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "syncLogId",
+            "columnName": "sync_log_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "queueId",
+            "columnName": "queue_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "direction",
+            "columnName": "direction",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "outcome",
+            "columnName": "outcome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "message",
+            "columnName": "message",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loggedAt",
+            "columnName": "logged_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sync_log_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_logs_queue_id",
+            "unique": false,
+            "columnNames": [
+              "queue_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_logs_queue_id` ON `${TABLE_NAME}` (`queue_id`)"
+          },
+          {
+            "name": "index_sync_logs_device_id",
+            "unique": false,
+            "columnNames": [
+              "device_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_logs_device_id` ON `${TABLE_NAME}` (`device_id`)"
+          },
+          {
+            "name": "index_sync_logs_logged_at",
+            "unique": false,
+            "columnNames": [
+              "logged_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_logs_logged_at` ON `${TABLE_NAME}` (`logged_at`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sync_queue",
+            "onDelete": "RESTRICT",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "queue_id"
+            ],
+            "referencedColumns": [
+              "queue_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "audit_logs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`audit_id` TEXT NOT NULL, `table_name` TEXT NOT NULL, `record_id` TEXT NOT NULL, `action` TEXT NOT NULL, `actor_user_id` TEXT, `actor_device_id` TEXT, `summary` TEXT NOT NULL, `previous_version` INTEGER, `new_version` INTEGER, `created_at` INTEGER NOT NULL, PRIMARY KEY(`audit_id`))",
+        "fields": [
+          {
+            "fieldPath": "auditId",
+            "columnName": "audit_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tableName",
+            "columnName": "table_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordId",
+            "columnName": "record_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "action",
+            "columnName": "action",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actorUserId",
+            "columnName": "actor_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "actorDeviceId",
+            "columnName": "actor_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "previousVersion",
+            "columnName": "previous_version",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "newVersion",
+            "columnName": "new_version",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "audit_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_audit_logs_table_name_record_id",
+            "unique": false,
+            "columnNames": [
+              "table_name",
+              "record_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_audit_logs_table_name_record_id` ON `${TABLE_NAME}` (`table_name`, `record_id`)"
+          },
+          {
+            "name": "index_audit_logs_actor_user_id",
+            "unique": false,
+            "columnNames": [
+              "actor_user_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_audit_logs_actor_user_id` ON `${TABLE_NAME}` (`actor_user_id`)"
+          },
+          {
+            "name": "index_audit_logs_created_at",
+            "unique": false,
+            "columnNames": [
+              "created_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_audit_logs_created_at` ON `${TABLE_NAME}` (`created_at`)"
+          }
+        ]
+      },
+      {
+        "tableName": "idempotency_keys",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`idempotency_key` TEXT NOT NULL, `operation_type` TEXT NOT NULL, `entity_type` TEXT NOT NULL, `entity_id` TEXT NOT NULL, `source_device_id` TEXT, `response_hash` TEXT, `created_at` INTEGER NOT NULL, `expires_at` INTEGER, PRIMARY KEY(`idempotency_key`))",
+        "fields": [
+          {
+            "fieldPath": "idempotencyKey",
+            "columnName": "idempotency_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operationType",
+            "columnName": "operation_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityType",
+            "columnName": "entity_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityId",
+            "columnName": "entity_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceDeviceId",
+            "columnName": "source_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "responseHash",
+            "columnName": "response_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "expiresAt",
+            "columnName": "expires_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "idempotency_key"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_idempotency_keys_entity_type_entity_id",
+            "unique": false,
+            "columnNames": [
+              "entity_type",
+              "entity_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_idempotency_keys_entity_type_entity_id` ON `${TABLE_NAME}` (`entity_type`, `entity_id`)"
+          },
+          {
+            "name": "index_idempotency_keys_created_at",
+            "unique": false,
+            "columnNames": [
+              "created_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_idempotency_keys_created_at` ON `${TABLE_NAME}` (`created_at`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '19669601010aed251ad282e5d0c54407')"
+    ]
+  }
+}

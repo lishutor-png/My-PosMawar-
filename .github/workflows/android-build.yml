@@ -1,0 +1,173 @@
+name: Build APK PosMawar
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    name: Unit Test & Build Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Record build metadata
+        id: meta
+        shell: bash
+        run: |
+          BUILD_TIME_UTC="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+          APP_VERSION_NAME="$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          APP_VERSION_CODE="$(sed -n 's/.*versionCode *= *\([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)"
+          BRANCH_NAME="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+
+          {
+            echo "build_time_utc=${BUILD_TIME_UTC}"
+            echo "app_version=${APP_VERSION_NAME:-unknown} (code ${APP_VERSION_CODE:-unknown})"
+            echo "branch_name=${BRANCH_NAME}"
+            echo "short_sha=${SHORT_SHA}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Setup JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK platform & build-tools
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platform-tools" "build-tools;36.0.0" "platforms;android-36.1"
+
+      - name: Setup Gradle (via Gradle Wrapper)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Ensure Gradle Wrapper is executable
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew --version
+
+      - name: Prepare debug keystore (ephemeral if absent)
+        shell: bash
+        run: |
+          if [ ! -f "debug.keystore" ]; then
+            if [ -f "debug.keystore.base64" ]; then
+              base64 --decode debug.keystore.base64 > debug.keystore
+              echo "Debug keystore dipulihkan dari debug.keystore.base64."
+            else
+              keytool -genkeypair \
+                -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 3650 \
+                -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1
+              echo "Debug keystore sementara dibuat khusus untuk build Debug di runner."
+            fi
+          fi
+
+      - name: Run unit tests
+        id: unit_tests
+        shell: bash
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Summarize unit test counts
+        id: test_summary
+        if: always()
+        shell: bash
+        run: |
+          TEST_DIR="app/build/test-results/testDebugUnitTest"
+          if [ -d "$TEST_DIR" ]; then
+            read -r TOTAL FAILURES ERRORS SKIPPED < <(python3 -c '
+          import glob, xml.etree.ElementTree as ET
+          total = failures = errors = skipped = 0
+          for path in glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"):
+              root = ET.parse(path).getroot()
+              total += int(root.attrib.get("tests", 0))
+              failures += int(root.attrib.get("failures", 0))
+              errors += int(root.attrib.get("errors", 0))
+              skipped += int(root.attrib.get("skipped", 0))
+          print(total, failures, errors, skipped)
+          ')
+            echo "summary=${TOTAL} tes | ${FAILURES} gagal | ${ERRORS} error | ${SKIPPED} dilewati" >> "$GITHUB_OUTPUT"
+          else
+            echo "summary=Laporan hasil unit test tidak ditemukan" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Debug APK
+        id: assemble_debug
+        if: success()
+        shell: bash
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Verify Debug APK output
+        id: verify_apk
+        if: success()
+        shell: bash
+        run: |
+          APK_FILES=(app/build/outputs/apk/debug/*.apk)
+          if [ ! -e "${APK_FILES[0]}" ]; then
+            echo "::error::APK Debug tidak ditemukan di app/build/outputs/apk/debug/"
+            exit 1
+          fi
+          ls -lh app/build/outputs/apk/debug/*.apk
+
+      - name: Upload PosMawar Debug APK artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PosMawar-Debug-APK
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Remove ephemeral debug keystore
+        if: always()
+        shell: bash
+        run: rm -f debug.keystore
+
+      - name: Write build summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Ringkasan Build PosMawar"
+            echo ""
+            echo "| Informasi | Nilai |"
+            echo "| --- | --- |"
+            echo "| Status Build | ${{ job.status }} |"
+            echo "| Status Unit Test | ${{ steps.unit_tests.outcome }} (${{ steps.test_summary.outputs.summary }}) |"
+            echo "| Build APK Debug | ${{ steps.assemble_debug.outcome }} |"
+            echo "| Versi Aplikasi | ${{ steps.meta.outputs.app_version }} |"
+            echo "| Waktu Build | ${{ steps.meta.outputs.build_time_utc }} |"
+            echo "| Branch | \`${{ steps.meta.outputs.branch_name }}\` |"
+            echo "| Commit SHA | \`${{ github.sha }}\` |"
+            echo "| Artifact | \`PosMawar-Debug-APK\` (retensi 14 hari) |"
+          } >> "$GITHUB_STEP_SUMMARY"

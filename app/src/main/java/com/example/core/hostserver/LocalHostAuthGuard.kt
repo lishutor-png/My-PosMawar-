@@ -1,0 +1,159 @@
+package com.example.core.hostserver
+
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
+import io.ktor.server.plugins.origin
+import io.ktor.server.response.respondText
+import org.json.JSONObject
+
+sealed class HostAuthValidationResult {
+    data class Allowed(val clientId: String, val role: String = "CLIENT") : HostAuthValidationResult()
+    data class Denied(
+        val reason: String,
+        val errorCode: String = "UNAUTHORIZED",
+        val httpStatus: Int = 401,
+    ) : HostAuthValidationResult()
+}
+
+/**
+ * Kontrak autentikasi untuk endpoint lanjutan Host–Client (Tahap 5B+).
+ * Memvalidasi Bearer access token perangkat Client aktif terhadap penyimpanan terenkripsi & DB Host.
+ */
+fun interface HostAuthValidator {
+    fun validate(authorizationHeader: String?, remoteHost: String): HostAuthValidationResult
+}
+
+class Stage5AFailClosedAuthValidator : HostAuthValidator {
+    override fun validate(authorizationHeader: String?, remoteHost: String): HostAuthValidationResult {
+        return HostAuthValidationResult.Denied(
+            reason = "Autentikasi perangkat Client dan pairing QR belum diaktifkan.",
+            errorCode = "UNAUTHORIZED",
+            httpStatus = 401,
+        )
+    }
+}
+
+object LocalHostAuthGuard {
+
+    fun isPrivateSiteLocalIpv4(ip: String): Boolean {
+        val parts = ip.trim().split('.')
+        if (parts.size != 4) return false
+        val octets = parts.map { it.toIntOrNull() ?: return false }
+        if (octets.any { it !in 0..255 }) return false
+
+        val first = octets[0]
+        val second = octets[1]
+        return first == 10 ||
+            (first == 172 && second in 16..31) ||
+            (first == 192 && second == 168)
+    }
+
+    fun isAllowedLocalIpv4OrLoopback(rawHost: String?): Boolean {
+        val host = rawHost?.trim()?.substringBefore('%')?.lowercase().orEmpty()
+        if (host.isEmpty()) return false
+        if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "0:0:0:0:0:0:0:1") {
+            return true
+        }
+        return isPrivateSiteLocalIpv4(host)
+    }
+
+    fun installSecurityMiddleware(
+        application: Application,
+        authValidator: HostAuthValidator,
+        onAuthDenied: ((path: String, remoteHost: String, reason: String) -> Unit)? = null,
+    ) {
+        application.intercept(ApplicationCallPipeline.Plugins) {
+            val remoteHost = call.request.origin.remoteHost
+            val localHost = call.request.local.localHost
+
+            if (!isAllowedLocalIpv4OrLoopback(remoteHost) || !isAllowedLocalIpv4OrLoopback(localHost)) {
+                val payload = JSONObject().apply {
+                    put("error", "FORBIDDEN_NON_LOCAL_NETWORK")
+                    put("message", "Akses hanya diizinkan melalui jaringan lokal Host PosMawar.")
+                    put("apiVersion", HostServerConstants.API_VERSION)
+                }.toString()
+                call.respondText(
+                    text = payload,
+                    contentType = ContentType.Application.Json,
+                    status = HttpStatusCode.Forbidden,
+                )
+                finish()
+                return@intercept
+            }
+
+            val path = call.request.local.uri.substringBefore('?')
+            if (isAdminOnlyPath(path)) {
+                // Endpoint administratif pairing hanya boleh dikelola langsung di HP Host; Client dilarang menyetujui/mencabut diri sendiri
+                val authHeader = call.request.headers["Authorization"]
+                val isKnownClient = authHeader != null &&
+                    authValidator.validate(authHeader, remoteHost) is HostAuthValidationResult.Allowed
+                val status = if (isKnownClient) HttpStatusCode.Forbidden else HttpStatusCode.Unauthorized
+                val reason = if (isKnownClient) {
+                    "Perangkat Client tidak memiliki izin mengakses endpoint administratif Host ($path)."
+                } else {
+                    "Otorisasi administratif Host hanya tersedia langsung pada perangkat Host ($path)."
+                }
+                onAuthDenied?.invoke(path, remoteHost, reason)
+                val payload = JSONObject().apply {
+                    put("error", if (isKnownClient) "FORBIDDEN_HOST_ADMIN_ONLY" else "UNAUTHORIZED_ADMIN")
+                    put("message", reason)
+                    put("apiVersion", HostServerConstants.API_VERSION)
+                }.toString()
+                call.respondText(
+                    text = payload,
+                    contentType = ContentType.Application.Json,
+                    status = status,
+                )
+                finish()
+                return@intercept
+            }
+
+            if (isClientAuthenticatedPath(path)) {
+                val authHeader = call.request.headers["Authorization"]
+                when (val result = authValidator.validate(authHeader, remoteHost)) {
+                    is HostAuthValidationResult.Allowed -> Unit
+                    is HostAuthValidationResult.Denied -> {
+                        onAuthDenied?.invoke(path, remoteHost, "${result.errorCode}: ${result.reason}")
+                        val payload = JSONObject().apply {
+                            put("error", result.errorCode)
+                            put("message", result.reason)
+                            put("apiVersion", HostServerConstants.API_VERSION)
+                        }.toString()
+                        call.respondText(
+                            text = payload,
+                            contentType = ContentType.Application.Json,
+                            status = HttpStatusCode.fromValue(result.httpStatus),
+                        )
+                        finish()
+                        return@intercept
+                    }
+                }
+            }
+        }
+    }
+
+    private fun isAdminOnlyPath(path: String): Boolean {
+        return path.startsWith("${HostServerConstants.API_BASE_PATH}/admin")
+    }
+
+    private fun isClientAuthenticatedPath(path: String): Boolean {
+        val base = HostServerConstants.API_BASE_PATH
+        val measPrefix = "$base/measurements/"
+        val examPrefix = "$base/examinations/"
+        val partPrefix = "$base/participants/"
+        return path.startsWith("$base/client") ||
+            path.startsWith("$base/sync") ||
+            path.startsWith("$base/user-auth") ||
+            path.startsWith("$base/users") ||
+            path.startsWith("$base/roles") ||
+            path.startsWith("$base/audit") ||
+            path.startsWith("$base/sessions") ||
+            path.startsWith("$base/visits") ||
+            (path.startsWith(measPrefix) && path.length > measPrefix.length) ||
+            (path.startsWith(examPrefix) && path.length > examPrefix.length) ||
+            (path.startsWith(partPrefix) && (path.endsWith("/measurements") || path.endsWith("/examinations")))
+    }
+}

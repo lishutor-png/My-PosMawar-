@@ -1,0 +1,8 @@
+{
+  "name": "My PosMawar ",
+  "description": "Modern Android application for local health services, managing maternal, child, and elderly care offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,1010 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 4,
+    "identityHash": "8a6fb4481fd21ac85d661935c92b8a11",
+    "entities": [
+      {
+        "tableName": "client_cached_families",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`family_id` TEXT NOT NULL, `head_of_family_name` TEXT NOT NULL, `address` TEXT NOT NULL, `rw` TEXT NOT NULL, `version` INTEGER NOT NULL, `is_deleted` INTEGER NOT NULL, `synced_at` INTEGER NOT NULL, `rt` TEXT, `village` TEXT NOT NULL, `notes` TEXT, `last_change_sequence` INTEGER NOT NULL, `has_pending_conflict` INTEGER NOT NULL, PRIMARY KEY(`family_id`))",
+        "fields": [
+          {
+            "fieldPath": "familyId",
+            "columnName": "family_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "headOfFamilyName",
+            "columnName": "head_of_family_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rw",
+            "columnName": "rw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncedAt",
+            "columnName": "synced_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rt",
+            "columnName": "rt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "village",
+            "columnName": "village",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastChangeSequence",
+            "columnName": "last_change_sequence",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasPendingConflict",
+            "columnName": "has_pending_conflict",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "family_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_client_cached_families_head_of_family_name",
+            "unique": false,
+            "columnNames": [
+              "head_of_family_name"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_cached_families_head_of_family_name` ON `${TABLE_NAME}` (`head_of_family_name`)"
+          },
+          {
+            "name": "index_client_cached_families_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_cached_families_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ]
+      },
+      {
+        "tableName": "client_cached_participants",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`participant_id` TEXT NOT NULL, `family_id` TEXT, `participant_code` TEXT NOT NULL, `full_name` TEXT NOT NULL, `normalized_name` TEXT NOT NULL, `birth_date` TEXT NOT NULL, `primary_category` TEXT NOT NULL, `address` TEXT NOT NULL, `primary_contact` TEXT, `qr_token` TEXT, `version` INTEGER NOT NULL, `is_deleted` INTEGER NOT NULL, `synced_at` INTEGER NOT NULL, `gender` TEXT NOT NULL, `status` TEXT NOT NULL, `guardian_name` TEXT, `guardian_relationship` TEXT, `registration_note` TEXT, `last_change_sequence` INTEGER NOT NULL, `has_pending_conflict` INTEGER NOT NULL, PRIMARY KEY(`participant_id`))",
+        "fields": [
+          {
+            "fieldPath": "participantId",
+            "columnName": "participant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "familyId",
+            "columnName": "family_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "participantCode",
+            "columnName": "participant_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullName",
+            "columnName": "full_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "normalizedName",
+            "columnName": "normalized_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "birthDate",
+            "columnName": "birth_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryCategory",
+            "columnName": "primary_category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryContact",
+            "columnName": "primary_contact",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "qrToken",
+            "columnName": "qr_token",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncedAt",
+            "columnName": "synced_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gender",
+            "columnName": "gender",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "guardianName",
+            "columnName": "guardian_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "guardianRelationship",
+            "columnName": "guardian_relationship",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "registrationNote",
+            "columnName": "registration_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastChangeSequence",
+            "columnName": "last_change_sequence",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasPendingConflict",
+            "columnName": "has_pending_conflict",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "participant_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_client_cached_participants_participant_code",
+            "unique": true,
+            "columnNames": [
+              "participant_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_client_cached_participants_participant_code` ON `${TABLE_NAME}` (`participant_code`)"
+          },
+          {
+            "name": "index_client_cached_participants_family_id",
+            "unique": false,
+            "columnNames": [
+              "family_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_cached_participants_family_id` ON `${TABLE_NAME}` (`family_id`)"
+          },
+          {
+            "name": "index_client_cached_participants_primary_category_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "primary_category",
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_cached_participants_primary_category_is_deleted` ON `${TABLE_NAME}` (`primary_category`, `is_deleted`)"
+          },
+          {
+            "name": "index_client_cached_participants_normalized_name",
+            "unique": false,
+            "columnNames": [
+              "normalized_name"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_cached_participants_normalized_name` ON `${TABLE_NAME}` (`normalized_name`)"
+          }
+        ]
+      },
+      {
+        "tableName": "client_cached_sessions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`session_id` TEXT NOT NULL, `session_code` TEXT NOT NULL, `session_date` TEXT NOT NULL, `title` TEXT NOT NULL, `status` TEXT NOT NULL, `version` INTEGER NOT NULL, `is_deleted` INTEGER NOT NULL, `synced_at` INTEGER NOT NULL, `location_name` TEXT NOT NULL, `target_category_scope` TEXT NOT NULL, `notes` TEXT, `person_in_charge_user_id` TEXT, `last_change_sequence` INTEGER NOT NULL, `has_pending_conflict` INTEGER NOT NULL, PRIMARY KEY(`session_id`))",
+        "fields": [
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionCode",
+            "columnName": "session_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionDate",
+            "columnName": "session_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncedAt",
+            "columnName": "synced_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "locationName",
+            "columnName": "location_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetCategoryScope",
+            "columnName": "target_category_scope",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "personInChargeUserId",
+            "columnName": "person_in_charge_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastChangeSequence",
+            "columnName": "last_change_sequence",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasPendingConflict",
+            "columnName": "has_pending_conflict",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "session_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_client_cached_sessions_session_date",
+            "unique": false,
+            "columnNames": [
+              "session_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_cached_sessions_session_date` ON `${TABLE_NAME}` (`session_date`)"
+          },
+          {
+            "name": "index_client_cached_sessions_is_deleted",
+            "unique": false,
+            "columnNames": [
+              "is_deleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_cached_sessions_is_deleted` ON `${TABLE_NAME}` (`is_deleted`)"
+          }
+        ]
+      },
+      {
+        "tableName": "client_pending_mutations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mutation_id` TEXT NOT NULL, `client_device_id` TEXT NOT NULL, `entity_type` TEXT NOT NULL, `entity_id` TEXT NOT NULL, `operation_type` TEXT NOT NULL, `base_version` INTEGER NOT NULL, `payload_json` TEXT NOT NULL, `payload_version` INTEGER NOT NULL, `is_payload_encrypted` INTEGER NOT NULL, `idempotency_key` TEXT NOT NULL, `sequence_number` INTEGER NOT NULL, `actor_user_id` TEXT, `actor_role_code` TEXT, `operation_policy` TEXT NOT NULL, `status` TEXT NOT NULL, `retry_count` INTEGER NOT NULL, `created_at_client` INTEGER NOT NULL, `last_attempt_at` INTEGER, `next_retry_at` INTEGER, `last_error_code` TEXT, `last_error_message` TEXT, `acknowledged_at_host` INTEGER, `host_transaction_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`mutation_id`))",
+        "fields": [
+          {
+            "fieldPath": "mutationId",
+            "columnName": "mutation_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clientDeviceId",
+            "columnName": "client_device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityType",
+            "columnName": "entity_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityId",
+            "columnName": "entity_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operationType",
+            "columnName": "operation_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baseVersion",
+            "columnName": "base_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "payloadJson",
+            "columnName": "payload_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "payloadVersion",
+            "columnName": "payload_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPayloadEncrypted",
+            "columnName": "is_payload_encrypted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idempotencyKey",
+            "columnName": "idempotency_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sequenceNumber",
+            "columnName": "sequence_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actorUserId",
+            "columnName": "actor_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "actorRoleCode",
+            "columnName": "actor_role_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "operationPolicy",
+            "columnName": "operation_policy",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "retryCount",
+            "columnName": "retry_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtClient",
+            "columnName": "created_at_client",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastAttemptAt",
+            "columnName": "last_attempt_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "nextRetryAt",
+            "columnName": "next_retry_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastErrorCode",
+            "columnName": "last_error_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastErrorMessage",
+            "columnName": "last_error_message",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "acknowledgedAtHost",
+            "columnName": "acknowledged_at_host",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hostTransactionId",
+            "columnName": "host_transaction_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "mutation_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_client_pending_mutations_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_pending_mutations_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_client_pending_mutations_entity_type_entity_id",
+            "unique": false,
+            "columnNames": [
+              "entity_type",
+              "entity_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_pending_mutations_entity_type_entity_id` ON `${TABLE_NAME}` (`entity_type`, `entity_id`)"
+          },
+          {
+            "name": "index_client_pending_mutations_idempotency_key",
+            "unique": true,
+            "columnNames": [
+              "idempotency_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_client_pending_mutations_idempotency_key` ON `${TABLE_NAME}` (`idempotency_key`)"
+          },
+          {
+            "name": "index_client_pending_mutations_client_device_id_sequence_number",
+            "unique": true,
+            "columnNames": [
+              "client_device_id",
+              "sequence_number"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_client_pending_mutations_client_device_id_sequence_number` ON `${TABLE_NAME}` (`client_device_id`, `sequence_number`)"
+          },
+          {
+            "name": "index_client_pending_mutations_actor_user_id_status",
+            "unique": false,
+            "columnNames": [
+              "actor_user_id",
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_pending_mutations_actor_user_id_status` ON `${TABLE_NAME}` (`actor_user_id`, `status`)"
+          },
+          {
+            "name": "index_client_pending_mutations_next_retry_at",
+            "unique": false,
+            "columnNames": [
+              "next_retry_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_pending_mutations_next_retry_at` ON `${TABLE_NAME}` (`next_retry_at`)"
+          }
+        ]
+      },
+      {
+        "tableName": "client_sync_logs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`log_id` TEXT NOT NULL, `mutation_id` TEXT, `client_device_id` TEXT, `actor_user_id` TEXT, `connection_status` TEXT, `error_code` TEXT, `outcome` TEXT NOT NULL, `message` TEXT NOT NULL, `logged_at` INTEGER NOT NULL, PRIMARY KEY(`log_id`))",
+        "fields": [
+          {
+            "fieldPath": "logId",
+            "columnName": "log_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mutationId",
+            "columnName": "mutation_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "clientDeviceId",
+            "columnName": "client_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "actorUserId",
+            "columnName": "actor_user_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "connectionStatus",
+            "columnName": "connection_status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "errorCode",
+            "columnName": "error_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "outcome",
+            "columnName": "outcome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "message",
+            "columnName": "message",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loggedAt",
+            "columnName": "logged_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "log_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_client_sync_logs_logged_at",
+            "unique": false,
+            "columnNames": [
+              "logged_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_sync_logs_logged_at` ON `${TABLE_NAME}` (`logged_at`)"
+          },
+          {
+            "name": "index_client_sync_logs_mutation_id",
+            "unique": false,
+            "columnNames": [
+              "mutation_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_sync_logs_mutation_id` ON `${TABLE_NAME}` (`mutation_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "client_device_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`state_id` TEXT NOT NULL, `client_device_id` TEXT, `paired_host_device_id` TEXT, `paired_host_ip` TEXT, `paired_host_port` INTEGER, `last_sequence_number` INTEGER NOT NULL, `connection_status` TEXT NOT NULL, `last_connected_at` INTEGER, `last_checked_at` INTEGER, `last_auth_status` TEXT, `last_cert_status` TEXT, `last_error_code` TEXT, `last_error_message` TEXT, `last_sync_epoch_ms` INTEGER, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`state_id`))",
+        "fields": [
+          {
+            "fieldPath": "stateId",
+            "columnName": "state_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clientDeviceId",
+            "columnName": "client_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pairedHostDeviceId",
+            "columnName": "paired_host_device_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pairedHostIp",
+            "columnName": "paired_host_ip",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pairedHostPort",
+            "columnName": "paired_host_port",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastSequenceNumber",
+            "columnName": "last_sequence_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "connectionStatus",
+            "columnName": "connection_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastConnectedAt",
+            "columnName": "last_connected_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastCheckedAt",
+            "columnName": "last_checked_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastAuthStatus",
+            "columnName": "last_auth_status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastCertStatus",
+            "columnName": "last_cert_status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastErrorCode",
+            "columnName": "last_error_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastErrorMessage",
+            "columnName": "last_error_message",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastSyncEpochMs",
+            "columnName": "last_sync_epoch_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "state_id"
+          ]
+        }
+      },
+      {
+        "tableName": "client_inbound_sync_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sync_scope_key` TEXT NOT NULL, `last_cursor` INTEGER NOT NULL, `last_snapshot_watermark` INTEGER NOT NULL, `last_inbound_sync_epoch_ms` INTEGER, `inbound_status` TEXT NOT NULL, `full_resync_required` INTEGER NOT NULL, `resync_reason` TEXT, `consecutive_failures` INTEGER NOT NULL, `next_retry_at_epoch_ms` INTEGER, `last_error_code` TEXT, `last_safe_error_message` TEXT, `last_applied_count` INTEGER NOT NULL, `last_skipped_count` INTEGER NOT NULL, `last_deferred_conflict_count` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`sync_scope_key`))",
+        "fields": [
+          {
+            "fieldPath": "syncScopeKey",
+            "columnName": "sync_scope_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastCursor",
+            "columnName": "last_cursor",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSnapshotWatermark",
+            "columnName": "last_snapshot_watermark",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastInboundSyncEpochMs",
+            "columnName": "last_inbound_sync_epoch_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "inboundStatus",
+            "columnName": "inbound_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullResyncRequired",
+            "columnName": "full_resync_required",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resyncReason",
+            "columnName": "resync_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "consecutiveFailures",
+            "columnName": "consecutive_failures",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nextRetryAtEpochMs",
+            "columnName": "next_retry_at_epoch_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastErrorCode",
+            "columnName": "last_error_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastSafeErrorMessage",
+            "columnName": "last_safe_error_message",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastAppliedCount",
+            "columnName": "last_applied_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSkippedCount",
+            "columnName": "last_skipped_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastDeferredConflictCount",
+            "columnName": "last_deferred_conflict_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sync_scope_key"
+          ]
+        }
+      },
+      {
+        "tableName": "client_conflict_summaries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`conflict_id` TEXT NOT NULL, `mutation_id` TEXT, `entity_type` TEXT NOT NULL, `entity_id` TEXT NOT NULL, `entity_display_label` TEXT, `conflict_type` TEXT NOT NULL, `conflict_status` TEXT NOT NULL, `severity` TEXT NOT NULL, `client_base_version` INTEGER NOT NULL, `current_host_version` INTEGER NOT NULL, `safe_summary` TEXT NOT NULL, `resolution_strategy` TEXT, `resolution_note` TEXT, `detected_at` INTEGER NOT NULL, `resolved_at` INTEGER, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`conflict_id`))",
+        "fields": [
+          {
+            "fieldPath": "conflictId",
+            "columnName": "conflict_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mutationId",
+            "columnName": "mutation_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "entityType",
+            "columnName": "entity_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityId",
+            "columnName": "entity_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityDisplayLabel",
+            "columnName": "entity_display_label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflictType",
+            "columnName": "conflict_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conflictStatus",
+            "columnName": "conflict_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "severity",
+            "columnName": "severity",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clientBaseVersion",
+            "columnName": "client_base_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentHostVersion",
+            "columnName": "current_host_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "safeSummary",
+            "columnName": "safe_summary",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resolutionStrategy",
+            "columnName": "resolution_strategy",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "resolutionNote",
+            "columnName": "resolution_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "detectedAt",
+            "columnName": "detected_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resolvedAt",
+            "columnName": "resolved_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "conflict_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_client_conflict_summaries_conflict_status_updated_at",
+            "unique": false,
+            "columnNames": [
+              "conflict_status",
+              "updated_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_conflict_summaries_conflict_status_updated_at` ON `${TABLE_NAME}` (`conflict_status`, `updated_at`)"
+          },
+          {
+            "name": "index_client_conflict_summaries_entity_type_entity_id",
+            "unique": false,
+            "columnNames": [
+              "entity_type",
+              "entity_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_conflict_summaries_entity_type_entity_id` ON `${TABLE_NAME}` (`entity_type`, `entity_id`)"
+          },
+          {
+            "name": "index_client_conflict_summaries_mutation_id",
+            "unique": false,
+            "columnNames": [
+              "mutation_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_client_conflict_summaries_mutation_id` ON `${TABLE_NAME}` (`mutation_id`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8a6fb4481fd21ac85d661935c92b8a11')"
+    ]
+  }
+}

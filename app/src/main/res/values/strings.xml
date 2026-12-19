@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">PosMawar</string>
+    <string name="posyandu_name">Posyandu Mawar Indah</string>
+    <string name="posyandu_region">RW 04, Kelurahan Manyaran</string>
+    <string name="app_tagline">Aplikasi Administrasi Posyandu</string>
+    <string name="phase_badge_demo">DEMO</string>
+    <string name="phase_badge_stage1">POSMAWAR</string>
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_mode">Mode Perangkat</string>
+    <string name="nav_info">Info Posyandu</string>
+    <string name="cd_hero_banner">Ilustrasi identitas Posyandu Mawar Indah</string>
+    <string name="cd_app_emblem">Logo PosMawar berwarna biru dan putih dengan simbol rumah keluarga dan bunga mawar</string>
+    <string name="cd_back_button">Kembali</string>
+    <string name="role_ketua_title">Ketua Posyandu</string>
+    <string name="role_ketua_desc">Kelola identitas, data peserta, kegiatan, perangkat, dan hak akses.</string>
+    <string name="role_kader_title">Kader Posyandu</string>
+    <string name="role_kader_desc">Pindai QR koneksi Host, masuk akun, dan layani peserta.</string>
+</resources>
