@@ -38,6 +38,7 @@ sealed class UserLoginOutcome {
         val session: UserSessionEntity,
         val user: UserEntity,
         val permissions: EffectivePermissionSnapshot,
+        val mustChangePassword: Boolean = false,
     ) : UserLoginOutcome()
 
     data class Failed(
@@ -53,6 +54,7 @@ sealed class UserSessionValidationOutcome {
         val session: UserSessionEntity,
         val user: UserEntity,
         val permissions: EffectivePermissionSnapshot,
+        val mustChangePassword: Boolean = false,
     ) : UserSessionValidationOutcome()
 
     data class Invalid(
@@ -81,6 +83,7 @@ class UserAuthAccountManager(
     private val lockoutDurationMs: Long = DEFAULT_LOCKOUT_DURATION_MS,
     private val defaultIdleTimeoutMs: Long = DEFAULT_IDLE_TIMEOUT_MS,
     private val defaultSessionTtlMs: Long = DEFAULT_SESSION_TTL_MS,
+    private val bootstrapStateStore: AuthBootstrapStateStore = InMemoryAuthBootstrapStateStore(),
 ) {
     private val loginThrottleMutex = Mutex()
     private val failedAttemptsByIp = HashMap<String, MutableList<Long>>()
@@ -192,6 +195,85 @@ class UserAuthAccountManager(
             .countCredentialedActiveUsersByRoleCode(PosMawarRoleCatalog.ROLE_KETUA_POSYANDU) == 0
     }
 
+    fun isMustChangePassword(userId: String): Boolean {
+        return bootstrapStateStore.mustChangePassword(userId)
+    }
+
+    /**
+     * Inisialisasi akun admin bootstrap satu kali saja pada penggunaan pertama Host.
+     * - Tidak pernah membuat ulang akun bila bootstrap sudah pernah selesai atau Ketua aktif sudah ada.
+     * - Tidak menyimpan password plaintext permanen: hanya menghitung hash PBKDF2 saat seeding awal.
+     * - Mewajibkan penggantian password segera setelah login pertama.
+     */
+    suspend fun ensureInitialAdminBootstrapIfNeeded(): Boolean {
+        val db = databaseController.hostDatabase
+        val dao = db.managementDao()
+        if (bootstrapStateStore.isBootstrapSeeded()) return false
+        if (dao.countCredentialedActiveUsersByRoleCode(PosMawarRoleCatalog.ROLE_KETUA_POSYANDU) > 0) {
+            bootstrapStateStore.markBootstrapSeeded()
+            return false
+        }
+
+        val initialUsername = BOOTSTRAP_INITIAL_USERNAME
+        val initialSecret = BOOTSTRAP_INITIAL_USERNAME
+        val initialHash = PinHasher.hashPassword(initialSecret, allowInitialBootstrap = true)
+        val now = clock()
+        val hostDeviceId = hostDeviceIdProvider()
+
+        val createdUserId = db.withTransaction {
+            ensureHostDeviceRecord(db, hostDeviceId, now)
+            if (dao.countCredentialedActiveUsersByRoleCode(PosMawarRoleCatalog.ROLE_KETUA_POSYANDU) > 0) {
+                return@withTransaction null
+            }
+            if (dao.getActiveUserByUsername(initialUsername) != null) {
+                return@withTransaction null
+            }
+            val user = UserEntity(
+                userId = IdGenerator.newPermanentId("usr"),
+                username = initialUsername,
+                fullName = "Ketua Posyandu (Admin Awal)",
+                roleCode = PosMawarRoleCatalog.ROLE_KETUA_POSYANDU,
+                pinHash = initialHash,
+                isActive = true,
+                isDeleted = false,
+                createdAt = now,
+                updatedAt = now,
+                createdByUserId = null,
+                updatedByUserId = null,
+                version = 1L,
+                nickname = "Admin",
+                phoneNumber = null,
+                lastActiveAt = null,
+                failedLoginAttempts = 0,
+                lockedUntilAt = null,
+                pinUpdatedAt = now,
+            )
+            dao.insertUser(user)
+            db.syncSecurityDao().insertAuditLog(
+                AuditLogEntity(
+                    auditId = IdGenerator.newPermanentId("aud"),
+                    tableName = "users",
+                    recordId = user.userId,
+                    action = DatabaseConstants.AuditAction.CREATE,
+                    actorUserId = user.userId,
+                    actorDeviceId = hostDeviceId,
+                    summary = "Akun bootstrap awal '${user.username}' dibuat; wajib ganti password pada login pertama.",
+                    previousVersion = null,
+                    newVersion = 1L,
+                    createdAt = now,
+                ),
+            )
+            user.userId
+        }
+
+        bootstrapStateStore.markBootstrapSeeded()
+        if (createdUserId != null) {
+            bootstrapStateStore.setMustChangePassword(createdUserId, true)
+            return true
+        }
+        return false
+    }
+
     /**
      * Membuat akun Ketua Posyandu pertama secara eksplisit saat Host belum memiliki akun Ketua ber-PIN.
      * Tidak menggunakan kredensial/PIN hardcoded bawaan.
@@ -260,7 +342,9 @@ class UserAuthAccountManager(
                     createdAt = now,
                 ),
             )
-            buildSummaryForUser(user)
+            buildSummaryForUser(user).also {
+                bootstrapStateStore.markBootstrapSeeded()
+            }
         }
     }
 
@@ -383,7 +467,7 @@ class UserAuthAccountManager(
             )
         }
 
-        if (!PinHasher.verifyPin(pin, storedHash)) {
+        if (!PinHasher.verifyCredential(pin, storedHash)) {
             recordFailedIpAttempt(ipKey, now)
             val prevAttempts = if (lockedUntil != null && now >= lockedUntil) 0 else user.failedLoginAttempts
             val nextAttempts = prevAttempts + 1
@@ -480,11 +564,231 @@ class UserAuthAccountManager(
         }
 
         val snapshot = resolvePermissionsForUser(refreshedUser)
+        val mustChange = bootstrapStateStore.mustChangePassword(refreshedUser.userId)
         return UserLoginOutcome.Success(
             sessionToken = rawToken,
             session = session,
             user = refreshedUser,
             permissions = snapshot,
+            mustChangePassword = mustChange,
+        )
+    }
+
+    /**
+     * Daftar modul kerja Kader yang diizinkan oleh Host untuk perangkat terpercaya tertentu.
+     * Tidak pernah menyertakan peran Ketua Posyandu atau Admin.
+     */
+    suspend fun getAllowedKaderRoleOptionsForDevice(deviceId: String): List<AllowedKaderRoleOption> {
+        val db = databaseController.hostDatabase
+        val dao = db.managementDao()
+        val device = dao.getDeviceById(deviceId)
+        if (device == null || device.isDeleted || !device.isTrusted) {
+            throw AuthorizationException(
+                "DEVICE_REVOKED_OR_UNTRUSTED",
+                "Perangkat ini tidak lagi aktif atau dipercaya oleh Host.",
+            )
+        }
+
+        val activeDeviceRoles = dao.getRolesForDevice(deviceId)
+            .filter { it.isActive && !it.isDeleted && it.revokedAt == null }
+        val allowedRoles = if (activeDeviceRoles.isNotEmpty()) {
+            activeDeviceRoles.mapNotNull { dr ->
+                val role = dao.getRoleByCode(dr.roleCode)
+                if (role != null && role.isActive && !role.isDeleted &&
+                    role.roleCode != PosMawarRoleCatalog.ROLE_KETUA_POSYANDU &&
+                    role.roleCode != PosMawarRoleCatalog.ROLE_ADMIN
+                ) {
+                    role
+                } else {
+                    null
+                }
+            }.distinctBy { it.roleCode }
+        } else {
+            dao.getAllActiveRoles().filter { role ->
+                role.roleCode != PosMawarRoleCatalog.ROLE_KETUA_POSYANDU &&
+                    role.roleCode != PosMawarRoleCatalog.ROLE_ADMIN &&
+                    role.hierarchyLevel <= PosMawarRoleCatalog.HIERARCHY_KADER
+            }
+        }
+
+        val rolePermPairs = allowedRoles.map { role ->
+            val perms = dao.getAllowedPermissionsForRole(role.roleCode)
+                .map { it.permissionCode }
+                .toSet()
+            role to perms
+        }
+
+        return KaderWorkModule.entries.mapNotNull { module ->
+            val preferred = rolePermPairs.firstOrNull { (role, perms) ->
+                role.roleCode == module.defaultRoleCode && module.isAllowedBy(perms)
+            } ?: rolePermPairs.firstOrNull { (_, perms) ->
+                module.isAllowedBy(perms)
+            }
+            preferred?.let { (role, _) ->
+                AllowedKaderRoleOption(
+                    moduleKey = module.moduleKey,
+                    title = module.title,
+                    subtitle = module.subtitle,
+                    roleCode = role.roleCode,
+                    roleDisplayName = role.displayName,
+                )
+            }
+        }
+    }
+
+    /**
+     * Membuka sesi kader terikat perangkat (trusted device) untuk satu modul peran yang diizinkan Host.
+     * Tetap menghasilkan token sesi opaque ter-hash SHA-256 di tabel user_sessions, terikat device_id,
+     * tercatat di audit log, dan tunduk pada pencabutan perangkat & perubahan izin dinamis di Host.
+     */
+    suspend fun createKaderDeviceRoleSession(
+        deviceId: String,
+        moduleKey: String,
+        clientIp: String? = null,
+        idleTimeoutMs: Long = defaultIdleTimeoutMs,
+    ): UserLoginOutcome {
+        val db = databaseController.hostDatabase
+        val dao = db.managementDao()
+        val now = clock()
+
+        val device = dao.getDeviceById(deviceId)
+        if (device == null || device.isDeleted || !device.isTrusted) {
+            return UserLoginOutcome.Failed(
+                httpStatusCode = 403,
+                errorCode = "DEVICE_REVOKED_OR_UNTRUSTED",
+                message = "Perangkat tidak dipercaya atau aksesnya telah dicabut oleh Host.",
+            )
+        }
+
+        val module = KaderWorkModule.fromKey(moduleKey)
+            ?: return UserLoginOutcome.Failed(
+                httpStatusCode = 400,
+                errorCode = "UNKNOWN_KADER_MODULE",
+                message = "Peran tugas kader '$moduleKey' tidak dikenali.",
+            )
+
+        val allowedOptions = runCatching { getAllowedKaderRoleOptionsForDevice(deviceId) }
+            .getOrElse {
+                return UserLoginOutcome.Failed(
+                    httpStatusCode = 403,
+                    errorCode = "DEVICE_REVOKED_OR_UNTRUSTED",
+                    message = it.message ?: "Perangkat tidak memiliki izin kader aktif.",
+                )
+            }
+
+        val matched = allowedOptions.firstOrNull { it.moduleKey == module.moduleKey }
+            ?: run {
+                logUnauthorizedAccessAttempt(
+                    actorUserId = null,
+                    actorDeviceId = deviceId,
+                    actionTarget = "kader_module:${module.moduleKey}",
+                    reason = "Perangkat mencoba membuka peran '${module.title}' tanpa izin dari Host.",
+                )
+                return UserLoginOutcome.Failed(
+                    httpStatusCode = 403,
+                    errorCode = "PERMISSION_DENIED",
+                    message = "Peran '${module.title}' tidak diizinkan untuk perangkat ini oleh Host.",
+                )
+            }
+
+        val deviceTag = PinHasher.hashSessionToken(deviceId).take(6)
+        val roleTag = matched.roleCode.lowercase().replace("kader_", "").take(10)
+        val scopedUsername = "kader_${roleTag}_$deviceTag"
+
+        val rawToken = PinHasher.generateOpaqueSessionToken()
+        val tokenHash = PinHasher.hashSessionToken(rawToken)
+        val sessionId = IdGenerator.newPermanentId("ses")
+        val sanitizedIdleMs = idleTimeoutMs.coerceIn(MIN_IDLE_TIMEOUT_MS, MAX_IDLE_TIMEOUT_MS)
+
+        var sessionUser: UserEntity? = null
+        val session = db.withTransaction {
+            val existing = dao.getActiveUserByUsername(scopedUsername)
+            val principal = if (existing != null) {
+                if (!existing.isActive || existing.isDeleted) {
+                    return@withTransaction null
+                }
+                val updated = if (existing.roleCode != matched.roleCode) {
+                    existing.copy(
+                        roleCode = matched.roleCode,
+                        updatedAt = now,
+                        version = existing.version + 1L,
+                    ).also { dao.updateUser(it) }
+                } else {
+                    existing
+                }
+                updated
+            } else {
+                val created = UserEntity(
+                    userId = IdGenerator.newPermanentId("usr"),
+                    username = scopedUsername,
+                    fullName = "${matched.title} (${device.deviceName})",
+                    roleCode = matched.roleCode,
+                    pinHash = null, // Tidak dapat digunakan untuk login password/PIN manual
+                    isActive = true,
+                    isDeleted = false,
+                    createdAt = now,
+                    updatedAt = now,
+                    createdByUserId = null,
+                    updatedByUserId = null,
+                    version = 1L,
+                    nickname = matched.title,
+                    phoneNumber = null,
+                    lastActiveAt = now,
+                    failedLoginAttempts = 0,
+                    lockedUntilAt = null,
+                    pinUpdatedAt = null,
+                )
+                dao.insertUser(created)
+                created
+            }
+
+            sessionUser = principal
+            val newSession = UserSessionEntity(
+                sessionId = sessionId,
+                userId = principal.userId,
+                deviceId = deviceId,
+                sessionTokenHash = tokenHash,
+                authChannel = AUTH_CHANNEL_CLIENT_HTTPS,
+                clientIp = clientIp,
+                issuedAt = now,
+                lastActivityAt = now,
+                idleTimeoutMs = sanitizedIdleMs,
+                expiresAt = now + defaultSessionTtlMs,
+                isActive = true,
+            )
+            dao.updateUserLastActiveAt(principal.userId, now)
+            dao.insertUserSession(newSession)
+            db.syncSecurityDao().insertAuditLog(
+                AuditLogEntity(
+                    auditId = IdGenerator.newPermanentId("aud"),
+                    tableName = "user_sessions",
+                    recordId = newSession.sessionId,
+                    action = DatabaseConstants.AuditAction.USER_LOGIN_SUCCESS,
+                    actorUserId = principal.userId,
+                    actorDeviceId = deviceId,
+                    summary = "Sesi kader '${matched.title}' (${matched.roleCode}) dibuka oleh perangkat terpercaya '${device.deviceName}'.",
+                    createdAt = now,
+                ),
+            )
+            newSession
+        } ?: return UserLoginOutcome.Failed(
+            httpStatusCode = 403,
+            errorCode = "ACCOUNT_DISABLED",
+            message = "Akses kader untuk perangkat ini sedang dinonaktifkan di Host.",
+        )
+
+        val resolvedUser = sessionUser ?: return UserLoginOutcome.Failed(
+            httpStatusCode = 500,
+            errorCode = "SESSION_INIT_FAILED",
+            message = "Gagal menyiapkan sesi kader.",
+        )
+        val snapshot = resolvePermissionsForUser(resolvedUser)
+        return UserLoginOutcome.Success(
+            sessionToken = rawToken,
+            session = session,
+            user = resolvedUser,
+            permissions = snapshot,
+            mustChangePassword = false,
         )
     }
 
@@ -578,10 +882,12 @@ class UserAuthAccountManager(
         }
 
         val permissions = resolvePermissionsForUser(user)
+        val mustChange = bootstrapStateStore.mustChangePassword(user.userId)
         return UserSessionValidationOutcome.Valid(
             session = currentSession,
             user = user,
             permissions = permissions,
+            mustChangePassword = mustChange,
         )
     }
 
@@ -975,6 +1281,77 @@ class UserAuthAccountManager(
                 ),
             )
             buildSummaryForUser(updated)
+        }
+    }
+
+    /**
+     * Mengganti password akun sendiri (digunakan untuk kewajiban ganti password login pertama
+     * maupun penggantian password berkala Ketua Posyandu). Mendukung huruf, angka, dan simbol.
+     */
+    suspend fun changeOwnPassword(
+        sessionToken: String,
+        currentPassword: String,
+        newPassword: String,
+        expectedDeviceId: String? = null,
+    ): UserAccountSummary {
+        val validated = when (val res = validateSessionToken(sessionToken, expectedDeviceId, touchActivity = true)) {
+            is UserSessionValidationOutcome.Valid -> res
+            is UserSessionValidationOutcome.Invalid -> throw AuthorizationException(res.errorCode, res.message)
+        }
+        val db = databaseController.hostDatabase
+        val dao = db.managementDao()
+        val user = validated.user
+
+        if (!PinHasher.verifyCredential(currentPassword, user.pinHash)) {
+            throw AuthorizationException("INVALID_CURRENT_PASSWORD", "Password saat ini tidak cocok.")
+        }
+        if (currentPassword == newPassword) {
+            throw IllegalArgumentException("Password baru harus berbeda dari password saat ini.")
+        }
+        val formatError = PinHasher.validatePasswordFormat(newPassword, allowInitialBootstrap = false)
+        if (formatError != null) {
+            throw IllegalArgumentException(formatError)
+        }
+        if (newPassword.equals(BOOTSTRAP_INITIAL_USERNAME, ignoreCase = true)) {
+            throw IllegalArgumentException("Password baru tidak boleh sama dengan password awal bawaan.")
+        }
+
+        val newHash = PinHasher.hashPassword(newPassword, allowInitialBootstrap = false)
+        val now = clock()
+        val updated = user.copy(
+            pinHash = newHash,
+            failedLoginAttempts = 0,
+            lockedUntilAt = null,
+            pinUpdatedAt = now,
+            updatedAt = now,
+            updatedByUserId = user.userId,
+            version = user.version + 1L,
+        )
+
+        return db.withTransaction {
+            dao.updateUser(updated)
+            val otherSessions = dao.getActiveUserSessionsForUser(user.userId)
+                .filter { it.sessionId != validated.session.sessionId }
+            otherSessions.forEach { other ->
+                dao.revokeUserSessionById(other.sessionId, now, "PASSWORD_CHANGED_ON_OTHER_SESSION")
+            }
+            db.syncSecurityDao().insertAuditLog(
+                AuditLogEntity(
+                    auditId = IdGenerator.newPermanentId("aud"),
+                    tableName = "users",
+                    recordId = user.userId,
+                    action = DatabaseConstants.AuditAction.USER_PIN_CHANGED,
+                    actorUserId = user.userId,
+                    actorDeviceId = validated.session.deviceId,
+                    summary = "Pengguna '${user.fullName}' memperbarui password akun sendiri.",
+                    previousVersion = user.version,
+                    newVersion = updated.version,
+                    createdAt = now,
+                ),
+            )
+            buildSummaryForUser(updated).also {
+                bootstrapStateStore.setMustChangePassword(user.userId, false)
+            }
         }
     }
 
@@ -1600,5 +1977,6 @@ class UserAuthAccountManager(
         const val MIN_IDLE_TIMEOUT_MS = 30_000L
         const val MAX_IDLE_TIMEOUT_MS = 8 * 60 * 60_000L
         const val DEFAULT_SESSION_TTL_MS = 12 * 60 * 60_000L
+        const val BOOTSTRAP_INITIAL_USERNAME = "admin"
     }
 }

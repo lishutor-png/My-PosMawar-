@@ -67,10 +67,13 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.model.ParticipantCategory
 import com.example.core.model.ParticipantCategoryHelper
+import com.example.core.model.PosyanduIdentityData
+import com.example.core.qr.ParticipantQrCardData
+import com.example.core.qr.ParticipantQrCardExporter
 import com.example.data.local.common.DatabaseConstants
 import com.example.ui.components.BadgeTone
+import com.example.ui.components.ParticipantQrActionSection
 import com.example.ui.components.PosMawarBadge
-import com.example.ui.components.PosMawarQrCodeView
 import com.example.ui.components.followUpPriorityBadgeTone
 import com.example.ui.components.followUpStatusBadgeTone
 import com.example.ui.components.referralStatusBadgeTone
@@ -100,6 +103,7 @@ fun ParticipantDetailScreen(
     onCreateReferral: ((String) -> Unit)? = null,
     onOpenFollowUpDetail: ((String) -> Unit)? = null,
     onOpenReferralDetail: ((String) -> Unit)? = null,
+    posyanduIdentity: PosyanduIdentityData? = null,
 ) {
     var showCategoryDialog by remember { mutableStateOf(false) }
     var showArchiveDialog by remember { mutableStateOf(false) }
@@ -375,27 +379,23 @@ fun ParticipantDetailScreen(
                         ) {
                             val activeQr = bundle.activeQr
                             if (activeQr != null) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    PosMawarQrCodeView(
-                                        payload = activeQr.qrToken,
-                                        contentDescription = "QR Identitas untuk ${p.fullName}",
-                                        modifier = Modifier.testTag("participant_qr_view"),
-                                    )
-                                    Text(
-                                        text = activeQr.qrToken,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        text = "ID acak tanpa NIK, nama, alamat, atau data kesehatan. Terpisah dari QR koneksi Host–Client.",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
+                                val rtRwLabel = ParticipantQrCardExporter.formatRtRwLabel(
+                                    rt = bundle.family?.rt ?: posyanduIdentity?.rt,
+                                    rw = bundle.family?.rw ?: posyanduIdentity?.rw,
+                                    fallbackAddress = bundle.family?.address ?: p.address,
+                                )
+                                val cardData = ParticipantQrCardData(
+                                    participantId = p.participantId,
+                                    qrPayload = activeQr.qrToken,
+                                    fullName = p.fullName,
+                                    rtRwLabel = rtRwLabel,
+                                    posyanduName = posyanduIdentity?.namaPosyandu.orEmpty(),
+                                    posyanduRegion = posyanduIdentity?.regionSummary.orEmpty(),
+                                )
+                                ParticipantQrActionSection(
+                                    cardData = cardData,
+                                    savedPhoneRaw = primaryContact,
+                                )
                             } else {
                                 Text(
                                     text = "Peserta belum memiliki QR identitas aktif (atau QR sebelumnya telah dicabut).",

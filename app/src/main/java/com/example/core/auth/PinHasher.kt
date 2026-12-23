@@ -17,12 +17,15 @@ import javax.crypto.spec.PBEKeySpec
 object PinHasher {
     private const val ALGORITHM = "PBKDF2WithHmacSHA256"
     private const val PREFIX = "pbkdf2_sha256"
+    private const val PREFIX_PASSWORD = "pbkdf2_sha256_pw"
     private const val ITERATIONS = 120_000
     private const val SALT_BYTES = 16
     private const val KEY_LENGTH_BITS = 256
     private const val SESSION_TOKEN_BYTES = 32
     const val MIN_PIN_LENGTH = 6
     const val MAX_PIN_LENGTH = 12
+    const val MIN_PASSWORD_LENGTH = 6
+    const val MAX_PASSWORD_LENGTH = 64
 
     private val secureRandom = SecureRandom()
 
@@ -36,11 +39,44 @@ object PinHasher {
         return null
     }
 
+    /**
+     * Validasi format password Ketua Posyandu (mendukung huruf, angka, dan simbol).
+     * `allowInitialBootstrap = true` hanya dipakai saat membuat akun bootstrap pertama kali.
+     */
+    fun validatePasswordFormat(
+        password: String,
+        allowInitialBootstrap: Boolean = false,
+    ): String? {
+        if (password.isBlank()) {
+            return "Password wajib diisi."
+        }
+        val minLen = if (allowInitialBootstrap) 5 else MIN_PASSWORD_LENGTH
+        if (password.length < minLen || password.length > MAX_PASSWORD_LENGTH) {
+            return "Password wajib terdiri dari $minLen hingga $MAX_PASSWORD_LENGTH karakter."
+        }
+        if (password.trim() != password) {
+            return "Password tidak boleh diawali atau diakhiri spasi."
+        }
+        return null
+    }
+
     fun hashPin(pin: String): String {
         val validationError = validatePinFormat(pin)
         require(validationError == null) { validationError ?: "Format PIN tidak valid." }
+        return hashSecretWithPrefix(pin, PREFIX)
+    }
 
-        val chars = pin.toCharArray()
+    fun hashPassword(
+        password: String,
+        allowInitialBootstrap: Boolean = false,
+    ): String {
+        val validationError = validatePasswordFormat(password, allowInitialBootstrap = allowInitialBootstrap)
+        require(validationError == null) { validationError ?: "Format password tidak valid." }
+        return hashSecretWithPrefix(password, PREFIX_PASSWORD)
+    }
+
+    private fun hashSecretWithPrefix(secret: String, prefix: String): String {
+        val chars = secret.toCharArray()
         val salt = ByteArray(SALT_BYTES)
         secureRandom.nextBytes(salt)
 
@@ -48,16 +84,31 @@ object PinHasher {
             val derived = deriveKey(chars, salt, ITERATIONS)
             val saltB64 = Base64.getEncoder().encodeToString(salt)
             val hashB64 = Base64.getEncoder().encodeToString(derived)
-            "$PREFIX$$ITERATIONS$$saltB64$$hashB64"
+            "$prefix$$ITERATIONS$$saltB64$$hashB64"
         } finally {
             chars.fill('\u0000')
         }
     }
 
     fun verifyPin(pin: String, storedHash: String?): Boolean {
-        if (storedHash.isNullOrBlank() || pin.isEmpty()) return false
+        return verifySecretWithPrefixes(pin, storedHash, setOf(PREFIX))
+    }
+
+    /**
+     * Memverifikasi password maupun PIN lama menggunakan perbandingan constant-time.
+     */
+    fun verifyCredential(secret: String, storedHash: String?): Boolean {
+        return verifySecretWithPrefixes(secret, storedHash, setOf(PREFIX, PREFIX_PASSWORD))
+    }
+
+    private fun verifySecretWithPrefixes(
+        secret: String,
+        storedHash: String?,
+        allowedPrefixes: Set<String>,
+    ): Boolean {
+        if (storedHash.isNullOrBlank() || secret.isEmpty()) return false
         val parts = storedHash.split('$')
-        if (parts.size != 4 || parts[0] != PREFIX) return false
+        if (parts.size != 4 || parts[0] !in allowedPrefixes) return false
 
         val iterations = parts[1].toIntOrNull() ?: return false
         if (iterations < 10_000) return false
@@ -66,7 +117,7 @@ object PinHasher {
         val expectedHash = runCatching { Base64.getDecoder().decode(parts[3]) }.getOrNull() ?: return false
         if (salt.isEmpty() || expectedHash.isEmpty()) return false
 
-        val chars = pin.toCharArray()
+        val chars = secret.toCharArray()
         return try {
             val actualHash = deriveKey(chars, salt, iterations)
             MessageDigest.isEqual(actualHash, expectedHash)

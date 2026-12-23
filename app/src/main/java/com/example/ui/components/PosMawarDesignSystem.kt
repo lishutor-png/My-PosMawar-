@@ -120,7 +120,10 @@ fun PosMawarHeaderBar(
                 containerColor = MaterialTheme.colorScheme.surface,
             ),
         )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+        )
     }
 }
 
@@ -139,7 +142,7 @@ fun PosMawarCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(PosMawarRadius.card),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(1.dp, borderColor),
+        border = BorderStroke(0.75.dp, borderColor.copy(alpha = 0.85f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(
@@ -165,15 +168,15 @@ fun PosMawarRoleCard(
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
 ) {
-    val borderColor = if (highlighted) PosMawarPrimaryBlue.copy(alpha = 0.45f) else PosMawarBorder
+    val borderColor = if (highlighted) PosMawarPrimaryBlue.copy(alpha = 0.35f) else PosMawarBorder
     val iconContainer = if (highlighted) PosMawarPrimaryBlue else PosMawarLightBlue
     val iconTint = if (highlighted) PosMawarWhite else PosMawarPrimaryBlue
 
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(PosMawarRadius.cardLarge),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.2.dp, borderColor),
+        colors = CardDefaults.cardColors(containerColor = PosMawarWhite),
+        border = BorderStroke(1.dp, borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
             .fillMaxWidth()
@@ -263,10 +266,10 @@ fun PosMawarMenuRow(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(PosMawarRadius.card),
-        color = MaterialTheme.colorScheme.surface,
+        color = PosMawarWhite,
         border = BorderStroke(
-            1.dp,
-            if (locked) MaterialTheme.colorScheme.outline.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline,
+            0.75.dp,
+            if (locked) MaterialTheme.colorScheme.outline.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline,
         ),
         modifier = modifier
             .fillMaxWidth()
@@ -281,9 +284,9 @@ fun PosMawarMenuRow(
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = if (locked) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    MaterialTheme.colorScheme.surfaceVariant
                 } else {
-                    PosMawarLightBlue
+                    PosMawarLightBlue.copy(alpha = 0.75f)
                 },
                 modifier = Modifier.size(44.dp),
             ) {
@@ -359,8 +362,8 @@ fun PosMawarStatusNotice(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(PosMawarRadius.card),
-        color = bg,
-        border = BorderStroke(1.dp, fg.copy(alpha = 0.22f)),
+        color = bg.copy(alpha = 0.65f),
+        border = BorderStroke(0.75.dp, fg.copy(alpha = 0.16f)),
     ) {
         Column(
             modifier = Modifier.padding(14.dp),

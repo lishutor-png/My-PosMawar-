@@ -32,6 +32,7 @@ data class ActiveUserSessionSnapshot(
     val lastActivityAtEpochMs: Long,
     val idleTimeoutMs: Long,
     val expiresAtEpochMs: Long,
+    val mustChangePassword: Boolean = false,
 ) {
     val displayLabel: String
         get() = nickname?.takeIf { it.isNotBlank() } ?: fullName
@@ -85,6 +86,7 @@ class ClientUserSessionStore(
             put("lastActivityAtEpochMs", session.lastActivityAtEpochMs)
             put("idleTimeoutMs", session.idleTimeoutMs)
             put("expiresAtEpochMs", session.expiresAtEpochMs)
+            put("mustChangePassword", session.mustChangePassword)
         }.toString().toByteArray(StandardCharsets.UTF_8)
 
         val wrapped = masterKeyProvider.encryptWithLocalMasterKey(plain, SESSION_AAD)
@@ -142,6 +144,7 @@ class ClientUserSessionStore(
                 lastActivityAtEpochMs = obj.getLong("lastActivityAtEpochMs"),
                 idleTimeoutMs = obj.getLong("idleTimeoutMs"),
                 expiresAtEpochMs = obj.getLong("expiresAtEpochMs"),
+                mustChangePassword = obj.optBoolean("mustChangePassword", false),
             )
         }.getOrNull()
     }

@@ -12,9 +12,9 @@ val PosMawarLightBlue = Color(0xFFEAF6FC)
 val PosMawarLightBlueStrong = Color(0xFFD5ECF8)
 val PosMawarDarkText = Color(0xFF263746)
 val PosMawarMutedText = Color(0xFF5A6D7E)
-val PosMawarBorder = Color(0xFFDCE8F0)
-val PosMawarBorderStrong = Color(0xFFC2D7E6)
-val PosMawarSurfaceSubtle = Color(0xFFF6FAFD)
+val PosMawarBorder = Color(0xFFE6EEF4)
+val PosMawarBorderStrong = Color(0xFFCCDDE9)
+val PosMawarSurfaceSubtle = Color(0xFFF7FAFC)
 
 // Warna Semantik Konsisten
 val PosMawarSuccessGreen = Color(0xFF21A67A)

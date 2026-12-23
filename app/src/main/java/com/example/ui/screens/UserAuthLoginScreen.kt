@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,30 +16,21 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,55 +43,67 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.model.DeviceMode
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
-import com.example.ui.components.SectionHeaderRow
+import com.example.ui.components.PosMawarCard
+import com.example.ui.components.PosMawarHeaderBar
+import com.example.ui.components.PosMawarLogoMark
+import com.example.ui.components.PosMawarStatusNotice
+import com.example.ui.theme.PosMawarPrimaryBlue
+import com.example.ui.theme.PosMawarWhite
 import com.example.ui.viewmodel.UserAuthViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Layar login sederhana untuk Ketua Posyandu:
+ * - Username, Password (dengan tombol tampilkan/sembunyikan), tombol Masuk.
+ * - Pada login pertama akun bootstrap, mewajibkan penggantian password sebelum membuka menu Ketua.
+ * - Mendukung pembukaan kunci idle & pergantian akun dengan aman.
+ */
 @Composable
 fun UserAuthLoginScreen(
     viewModel: UserAuthViewModel,
     onOpenProfile: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onAuthenticatedReady: () -> Unit = onBack,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     var usernameInput by remember { mutableStateOf("") }
-    var pinInput by remember { mutableStateOf("") }
-    var showPin by remember { mutableStateOf(false) }
+    var passwordInput by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
 
-    // Pengaturan awal Ketua Posyandu (hanya jika DB Host belum punya Ketua ber-PIN)
-    var initUsername by remember { mutableStateOf("ketua_rw04") }
-    var initFullName by remember { mutableStateOf("") }
-    var initNickname by remember { mutableStateOf("") }
-    var initPhone by remember { mutableStateOf("") }
-    var initPin by remember { mutableStateOf("") }
-    var showInitPin by remember { mutableStateOf(false) }
+    var unlockSecret by remember { mutableStateOf("") }
+    var showUnlockSecret by remember { mutableStateOf(false) }
 
-    var unlockPin by remember { mutableStateOf("") }
+    // Form wajib ganti password saat login pertama
+    var currentPasswordInput by remember { mutableStateOf("") }
+    var newPasswordInput by remember { mutableStateOf("") }
+    var confirmPasswordInput by remember { mutableStateOf("") }
+    var showCurrentPassword by remember { mutableStateOf(false) }
+    var showNewPassword by remember { mutableStateOf(false) }
+
+    val session = state.activeSession
+    val requiresPasswordChange = session != null && session.mustChangePassword
+
+    val headerTitle = when {
+        requiresPasswordChange -> "Ganti Password Awal"
+        session != null && state.isIdleLocked -> "Buka Kunci Sesi"
+        else -> "Masuk Ketua Posyandu"
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = PosMawarWhite,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Masuk Akun Kader", style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("user_login_back_button"),
-                    ) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Kembali")
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
+            PosMawarHeaderBar(
+                title = headerTitle,
+                onBack = onBack,
+                backTestTag = "user_login_back_button",
             )
         },
     ) { innerPadding ->
@@ -113,179 +115,245 @@ fun UserAuthLoginScreen(
         ) {
             LazyColumn(
                 modifier = Modifier
-                    .widthIn(max = 680.dp)
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                    .widthIn(max = 520.dp)
+                    .fillMaxSize()
+                    .testTag("user_login_list"),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                item {
-                    val modeDesc = if (state.currentDeviceMode == DeviceMode.CLIENT) {
-                        "Mode Client • Autentikasi diverifikasi melalui server HTTPS Host (terpisah dari pairing perangkat)"
-                    } else {
-                        "Mode Host / Siaga • Verifikasi akun langsung terhadap database PosMawar Host"
-                    }
-                    SectionHeaderRow(
-                        title = "Autentikasi Kader Posyandu",
-                        subtitle = modeDesc,
-                        badgeText = if (state.activeSession != null) "TERMASUK" else "BELUM MASUK",
-                        badgeTone = if (state.activeSession != null) BadgeTone.SUCCESS else BadgeTone.NEUTRAL,
-                    )
-                }
-
                 state.errorMessage?.let { err ->
                     item {
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = err,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.weight(1f),
-                                )
+                        PosMawarStatusNotice(
+                            title = "Periksa Kembali",
+                            message = err,
+                            icon = Icons.Outlined.Lock,
+                            tone = BadgeTone.ERROR,
+                            modifier = Modifier.testTag("login_error_notice"),
+                            action = {
                                 TextButton(
                                     onClick = viewModel::clearMessages,
                                     modifier = Modifier.height(48.dp),
                                 ) {
                                     Text("Tutup")
                                 }
-                            }
-                        }
+                            },
+                        )
                     }
                 }
 
                 state.statusMessage?.let { msg ->
                     item {
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = msg,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.weight(1f),
-                                )
+                        PosMawarStatusNotice(
+                            title = "Informasi",
+                            message = msg,
+                            icon = Icons.Outlined.Person,
+                            tone = BadgeTone.PRIMARY,
+                            action = {
                                 TextButton(
                                     onClick = viewModel::clearMessages,
                                     modifier = Modifier.height(48.dp),
                                 ) {
                                     Text("OK")
                                 }
-                            }
-                        }
+                            },
+                        )
                     }
                 }
 
-                val session = state.activeSession
-                if (session != null && state.isIdleLocked) {
+                // 1. WAJIB GANTI PASSWORD PADA LOGIN PERTAMA
+                if (requiresPasswordChange && session != null) {
                     item {
-                        Card(
-                            shape = MaterialTheme.shapes.large,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                        PosMawarCard(modifier = Modifier.testTag("force_password_change_card")) {
+                            Text(
+                                text = "Amankan Akun Ketua Posyandu",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "Anda masuk menggunakan kredensial awal. Wajib buat password baru (minimal 6 karakter, berbeda dari password awal) sebelum mengakses menu administrasi.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            OutlinedTextField(
+                                value = currentPasswordInput,
+                                onValueChange = { currentPasswordInput = it },
+                                label = { Text("Password Saat Ini") },
+                                singleLine = true,
+                                visualTransformation = if (showCurrentPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                trailingIcon = {
+                                    IconButton(onClick = { showCurrentPassword = !showCurrentPassword }) {
+                                        Icon(
+                                            imageVector = if (showCurrentPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                            contentDescription = "Tampilkan atau sembunyikan password saat ini",
+                                        )
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("force_change_current_password_input"),
+                            )
+
+                            OutlinedTextField(
+                                value = newPasswordInput,
+                                onValueChange = { newPasswordInput = it },
+                                label = { Text("Password Baru (min. 6 karakter)") },
+                                singleLine = true,
+                                visualTransformation = if (showNewPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                trailingIcon = {
+                                    IconButton(onClick = { showNewPassword = !showNewPassword }) {
+                                        Icon(
+                                            imageVector = if (showNewPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                            contentDescription = "Tampilkan atau sembunyikan password baru",
+                                        )
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("force_change_new_password_input"),
+                            )
+
+                            OutlinedTextField(
+                                value = confirmPasswordInput,
+                                onValueChange = { confirmPasswordInput = it },
+                                label = { Text("Ulangi Password Baru") },
+                                singleLine = true,
+                                visualTransformation = if (showNewPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("force_change_confirm_password_input"),
+                            )
+
+                            Button(
+                                onClick = {
+                                    viewModel.changeOwnPassword(
+                                        currentPassword = currentPasswordInput,
+                                        newPassword = newPasswordInput,
+                                        confirmPassword = confirmPasswordInput,
+                                    ) {
+                                        currentPasswordInput = ""
+                                        newPasswordInput = ""
+                                        confirmPasswordInput = ""
+                                        onAuthenticatedReady()
+                                    }
+                                },
+                                enabled = !state.isLoading &&
+                                    currentPasswordInput.isNotEmpty() &&
+                                    newPasswordInput.length >= 6 &&
+                                    confirmPasswordInput.isNotEmpty(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                                    .testTag("force_change_submit_button"),
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                                    Text(
-                                        text = "Sesi Terkunci Otomatis (Idle Lock)",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
+                                if (state.isLoading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        strokeWidth = 2.dp,
                                     )
+                                    Spacer(modifier = Modifier.width(8.dp))
                                 }
-                                Text(
-                                    text = "Akun: ${session.fullName} (@${session.username}) • ${session.roleDisplayName}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                                OutlinedTextField(
-                                    value = unlockPin,
-                                    onValueChange = { unlockPin = it.filter(Char::isDigit).take(12) },
-                                    label = { Text("Masukkan PIN untuk Buka Kunci") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                    visualTransformation = PasswordVisualTransformation(),
-                                    singleLine = true,
+                                Text("Simpan Password Baru")
+                            }
+
+                            OutlinedButton(
+                                onClick = viewModel::logout,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("force_change_logout_button"),
+                            ) {
+                                Text("Keluar")
+                            }
+                        }
+                    }
+                } else if (session != null && state.isIdleLocked) {
+                    // 2. SESI TERKUNCI OTOMATIS (IDLE LOCK)
+                    item {
+                        PosMawarCard(modifier = Modifier.testTag("idle_lock_card")) {
+                            Text(
+                                text = "Sesi Terkunci Sementara",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = "${session.fullName} (@${session.username}) • ${session.roleDisplayName}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedTextField(
+                                value = unlockSecret,
+                                onValueChange = { unlockSecret = it },
+                                label = { Text("Masukkan Password atau PIN") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                visualTransformation = if (showUnlockSecret) VisualTransformation.None else PasswordVisualTransformation(),
+                                trailingIcon = {
+                                    IconButton(onClick = { showUnlockSecret = !showUnlockSecret }) {
+                                        Icon(
+                                            imageVector = if (showUnlockSecret) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                            contentDescription = "Tampilkan atau sembunyikan password",
+                                        )
+                                    }
+                                },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("idle_unlock_pin_input"),
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Button(
+                                    onClick = {
+                                        viewModel.unlockWithPin(unlockSecret)
+                                        unlockSecret = ""
+                                    },
+                                    enabled = !state.isLoading && unlockSecret.isNotEmpty(),
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("idle_unlock_pin_input"),
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Button(
-                                        onClick = { viewModel.unlockWithPin(unlockPin) },
-                                        enabled = !state.isLoading && unlockPin.length >= 6,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .testTag("idle_unlock_button"),
-                                    ) {
-                                        Text("Buka Kunci")
-                                    }
-                                    OutlinedButton(
-                                        onClick = viewModel::logout,
-                                        modifier = Modifier
-                                            .height(48.dp)
-                                            .testTag("idle_logout_button"),
-                                    ) {
-                                        Text("Keluar")
-                                    }
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("idle_unlock_button"),
+                                ) {
+                                    Text("Buka Kunci")
+                                }
+                                OutlinedButton(
+                                    onClick = viewModel::logout,
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("idle_logout_button"),
+                                ) {
+                                    Text("Keluar")
                                 }
                             }
                         }
                     }
-                } else if (session != null) {
-                    item {
-                        Card(
-                            shape = MaterialTheme.shapes.large,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
+                } else {
+                    // 3. KARTU SESI AKTIF (JIKA SUDAH MASUK & PASSWORD SUDAH AMAN)
+                    if (session != null) {
+                        item {
+                            PosMawarCard(modifier = Modifier.testTag("login_active_session_card")) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Icon(Icons.Outlined.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = session.fullName,
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Text(
+                                            text = "@${session.username}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
-                                    PosMawarBadge(text = session.roleDisplayName, tone = BadgeTone.PRIMARY)
+                                    PosMawarBadge(text = session.roleDisplayName, tone = BadgeTone.SUCCESS)
                                 }
-                                Text(
-                                    text = "Username: @${session.username} • ${session.effectivePermissions.size} hak akses aktif",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -297,7 +365,7 @@ fun UserAuthLoginScreen(
                                             .height(48.dp)
                                             .testTag("login_open_profile_button"),
                                     ) {
-                                        Text("Profil & Hak Akses")
+                                        Text("Profil Akun")
                                     }
                                     OutlinedButton(
                                         onClick = viewModel::logout,
@@ -305,173 +373,85 @@ fun UserAuthLoginScreen(
                                             .height(48.dp)
                                             .testTag("login_logout_button"),
                                     ) {
-                                        Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.Logout,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Logout")
+                                        Text("Keluar")
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                if (state.currentDeviceMode != DeviceMode.CLIENT && state.needsInitialKetuaSetup) {
+                    // 4. FORM LOGIN SEDERHANA (USERNAME, PASSWORD, SHOW/HIDE, MASUK)
                     item {
-                        Card(
-                            shape = MaterialTheme.shapes.large,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Text(
-                                        text = "Buat Akun Ketua Posyandu Awal",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                }
-                                Text(
-                                    text = "Belum ada akun Ketua Posyandu ber-PIN di Host. Buat akun pengelola utama tanpa kata sandi bawaan agar manajemen kader aman.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                OutlinedTextField(
-                                    value = initUsername,
-                                    onValueChange = { initUsername = it },
-                                    label = { Text("Username Ketua (bukan NIK)") },
-                                    singleLine = true,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("init_ketua_username_input"),
-                                )
-                                OutlinedTextField(
-                                    value = initFullName,
-                                    onValueChange = { initFullName = it },
-                                    label = { Text("Nama Lengkap Ketua") },
-                                    singleLine = true,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("init_ketua_fullname_input"),
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    OutlinedTextField(
-                                        value = initNickname,
-                                        onValueChange = { initNickname = it },
-                                        label = { Text("Nama Panggilan") },
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    OutlinedTextField(
-                                        value = initPhone,
-                                        onValueChange = { initPhone = it },
-                                        label = { Text("No. HP (Opsional)") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                OutlinedTextField(
-                                    value = initPin,
-                                    onValueChange = { initPin = it.filter(Char::isDigit).take(12) },
-                                    label = { Text("PIN Baru (6–12 digit angka)") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                    visualTransformation = if (showInitPin) VisualTransformation.None else PasswordVisualTransformation(),
-                                    trailingIcon = {
-                                        IconButton(onClick = { showInitPin = !showInitPin }) {
-                                            Icon(
-                                                imageVector = if (showInitPin) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                                contentDescription = "Tampilkan/Sembunyikan PIN",
-                                            )
-                                        }
-                                    },
-                                    singleLine = true,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("init_ketua_pin_input"),
-                                )
-                                Button(
-                                    onClick = {
-                                        viewModel.setupInitialKetua(
-                                            username = initUsername,
-                                            fullName = initFullName,
-                                            nickname = initNickname,
-                                            phoneNumber = initPhone,
-                                            pin = initPin,
-                                        )
-                                    },
-                                    enabled = !state.isLoading && initUsername.trim().length >= 3 && initFullName.trim().length >= 2 && initPin.length >= 6,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(48.dp)
-                                        .testTag("init_ketua_submit_button"),
-                                ) {
-                                    Text("Buat Akun Ketua & Masuk")
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Kartu Login standar (juga mendukung pindah akun / multi-user di perangkat yang sama)
-                item {
-                    Card(
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(Icons.Outlined.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            if (session == null) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                PosMawarLogoMark(size = 72.dp)
                                 Text(
-                                    text = if (session == null) "Login Akun Pengguna / Kader" else "Ganti Akun Pengguna di Perangkat Ini",
+                                    text = "Masuk Ketua Posyandu",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PosMawarPrimaryBlue,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Text(
+                                    text = "Gunakan akun pengelola untuk membuka administrasi Posyandu.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                            } else {
+                                Text(
+                                    text = "Ganti Akun Pengelola",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
 
                             if (state.currentDeviceMode == DeviceMode.CLIENT && !state.isClientPaired) {
-                                Text(
-                                    text = "Perangkat Client belum terhubung (pairing) ke Host. Selesaikan pairing QR terlebih dahulu agar dapat login akun kader.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
+                                PosMawarStatusNotice(
+                                    title = "Perangkat Belum Terhubung",
+                                    message = "Hubungkan perangkat ke Host melalui QR pairing terlebih dahulu.",
+                                    icon = Icons.Outlined.Lock,
+                                    tone = BadgeTone.WARNING,
                                 )
                             }
 
                             OutlinedTextField(
                                 value = usernameInput,
                                 onValueChange = { usernameInput = it },
-                                label = { Text("Username Kader (bukan NIK)") },
+                                label = { Text("Username") },
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("login_username_input"),
                             )
+
                             OutlinedTextField(
-                                value = pinInput,
-                                onValueChange = { pinInput = it.filter(Char::isDigit).take(12) },
-                                label = { Text("PIN (6–12 digit angka)") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                visualTransformation = if (showPin) VisualTransformation.None else PasswordVisualTransformation(),
+                                value = passwordInput,
+                                onValueChange = { passwordInput = it },
+                                label = { Text("Password") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                                 trailingIcon = {
-                                    IconButton(onClick = { showPin = !showPin }) {
+                                    IconButton(
+                                        onClick = { showPassword = !showPassword },
+                                        modifier = Modifier.testTag("login_toggle_password_visibility"),
+                                    ) {
                                         Icon(
-                                            imageVector = if (showPin) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                            contentDescription = "Tampilkan/Sembunyikan PIN",
+                                            imageVector = if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                            contentDescription = if (showPassword) "Sembunyikan password" else "Tampilkan password",
                                         )
                                     }
                                 },
@@ -481,19 +461,25 @@ fun UserAuthLoginScreen(
                                     .testTag("login_pin_input"),
                             )
 
+                            Spacer(modifier = Modifier.height(4.dp))
+
                             Button(
                                 onClick = {
-                                    viewModel.login(usernameInput, pinInput) {
-                                        pinInput = ""
+                                    viewModel.login(usernameInput, passwordInput) {
+                                        passwordInput = ""
+                                        val nextSession = viewModel.uiState.value.activeSession
+                                        if (nextSession != null && !nextSession.mustChangePassword) {
+                                            onAuthenticatedReady()
+                                        }
                                     }
                                 },
                                 enabled = !state.isLoading &&
                                     usernameInput.trim().length >= 3 &&
-                                    pinInput.length >= 6 &&
+                                    passwordInput.isNotEmpty() &&
                                     (state.currentDeviceMode != DeviceMode.CLIENT || state.isClientPaired),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .height(50.dp)
                                     .testTag("login_submit_button"),
                             ) {
                                 if (state.isLoading) {
@@ -504,13 +490,17 @@ fun UserAuthLoginScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                 }
-                                Text("Masuk Sekarang")
+                                Text("Masuk")
                             }
 
+                            Spacer(modifier = Modifier.height(4.dp))
+
                             Text(
-                                text = "Catatan keamanan: PIN disimpan sebagai hash PBKDF2 ter-salt di Host. Gagal login 5 kali berturut-turut memicu kunci sementara. Logout akun tidak memutus pairing perangkat.",
+                                text = "Password disimpan sebagai hash PBKDF2 ter-salt. Lima kali salah masuk mengunci akun sementara untuk menjaga keamanan.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }

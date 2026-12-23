@@ -339,14 +339,14 @@ class PosMawarStage9ATest {
         }
         composeRule.onNodeWithTag("kader_hub_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("kader_hub_list")
-            .performScrollToNode(hasTestTag("kader_active_session_card"))
-        composeRule.onNodeWithTag("kader_active_session_card").assertIsDisplayed()
+            .performScrollToNode(hasTestTag("kader_connection_status_row"))
+        composeRule.onNodeWithTag("kader_connection_status_row").assertIsDisplayed()
         composeRule.onNodeWithTag("kader_hub_list")
             .performScrollToNode(hasTestTag("kader_offline_notice"))
         composeRule.onNodeWithTag("kader_offline_notice").assertIsDisplayed()
         composeRule.onNodeWithTag("kader_hub_list")
-            .performScrollToNode(hasTestTag("kader_menu_visit_registration"))
-        composeRule.onNodeWithTag("kader_menu_visit_registration").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodes(hasTestTag("kader_menu_measurements")).fetchSemanticsNodes().isEmpty())
+            .performScrollToNode(hasTestTag("kader_role_card_pendaftaran"))
+        composeRule.onNodeWithTag("kader_role_card_pendaftaran").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodes(hasTestTag("kader_role_card_pengukuran")).fetchSemanticsNodes().isEmpty())
     }
 }

@@ -186,6 +186,81 @@ class ClientUserAuthRepository(
             RemoteCallOutcome.Success(json.optString("message", "PIN berhasil diperbarui."))
         }
 
+    suspend fun fetchAllowedKaderRoles(): RemoteCallOutcome<List<AllowedKaderRoleOption>> =
+        withContext(Dispatchers.IO) {
+            val deviceCreds = credentialStore.load()
+                ?: return@withContext RemoteCallOutcome.Error(
+                    httpStatusCode = 401,
+                    errorCode = "DEVICE_NOT_PAIRED",
+                    message = "Perangkat Client belum terhubung (pairing) ke Host.",
+                )
+            val resp = executeGet(deviceCreds, "/user-auth/kader-roles", userToken = null)
+                ?: return@withContext RemoteCallOutcome.Error(
+                    httpStatusCode = 0,
+                    errorCode = "NETWORK_ERROR",
+                    message = "Host belum terjangkau di jaringan lokal. Pastikan HP Host aktif.",
+                )
+            val json = runCatching { JSONObject(resp.body) }.getOrNull()
+            if (resp.statusCode !in 200..299 || json == null) {
+                if (resp.statusCode == 401 || resp.statusCode == 403) {
+                    sessionStore.clear()
+                }
+                return@withContext RemoteCallOutcome.Error(
+                    httpStatusCode = resp.statusCode,
+                    errorCode = json?.optString("error", "KADER_ROLES_DENIED") ?: "KADER_ROLES_DENIED",
+                    message = json?.optString("message", "Perangkat tidak memiliki akses peran kader di Host.")
+                        ?: "Perangkat tidak memiliki akses peran kader.",
+                )
+            }
+            val arr = json.optJSONArray("roles") ?: JSONArray()
+            val list = buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    add(
+                        AllowedKaderRoleOption(
+                            moduleKey = obj.optString("moduleKey"),
+                            title = obj.optString("title"),
+                            subtitle = obj.optString("subtitle"),
+                            roleCode = obj.optString("roleCode"),
+                            roleDisplayName = obj.optString("roleDisplayName"),
+                        ),
+                    )
+                }
+            }
+            RemoteCallOutcome.Success(list)
+        }
+
+    suspend fun openKaderRoleSession(moduleKey: String): RemoteCallOutcome<ActiveUserSessionSnapshot> =
+        withContext(Dispatchers.IO) {
+            val deviceCreds = credentialStore.load()
+                ?: return@withContext RemoteCallOutcome.Error(
+                    httpStatusCode = 401,
+                    errorCode = "DEVICE_NOT_PAIRED",
+                    message = "Perangkat Client belum dipairing dengan Host.",
+                )
+            val body = JSONObject().apply {
+                put("moduleKey", moduleKey.trim().uppercase())
+            }.toString()
+            val resp = executePost(deviceCreds, "/user-auth/kader-session", body, userToken = null)
+                ?: return@withContext RemoteCallOutcome.Error(
+                    httpStatusCode = 0,
+                    errorCode = "NETWORK_ERROR",
+                    message = "Gagal menghubungi Host untuk membuka peran bertugas.",
+                )
+            val json = runCatching { JSONObject(resp.body) }.getOrNull()
+            if (resp.statusCode !in 200..299 || json == null) {
+                return@withContext RemoteCallOutcome.Error(
+                    httpStatusCode = resp.statusCode,
+                    errorCode = json?.optString("error", "KADER_SESSION_DENIED") ?: "KADER_SESSION_DENIED",
+                    message = json?.optString("message", "Peran ini tidak diizinkan oleh Host.")
+                        ?: "Peran ini tidak diizinkan oleh Host.",
+                )
+            }
+            val snapshot = parseSessionSnapshot(json, fallbackToken = json.getString("sessionToken"))
+            sessionStore.save(snapshot)
+            RemoteCallOutcome.Success(snapshot)
+        }
+
     suspend fun fetchUsers(): RemoteCallOutcome<List<RemoteUserSummary>> =
         withContext(Dispatchers.IO) {
             val (deviceCreds, userSession) = requireBothCredentials()
@@ -445,6 +520,7 @@ class ClientUserAuthRepository(
             lastActivityAtEpochMs = json.getLong("lastActivityAtEpochMs"),
             idleTimeoutMs = json.getLong("idleTimeoutMs"),
             expiresAtEpochMs = json.getLong("expiresAtEpochMs"),
+            mustChangePassword = json.optBoolean("mustChangePassword", false),
         )
     }
 

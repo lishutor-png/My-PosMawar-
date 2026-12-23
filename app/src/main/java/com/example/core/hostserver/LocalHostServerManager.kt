@@ -3,6 +3,7 @@ package com.example.core.hostserver
 import android.content.Context
 import com.example.core.auth.AuthorizationException
 import com.example.core.auth.PosMawarPermission
+import com.example.core.auth.PrefsAuthBootstrapStateStore
 import com.example.core.auth.PosMawarRbacEngine
 import com.example.core.auth.UserAccountSummary
 import com.example.core.auth.UserAuthAccountManager
@@ -1025,6 +1026,67 @@ class LocalHostServerManager(
                         }
                     }
 
+                    get("/user-auth/kader-roles") {
+                        val deviceAuth = authValidator.validate(
+                            call.request.headers["Authorization"],
+                            call.request.origin.remoteHost,
+                        ) as? HostAuthValidationResult.Allowed
+                            ?: return@get call.respondJsonError(HttpStatusCode.Unauthorized, "MISSING_DEVICE_AUTH", "Perangkat belum terautentikasi.")
+                        runAuthorizedBlock(call) {
+                            val roles = userAuthManager.getAllowedKaderRoleOptionsForDevice(deviceAuth.clientId)
+                            val arr = JSONArray().apply {
+                                roles.forEach { item ->
+                                    put(
+                                        JSONObject().apply {
+                                            put("moduleKey", item.moduleKey)
+                                            put("title", item.title)
+                                            put("subtitle", item.subtitle)
+                                            put("roleCode", item.roleCode)
+                                            put("roleDisplayName", item.roleDisplayName)
+                                        },
+                                    )
+                                }
+                            }
+                            call.respondText(
+                                text = JSONObject().put("roles", arr).toString(),
+                                contentType = ContentType.Application.Json,
+                                status = HttpStatusCode.OK,
+                            )
+                        }
+                    }
+
+                    post("/user-auth/kader-session") {
+                        val deviceAuth = authValidator.validate(
+                            call.request.headers["Authorization"],
+                            call.request.origin.remoteHost,
+                        ) as? HostAuthValidationResult.Allowed
+                            ?: return@post call.respondJsonError(HttpStatusCode.Unauthorized, "MISSING_DEVICE_AUTH", "Perangkat belum terautentikasi.")
+                        val bodyJson = runCatching { JSONObject(call.receiveText()) }.getOrNull()
+                            ?: return@post call.respondJsonError(HttpStatusCode.BadRequest, "INVALID_JSON", "Payload pemilihan peran tidak valid.")
+                        when (
+                            val outcome = userAuthManager.createKaderDeviceRoleSession(
+                                deviceId = deviceAuth.clientId,
+                                moduleKey = bodyJson.optString("moduleKey", ""),
+                                clientIp = call.request.origin.remoteHost,
+                            )
+                        ) {
+                            is UserLoginOutcome.Success -> {
+                                call.respondText(
+                                    text = buildUserSessionResponseJson(outcome).toString(),
+                                    contentType = ContentType.Application.Json,
+                                    status = HttpStatusCode.OK,
+                                )
+                            }
+                            is UserLoginOutcome.Failed -> {
+                                call.respondJsonError(
+                                    status = HttpStatusCode.fromValue(outcome.httpStatusCode),
+                                    code = outcome.errorCode,
+                                    message = outcome.message,
+                                )
+                            }
+                        }
+                    }
+
                     get("/users") {
                         val deviceAuth = authValidator.validate(
                             call.request.headers["Authorization"],
@@ -1886,6 +1948,7 @@ class LocalHostServerManager(
             put("lastActivityAtEpochMs", outcome.session.lastActivityAt)
             put("idleTimeoutMs", outcome.session.idleTimeoutMs)
             put("expiresAtEpochMs", outcome.session.expiresAt)
+            put("mustChangePassword", outcome.mustChangePassword)
         }
     }
 
@@ -1911,6 +1974,7 @@ class LocalHostServerManager(
             put("lastActivityAtEpochMs", valid.session.lastActivityAt)
             put("idleTimeoutMs", valid.session.idleTimeoutMs)
             put("expiresAtEpochMs", valid.session.expiresAt)
+            put("mustChangePassword", valid.mustChangePassword)
         }
     }
 
@@ -2137,6 +2201,11 @@ class LocalHostServerManager(
                     networkStateProvider = AndroidLocalNetworkMonitor(appCtx),
                     certificateManager = HostCertificateManager(appCtx),
                     pairingManager = HostPairingManager.getInstance(appCtx),
+                    userAuthManager = UserAuthAccountManager(
+                        databaseController = PosMawarDatabaseManager.getInstance(appCtx),
+                        hostDeviceIdProvider = { HostIdentityStore(appCtx).getOrCreateHostId() },
+                        bootstrapStateStore = PrefsAuthBootstrapStateStore(appCtx),
+                    ),
                 ).also { instance = it }
             }
         }

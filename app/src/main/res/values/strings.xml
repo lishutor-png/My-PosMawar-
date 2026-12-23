@@ -12,7 +12,7 @@
     <string name="cd_app_emblem">Logo PosMawar berwarna biru dan putih dengan simbol rumah keluarga dan bunga mawar</string>
     <string name="cd_back_button">Kembali</string>
     <string name="role_ketua_title">Ketua Posyandu</string>
-    <string name="role_ketua_desc">Kelola identitas, data peserta, kegiatan, perangkat, dan hak akses.</string>
+    <string name="role_ketua_desc">Masuk untuk mengelola identitas, data peserta, kegiatan, perangkat, dan hak akses.</string>
     <string name="role_kader_title">Kader Posyandu</string>
-    <string name="role_kader_desc">Pindai QR koneksi Host, masuk akun, dan layani peserta.</string>
+    <string name="role_kader_desc">Hubungkan ke Host melalui QR, lalu pilih peran bertugas.</string>
 </resources>

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.FamilyRestroom
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MedicalServices
@@ -68,8 +69,8 @@ import com.example.ui.theme.PosMawarWhite
 import com.example.ui.viewmodel.UserAuthUiState
 
 /**
- * Area Ketua Posyandu: pusat administrasi & pangkalan data dengan pengelompokan A–F.
- * Seluruh menu tetap menghormati autentikasi nyata & RBAC default-deny.
+ * Area Ketua Posyandu: bersih, dominan putih, dan terorganisir sesuai izin nyata (RBAC default-deny).
+ * Seluruh menu dikunci bila belum login, idle-locked, atau masih wajib ganti password awal.
  */
 @Composable
 fun KetuaHubScreen(
@@ -105,7 +106,8 @@ fun KetuaHubScreen(
     modifier: Modifier = Modifier,
 ) {
     val activeSession = authState.activeSession
-    val isAuthenticated = activeSession != null && !authState.isIdleLocked
+    val mustChangePassword = activeSession?.mustChangePassword == true
+    val isAuthenticated = activeSession != null && !authState.isIdleLocked && !mustChangePassword
     val isServerRunning = hostServerStatus?.state == HostServerState.RUNNING
 
     fun can(permission: PosMawarPermission): Boolean = authState.hasPermission(permission)
@@ -122,7 +124,7 @@ fun KetuaHubScreen(
         containerColor = PosMawarWhite,
         topBar = {
             PosMawarHeaderBar(
-                title = "Area Ketua Posyandu",
+                title = "Ketua Posyandu",
                 subtitle = identityData.namaPosyandu,
                 onBack = onBackToHome,
                 backTestTag = "ketua_hub_back_button",
@@ -138,20 +140,32 @@ fun KetuaHubScreen(
         ) {
             LazyColumn(
                 modifier = Modifier
-                    .widthIn(max = 760.dp)
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                    .widthIn(max = 720.dp)
+                    .fillMaxSize()
+                    .testTag("ketua_hub_list"),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
-                    if (!isAuthenticated) {
+                    if (!isAuthenticated || activeSession == null) {
+                        val noticeTitle = when {
+                            mustChangePassword -> "Wajib Ganti Password Awal"
+                            authState.isIdleLocked -> "Sesi Terkunci"
+                            else -> "Masuk Diperlukan"
+                        }
+                        val noticeMsg = when {
+                            mustChangePassword -> "Ganti password awal terlebih dahulu sebelum mengakses menu administrasi Ketua Posyandu."
+                            authState.isIdleLocked -> "Sesi dikunci sementara. Masukkan password atau PIN untuk melanjutkan."
+                            else -> "Silakan masuk dengan akun Ketua Posyandu untuk membuka pengelolaan data, kegiatan, perangkat, dan audit."
+                        }
+                        val buttonText = when {
+                            mustChangePassword -> "Ganti Password Sekarang"
+                            authState.isIdleLocked -> "Buka Kunci Akun"
+                            else -> "Masuk Ketua Posyandu"
+                        }
                         PosMawarStatusNotice(
-                            title = if (authState.isIdleLocked) {
-                                "Sesi Terkunci — Verifikasi PIN Diperlukan"
-                            } else {
-                                "Autentikasi Ketua Diperlukan"
-                            },
-                            message = "Memilih menu Ketua Posyandu tidak otomatis memberikan hak akses. Silakan login atau atur akun Ketua terlebih dahulu untuk membuka menu administrasi.",
+                            title = noticeTitle,
+                            message = noticeMsg,
                             icon = Icons.Outlined.Lock,
                             tone = BadgeTone.WARNING,
                             modifier = Modifier.testTag("ketua_auth_required_notice"),
@@ -169,20 +183,12 @@ fun KetuaHubScreen(
                                         modifier = Modifier.size(18.dp),
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        if (authState.needsInitialKetuaSetup) {
-                                            "Atur Akun Ketua Awal"
-                                        } else {
-                                            "Login / Buka Kunci Akun"
-                                        },
-                                    )
+                                    Text(buttonText)
                                 }
                             },
                         )
                     } else {
-                        PosMawarCard(
-                            modifier = Modifier.testTag("ketua_active_account_card"),
-                        ) {
+                        PosMawarCard(modifier = Modifier.testTag("ketua_active_account_card")) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -201,13 +207,13 @@ fun KetuaHubScreen(
                                     )
                                     Column {
                                         Text(
-                                            text = activeSession!!.fullName,
+                                            text = activeSession.fullName,
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                         )
                                         Text(
-                                            text = activeSession.roleDisplayName.ifBlank { "Petugas" },
+                                            text = activeSession.roleDisplayName.ifBlank { "Ketua Posyandu" },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -220,7 +226,7 @@ fun KetuaHubScreen(
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 OutlinedButton(
                                     onClick = onOpenProfile,
@@ -229,7 +235,7 @@ fun KetuaHubScreen(
                                         .height(48.dp)
                                         .testTag("ketua_open_profile_button"),
                                 ) {
-                                    Text("Profil Akun")
+                                    Text("Profil")
                                 }
                                 OutlinedButton(
                                     onClick = onOpenLogin,
@@ -238,17 +244,15 @@ fun KetuaHubScreen(
                                         .height(48.dp)
                                         .testTag("ketua_switch_account_button"),
                                 ) {
-                                    Text("Ganti / Kunci")
+                                    Text("Akun")
                                 }
                             }
                         }
                     }
                 }
 
-                // A. IDENTITAS POSYANDU
-                item {
-                    PosMawarGroupTitle("A. Identitas Posyandu")
-                }
+                // 1. IDENTITAS POSYANDU
+                item { PosMawarGroupTitle("Identitas Posyandu") }
                 item {
                     PosMawarMenuRow(
                         title = "Profil & Identitas Posyandu",
@@ -256,28 +260,26 @@ fun KetuaHubScreen(
                         icon = Icons.Outlined.Storefront,
                         onClick = onOpenIdentityEdit,
                         testTag = "ketua_menu_identity_edit",
-                        badgeText = if (can(PosMawarPermission.SESSIONS_MANAGE) || can(PosMawarPermission.USERS_MANAGE)) "Edit" else "Baca",
+                        badgeText = if (can(PosMawarPermission.SESSIONS_MANAGE) || can(PosMawarPermission.USERS_MANAGE)) "Edit" else "Lihat",
                         badgeTone = BadgeTone.PRIMARY,
                     )
                 }
                 item {
                     PosMawarMenuRow(
                         title = "Informasi & Perlindungan Data",
-                        subtitle = "5 kelompok sasaran, panduan peran, dan prinsip keamanan data lokal.",
+                        subtitle = "Kelompok sasaran, panduan peran, dan prinsip keamanan data lokal.",
                         icon = Icons.Outlined.Policy,
                         onClick = onOpenPosyanduInfo,
                         testTag = "ketua_menu_info",
                     )
                 }
 
-                // B. DATA PESERTA
-                item {
-                    PosMawarGroupTitle("B. Data Peserta")
-                }
+                // 2. DATA KELUARGA, PESERTA & INPUT DATA
+                item { PosMawarGroupTitle("Data Keluarga & Peserta") }
                 item {
                     PosMawarMenuRow(
                         title = "Data Keluarga",
-                        subtitle = "Kelola kartu keluarga, kepala keluarga, alamat, dan anggota terkait.",
+                        subtitle = "Kartu keluarga, kepala keluarga, alamat, dan anggota.",
                         icon = Icons.Outlined.FamilyRestroom,
                         onClick = guarded(PosMawarPermission.FAMILIES_VIEW, onOpenFamilies),
                         testTag = "ketua_menu_families",
@@ -286,18 +288,8 @@ fun KetuaHubScreen(
                 }
                 item {
                     PosMawarMenuRow(
-                        title = "Tambah Peserta Baru",
-                        subtitle = "Form registrasi lengkap dengan DatePicker, saran kategori, dan data kehamilan.",
-                        icon = Icons.Outlined.PersonAdd,
-                        onClick = guarded(PosMawarPermission.PARTICIPANTS_CREATE, onOpenAddParticipant),
-                        testTag = "ketua_menu_add_participant",
-                        locked = !can(PosMawarPermission.PARTICIPANTS_CREATE),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Daftar, Cari & Arsip Peserta",
-                        subtitle = "Lihat profil, filter kategori, edit data, riwayat kategori, arsip & pulihkan.",
+                        title = "Daftar & Arsip Peserta",
+                        subtitle = "Cari peserta, lihat QR kartu, edit data, dan kelola arsip.",
                         icon = Icons.Outlined.Groups,
                         onClick = guarded(PosMawarPermission.PARTICIPANTS_VIEW, onOpenParticipants),
                         testTag = "ketua_menu_participants",
@@ -308,8 +300,18 @@ fun KetuaHubScreen(
                 }
                 item {
                     PosMawarMenuRow(
-                        title = "Scan QR Identitas Peserta",
-                        subtitle = "Pindai kartu QR peserta untuk membuka profil & riwayat kunjungan.",
+                        title = "Input Data Peserta Baru",
+                        subtitle = "Form registrasi lengkap dengan kalender tanggal & kategori.",
+                        icon = Icons.Outlined.PersonAdd,
+                        onClick = guarded(PosMawarPermission.PARTICIPANTS_CREATE, onOpenAddParticipant),
+                        testTag = "ketua_menu_add_participant",
+                        locked = !can(PosMawarPermission.PARTICIPANTS_CREATE),
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "Pindai QR Peserta",
+                        subtitle = "Buka profil peserta dengan memindai QR kartu identitas.",
                         icon = Icons.Outlined.QrCodeScanner,
                         onClick = guarded(PosMawarPermission.PARTICIPANTS_VIEW, onOpenQrScanner),
                         testTag = "ketua_menu_qr_scanner",
@@ -317,18 +319,16 @@ fun KetuaHubScreen(
                     )
                 }
 
-                // C. IMPOR DAN EKSPOR DATA
-                item {
-                    PosMawarGroupTitle("C. Impor dan Ekspor Data")
-                }
+                // 3. PEMERIKSAAN, IMPOR/EKSPOR & BACKUP/RESTORE
+                item { PosMawarGroupTitle("Pemeriksaan, Ekspor & Backup") }
                 item {
                     val canDataTransfer = can(PosMawarPermission.DATA_IMPORT) ||
                         can(PosMawarPermission.DATA_EXPORT) ||
                         can(PosMawarPermission.BACKUP_CREATE) ||
                         can(PosMawarPermission.BACKUP_RESTORE)
                     PosMawarMenuRow(
-                        title = "Excel, CSV & Backup Database",
-                        subtitle = "Template resmi, validasi, deteksi duplikat, preview, ekspor, dan backup .posmawar.",
+                        title = "Impor, Ekspor & Backup/Restore",
+                        subtitle = "Excel/CSV, template resmi, validasi, dan cadangan .posmawar.",
                         icon = Icons.Outlined.TableChart,
                         onClick = {
                             if (canDataTransfer) onOpenDataManagement() else onOpenLogin()
@@ -337,127 +337,10 @@ fun KetuaHubScreen(
                         locked = !canDataTransfer,
                     )
                 }
-
-                // D. DATA KEGIATAN
-                item {
-                    PosMawarGroupTitle("D. Data Kegiatan")
-                }
                 item {
                     PosMawarMenuRow(
-                        title = "Kelola Sesi Posyandu",
-                        subtitle = "Jadwal sesi aktif, pembukaan/penutupan kegiatan, dan penugasan kader.",
-                        icon = Icons.Outlined.EventAvailable,
-                        onClick = guarded(PosMawarPermission.SESSIONS_VIEW, onOpenSessions),
-                        testTag = "ketua_menu_sessions",
-                        locked = !can(PosMawarPermission.SESSIONS_VIEW),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Riwayat Kegiatan Posyandu",
-                        subtitle = "Arsip sesi selesai, rekap operasional, dan status penutupan.",
-                        icon = Icons.Outlined.History,
-                        onClick = guarded(PosMawarPermission.SESSIONS_VIEW_HISTORY, onOpenSessionHistory),
-                        testTag = "ketua_menu_session_history",
-                        locked = !can(PosMawarPermission.SESSIONS_VIEW_HISTORY),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Kunjungan & Antrean Pelayanan",
-                        subtitle = "Pantau antrean meja pendaftaran, pengukuran, pemeriksaan, dan layanan.",
-                        icon = Icons.Outlined.Queue,
-                        onClick = guarded(PosMawarPermission.QUEUES_VIEW, onOpenQueue),
-                        testTag = "ketua_menu_queue",
-                        locked = !can(PosMawarPermission.QUEUES_VIEW),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Tindak Lanjut & Rujukan",
-                        subtitle = "Pemantauan peserta prioritas, kunjungan rumah, dan status rujukan.",
-                        icon = Icons.AutoMirrored.Outlined.Assignment,
-                        onClick = guarded(PosMawarPermission.FOLLOWUPS_VIEW, onOpenFollowUpDashboard),
-                        testTag = "ketua_menu_followups",
-                        locked = !can(PosMawarPermission.FOLLOWUPS_VIEW),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Katalog Layanan Posyandu",
-                        subtitle = "Atur daftar layanan, edukasi, produk/PMT sesuai kelompok sasaran.",
-                        icon = Icons.Outlined.MedicalServices,
-                        onClick = guarded(PosMawarPermission.SERVICES_VIEW, onOpenServiceCatalog),
-                        testTag = "ketua_menu_service_catalog",
-                        locked = !can(PosMawarPermission.SERVICES_VIEW),
-                    )
-                }
-
-                // E. KONEKSI PERANGKAT
-                item {
-                    PosMawarGroupTitle("E. Koneksi Perangkat")
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Host Server HTTPS Lokal",
-                        subtitle = if (isServerRunning) {
-                            "Aktif di ${hostServerStatus?.baseUrl().orEmpty()} (TLS pinning)."
-                        } else {
-                            "Aktifkan server lokal untuk menerima koneksi perangkat kader."
-                        },
-                        icon = Icons.Outlined.Dns,
-                        onClick = guarded(PosMawarPermission.DEVICES_VIEW, onOpenHostServer),
-                        testTag = "ketua_menu_host_server",
-                        badgeText = if (isServerRunning) "Aktif" else "Nonaktif",
-                        badgeTone = if (isServerRunning) BadgeTone.SUCCESS else BadgeTone.NEUTRAL,
-                        locked = !can(PosMawarPermission.DEVICES_VIEW),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "QR Pairing Host",
-                        subtitle = "Buat QR pairing terenkripsi lengkap dengan certificate pin SHA-256.",
-                        icon = Icons.Outlined.QrCode2,
-                        onClick = guarded(PosMawarPermission.DEVICES_MANAGE, onOpenHostPairing),
-                        testTag = "ketua_menu_host_pairing",
-                        locked = !can(PosMawarPermission.DEVICES_MANAGE),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Permintaan & Perangkat Client",
-                        subtitle = "Setujui, tolak, atau cabut izin perangkat kader yang terhubung.",
-                        icon = Icons.Outlined.Devices,
-                        onClick = guarded(PosMawarPermission.DEVICES_VIEW, onOpenConnectedDevices),
-                        testTag = "ketua_menu_connected_devices",
-                        locked = !can(PosMawarPermission.DEVICES_VIEW),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Antrean Permintaan Pairing",
-                        subtitle = "Tinjau perangkat baru yang meminta koneksi ke Host.",
-                        icon = Icons.Outlined.VerifiedUser,
-                        onClick = guarded(PosMawarPermission.DEVICES_MANAGE, onOpenDeviceRequests),
-                        testTag = "ketua_menu_device_requests",
-                        locked = !can(PosMawarPermission.DEVICES_MANAGE),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Status Sinkronisasi",
-                        subtitle = "Pantau status koneksi, antrean mutasi, dan diagnostik sinkronisasi.",
-                        icon = Icons.Outlined.CloudSync,
-                        onClick = onOpenSyncStatus,
-                        testTag = "ketua_menu_sync_status",
-                        badgeText = syncStatus.counts.waitingCount.takeIf { it > 0 }?.let { "$it antre" },
-                        badgeTone = BadgeTone.WARNING,
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Resolusi Konflik Data",
-                        subtitle = "Tinjau perbedaan versi Host dan Client serta selesaikan secara aman.",
+                        title = "Pemeriksaan Data & Konflik",
+                        subtitle = "Tinjau kualitas data sinkronisasi dan selesaikan perbedaan versi.",
                         icon = Icons.Outlined.SyncProblem,
                         onClick = guarded(PosMawarPermission.CONFLICTS_VIEW, onOpenConflicts),
                         testTag = "ketua_menu_conflicts",
@@ -467,14 +350,125 @@ fun KetuaHubScreen(
                     )
                 }
 
-                // F. PENGGUNA DAN HAK AKSES
+                // 4. KEGIATAN POSYANDU
+                item { PosMawarGroupTitle("Kegiatan Posyandu") }
                 item {
-                    PosMawarGroupTitle("F. Pengguna dan Hak Akses")
+                    PosMawarMenuRow(
+                        title = "Kelola Sesi Posyandu",
+                        subtitle = "Jadwal, pembukaan/penutupan kegiatan, dan penugasan kader.",
+                        icon = Icons.Outlined.EventAvailable,
+                        onClick = guarded(PosMawarPermission.SESSIONS_VIEW, onOpenSessions),
+                        testTag = "ketua_menu_sessions",
+                        locked = !can(PosMawarPermission.SESSIONS_VIEW),
+                    )
                 }
                 item {
                     PosMawarMenuRow(
-                        title = "Akun Kader & Pengaturan PIN",
-                        subtitle = "Tambah akun petugas, atur status aktif, dan reset PIN login.",
+                        title = "Kunjungan & Antrean",
+                        subtitle = "Pantau antrean pendaftaran, pengukuran, pemeriksaan, dan layanan.",
+                        icon = Icons.Outlined.Queue,
+                        onClick = guarded(PosMawarPermission.QUEUES_VIEW, onOpenQueue),
+                        testTag = "ketua_menu_queue",
+                        locked = !can(PosMawarPermission.QUEUES_VIEW),
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "Tindak Lanjut & Rujukan",
+                        subtitle = "Kunjungan rumah, peserta prioritas, dan status rujukan.",
+                        icon = Icons.AutoMirrored.Outlined.Assignment,
+                        onClick = guarded(PosMawarPermission.FOLLOWUPS_VIEW, onOpenFollowUpDashboard),
+                        testTag = "ketua_menu_followups",
+                        locked = !can(PosMawarPermission.FOLLOWUPS_VIEW),
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "Katalog Layanan Posyandu",
+                        subtitle = "Atur layanan, edukasi, dan produk/PMT per kelompok sasaran.",
+                        icon = Icons.Outlined.MedicalServices,
+                        onClick = guarded(PosMawarPermission.SERVICES_VIEW, onOpenServiceCatalog),
+                        testTag = "ketua_menu_service_catalog",
+                        locked = !can(PosMawarPermission.SERVICES_VIEW),
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "Riwayat Kegiatan",
+                        subtitle = "Arsip sesi selesai dan rekap operasional.",
+                        icon = Icons.Outlined.History,
+                        onClick = guarded(PosMawarPermission.SESSIONS_VIEW_HISTORY, onOpenSessionHistory),
+                        testTag = "ketua_menu_session_history",
+                        locked = !can(PosMawarPermission.SESSIONS_VIEW_HISTORY),
+                    )
+                }
+
+                // 5. KONEKSI PERANGKAT & QR HOST
+                item { PosMawarGroupTitle("Koneksi Perangkat & QR Host") }
+                item {
+                    PosMawarMenuRow(
+                        title = "Host Server HTTPS Lokal",
+                        subtitle = if (isServerRunning) {
+                            "Aktif di ${hostServerStatus?.baseUrl().orEmpty()}."
+                        } else {
+                            "Nyalakan server lokal untuk menerima koneksi perangkat kader."
+                        },
+                        icon = Icons.Outlined.Dns,
+                        onClick = guarded(PosMawarPermission.DEVICES_VIEW, onOpenHostServer),
+                        testTag = "ketua_menu_host_server",
+                        badgeText = if (isServerRunning) "Aktif" else "Siaga",
+                        badgeTone = if (isServerRunning) BadgeTone.SUCCESS else BadgeTone.NEUTRAL,
+                        locked = !can(PosMawarPermission.DEVICES_VIEW),
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "QR Pairing Host",
+                        subtitle = "Tampilkan QR pairing aman dengan certificate pin SHA-256.",
+                        icon = Icons.Outlined.QrCode2,
+                        onClick = guarded(PosMawarPermission.DEVICES_MANAGE, onOpenHostPairing),
+                        testTag = "ketua_menu_host_pairing",
+                        locked = !can(PosMawarPermission.DEVICES_MANAGE),
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "Perangkat Kader Terhubung",
+                        subtitle = "Kelola atau cabut izin perangkat kader yang terpairing.",
+                        icon = Icons.Outlined.Devices,
+                        onClick = guarded(PosMawarPermission.DEVICES_VIEW, onOpenConnectedDevices),
+                        testTag = "ketua_menu_connected_devices",
+                        locked = !can(PosMawarPermission.DEVICES_VIEW),
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "Permintaan Pairing Baru",
+                        subtitle = "Setujui atau tolak perangkat yang meminta koneksi ke Host.",
+                        icon = Icons.Outlined.VerifiedUser,
+                        onClick = guarded(PosMawarPermission.DEVICES_MANAGE, onOpenDeviceRequests),
+                        testTag = "ketua_menu_device_requests",
+                        locked = !can(PosMawarPermission.DEVICES_MANAGE),
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "Status Sinkronisasi",
+                        subtitle = "Pantau antrean perubahan dan kondisi jaringan lokal.",
+                        icon = Icons.Outlined.CloudSync,
+                        onClick = onOpenSyncStatus,
+                        testTag = "ketua_menu_sync_status",
+                        badgeText = syncStatus.counts.waitingCount.takeIf { it > 0 }?.let { "$it antre" },
+                        badgeTone = BadgeTone.WARNING,
+                    )
+                }
+
+                // 6. PENGGUNA, KADER & AUDIT
+                item { PosMawarGroupTitle("Pengguna, Kader & Audit") }
+                item {
+                    PosMawarMenuRow(
+                        title = "Pengguna & Kader",
+                        subtitle = "Tambah akun petugas, atur status aktif, dan reset kredensial.",
                         icon = Icons.Outlined.Badge,
                         onClick = guarded(PosMawarPermission.USERS_VIEW, onOpenUsers),
                         testTag = "ketua_menu_users",
@@ -483,8 +477,8 @@ fun KetuaHubScreen(
                 }
                 item {
                     PosMawarMenuRow(
-                        title = "Role & Permission",
-                        subtitle = "Atur hak akses granular default-deny per peran petugas.",
+                        title = "Peran & Hak Akses",
+                        subtitle = "Atur izin default-deny untuk tiap peran kader.",
                         icon = Icons.Outlined.Security,
                         onClick = guarded(PosMawarPermission.ROLES_MANAGE, onOpenRoles),
                         testTag = "ketua_menu_roles",
@@ -494,7 +488,7 @@ fun KetuaHubScreen(
                 item {
                     PosMawarMenuRow(
                         title = "Audit Aktivitas & Keamanan",
-                        subtitle = "Riwayat login, perubahan data, pencabutan akses, dan aksi sensitif.",
+                        subtitle = "Catatan login, perubahan data, pencabutan akses, dan aktivitas sensitif.",
                         icon = Icons.Outlined.WarningAmber,
                         onClick = guarded(PosMawarPermission.AUDIT_VIEW, onOpenAuditLogs),
                         testTag = "ketua_menu_audit",
@@ -503,7 +497,7 @@ fun KetuaHubScreen(
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
             }
         }

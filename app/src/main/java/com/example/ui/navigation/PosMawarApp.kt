@@ -48,6 +48,7 @@ import androidx.navigation.navArgument
 import com.example.core.followup.FollowUpFilterQuery
 import com.example.core.model.DeviceMode
 import com.example.core.model.MenuId
+import com.example.core.auth.KaderWorkModule
 import com.example.core.auth.PosMawarPermission
 import com.example.data.local.common.DatabaseConstants
 import com.example.data.local.host.entity.ParticipantEntity
@@ -448,14 +449,29 @@ fun PosMawarApp(
                         HomeScreen(
                             onSelectKetua = {
                                 viewModel.selectDeviceMode(DeviceMode.HOST)
-                                navController.navigate(PosMawarRoutes.ROUTE_KETUA_HUB) {
-                                    launchSingleTop = true
+                                val session = userAuthUiState.activeSession
+                                if (session == null || session.mustChangePassword || userAuthUiState.isIdleLocked) {
+                                    userAuthViewModel.clearMessages()
+                                    navController.navigate(PosMawarRoutes.ROUTE_USER_LOGIN) {
+                                        launchSingleTop = true
+                                    }
+                                } else {
+                                    navController.navigate(PosMawarRoutes.ROUTE_KETUA_HUB) {
+                                        launchSingleTop = true
+                                    }
                                 }
                             },
                             onSelectKader = {
                                 viewModel.selectDeviceMode(DeviceMode.CLIENT)
-                                navController.navigate(PosMawarRoutes.ROUTE_KADER_HUB) {
-                                    launchSingleTop = true
+                                if (!pairingUiState.clientPairingState.isPaired) {
+                                    navController.navigate(PosMawarRoutes.ROUTE_CLIENT_PAIRING) {
+                                        launchSingleTop = true
+                                    }
+                                } else {
+                                    userAuthViewModel.loadAllowedKaderRolesForTrustedDevice()
+                                    navController.navigate(PosMawarRoutes.ROUTE_KADER_HUB) {
+                                        launchSingleTop = true
+                                    }
                                 }
                             },
                         )
@@ -618,6 +634,35 @@ fun PosMawarApp(
                             },
                             onOpenConflicts = {
                                 navController.navigate(PosMawarRoutes.ROUTE_CONFLICT_LIST)
+                            },
+                            onRefreshRoles = {
+                                userAuthViewModel.loadAllowedKaderRolesForTrustedDevice()
+                            },
+                            onSelectRoleModule = { moduleKey ->
+                                userAuthViewModel.selectKaderRoleModule(moduleKey) {
+                                    val activeSessionId = sessionUiState.activeOpenSession?.session?.sessionId
+                                    when (KaderWorkModule.fromKey(moduleKey)) {
+                                        KaderWorkModule.PENDAFTARAN -> {
+                                            visitQueueViewModel.clearMessages()
+                                            navController.navigate(
+                                                PosMawarRoutes.visitRegistrationRoute(activeSessionId),
+                                            )
+                                        }
+                                        KaderWorkModule.PENGUKURAN,
+                                        KaderWorkModule.PEMERIKSAAN,
+                                        KaderWorkModule.PELAYANAN -> {
+                                            visitQueueViewModel.clearMessages()
+                                            navController.navigate(
+                                                PosMawarRoutes.queueRoute(activeSessionId),
+                                            )
+                                        }
+                                        KaderWorkModule.TINDAK_LANJUT -> {
+                                            followUpViewModel.clearMessages()
+                                            navController.navigate(PosMawarRoutes.ROUTE_FOLLOW_UP_DASHBOARD)
+                                        }
+                                        null -> Unit
+                                    }
+                                }
                             },
                         )
                     }
@@ -838,6 +883,7 @@ fun PosMawarApp(
 
                         ParticipantDetailScreen(
                             bundle = profileBundle,
+                            posyanduIdentity = uiState.identityData,
                             onBack = { navController.popBackStack() },
                             onEditParticipant = { pid ->
                                 directoryViewModel.clearErrorMessage()
@@ -1066,6 +1112,14 @@ fun PosMawarApp(
                                 navController.navigate(PosMawarRoutes.ROUTE_USER_PROFILE)
                             },
                             onBack = { navController.popBackStack() },
+                            onAuthenticatedReady = {
+                                navController.navigate(PosMawarRoutes.ROUTE_KETUA_HUB) {
+                                    popUpTo(PosMawarRoutes.ROUTE_USER_LOGIN) {
+                                        inclusive = true
+                                    }
+                                    launchSingleTop = true
+                                }
+                            },
                         )
                     }
 

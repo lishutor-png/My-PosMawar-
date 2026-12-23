@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.core.auth.ActiveUserSessionSnapshot
+import com.example.core.auth.AllowedKaderRoleOption
 import com.example.core.auth.ClientUserAuthRepository
 import com.example.core.auth.ClientUserSessionStore
 import com.example.core.auth.PosMawarPermission
@@ -38,6 +39,10 @@ data class UserAuthUiState(
     val activeSession: ActiveUserSessionSnapshot? = null,
     val isIdleLocked: Boolean = false,
     val isClientPaired: Boolean = false,
+    val allowedKaderRoles: List<AllowedKaderRoleOption> = emptyList(),
+    val isLoadingKaderRoles: Boolean = false,
+    val kaderRolesErrorMessage: String? = null,
+    val selectedKaderModuleKey: String? = null,
     val users: List<UserAccountSummary> = emptyList(),
     val roles: List<RoleWithPermissionsSummary> = emptyList(),
     val securityAuditLogs: List<AuditLogEntity> = emptyList(),
@@ -47,7 +52,7 @@ data class UserAuthUiState(
 ) {
     fun hasPermission(permission: PosMawarPermission): Boolean {
         val session = activeSession ?: return false
-        if (isIdleLocked) return false
+        if (isIdleLocked || session.mustChangePassword) return false
         return session.hasPermission(permission)
     }
 }
@@ -101,6 +106,9 @@ class UserAuthViewModel(
         viewModelScope.launch {
             val isClient = mode == DeviceMode.CLIENT
             val paired = clientAuthRepository.hasDevicePairing()
+            if (!isClient) {
+                runCatching { hostUserManager.ensureInitialAdminBootstrapIfNeeded() }
+            }
             val needsSetup = if (!isClient) {
                 runCatching { hostUserManager.needsInitialKetuaSetup() }.getOrDefault(false)
             } else {
@@ -119,8 +127,99 @@ class UserAuthViewModel(
                 validateStoredHostSessionIfPresent()
             } else {
                 stopHostObservers()
-                if (paired && localSessionStore.load() != null) {
-                    refreshClientSessionFromHost()
+                if (paired) {
+                    loadAllowedKaderRolesForTrustedDevice()
+                    if (localSessionStore.load() != null) {
+                        refreshClientSessionFromHost()
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            allowedKaderRoles = emptyList(),
+                            kaderRolesErrorMessage = null,
+                            selectedKaderModuleKey = null,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun loadAllowedKaderRolesForTrustedDevice() {
+        viewModelScope.launch {
+            val paired = clientAuthRepository.hasDevicePairing()
+            if (!paired) {
+                _uiState.update {
+                    it.copy(
+                        isClientPaired = false,
+                        isLoadingKaderRoles = false,
+                        allowedKaderRoles = emptyList(),
+                        kaderRolesErrorMessage = null,
+                    )
+                }
+                return@launch
+            }
+            _uiState.update {
+                it.copy(
+                    isClientPaired = true,
+                    isLoadingKaderRoles = true,
+                    kaderRolesErrorMessage = null,
+                )
+            }
+            when (val res = clientAuthRepository.fetchAllowedKaderRoles()) {
+                is RemoteCallOutcome.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingKaderRoles = false,
+                            allowedKaderRoles = res.data,
+                            kaderRolesErrorMessage = null,
+                        )
+                    }
+                }
+                is RemoteCallOutcome.Error -> {
+                    _uiState.update { state ->
+                        state.copy(
+                            isLoadingKaderRoles = false,
+                            allowedKaderRoles = emptyList(),
+                            kaderRolesErrorMessage = res.message,
+                            activeSession = if (res.httpStatusCode == 401 || res.httpStatusCode == 403) null else state.activeSession,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun selectKaderRoleModule(moduleKey: String, onSuccess: (ActiveUserSessionSnapshot) -> Unit = {}) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    statusMessage = null,
+                )
+            }
+            when (val res = clientAuthRepository.openKaderRoleSession(moduleKey)) {
+                is RemoteCallOutcome.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            activeSession = res.data,
+                            isIdleLocked = false,
+                            selectedKaderModuleKey = moduleKey,
+                            statusMessage = null,
+                        )
+                    }
+                    onSuccess(res.data)
+                }
+                is RemoteCallOutcome.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = res.message,
+                            kaderRolesErrorMessage = res.message,
+                        )
+                    }
                 }
             }
         }
@@ -231,7 +330,11 @@ class UserAuthViewModel(
                                 isLoading = false,
                                 activeSession = snapshot,
                                 isIdleLocked = false,
-                                statusMessage = "Masuk sebagai ${snapshot.fullName} (${snapshot.roleDisplayName}).",
+                                statusMessage = if (snapshot.mustChangePassword) {
+                                    "Login pertama berhasil. Wajib ganti password sebelum mengakses menu Ketua."
+                                } else {
+                                    "Masuk sebagai ${snapshot.fullName} (${snapshot.roleDisplayName})."
+                                },
                             )
                         }
                         startHostObservers()
@@ -265,6 +368,7 @@ class UserAuthViewModel(
                     isLoading = false,
                     activeSession = null,
                     isIdleLocked = false,
+                    selectedKaderModuleKey = null,
                     users = if (_uiState.value.currentDeviceMode == DeviceMode.CLIENT) emptyList() else it.users,
                     roles = if (_uiState.value.currentDeviceMode == DeviceMode.CLIENT) emptyList() else it.roles,
                     securityAuditLogs = if (_uiState.value.currentDeviceMode == DeviceMode.CLIENT) emptyList() else it.securityAuditLogs,
@@ -342,6 +446,46 @@ class UserAuthViewModel(
                     _uiState.update {
                         it.copy(isLoading = false, errorMessage = ex.message ?: "Gagal mengganti PIN.")
                     }
+                }
+            }
+        }
+    }
+
+    fun changeOwnPassword(
+        currentPassword: String,
+        newPassword: String,
+        confirmPassword: String,
+        onSuccess: () -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            val session = _uiState.value.activeSession ?: return@launch
+            if (newPassword != confirmPassword) {
+                _uiState.update { it.copy(errorMessage = "Konfirmasi password baru tidak cocok.") }
+                return@launch
+            }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, statusMessage = null) }
+            try {
+                hostUserManager.changeOwnPassword(
+                    sessionToken = session.sessionToken,
+                    currentPassword = currentPassword,
+                    newPassword = newPassword,
+                )
+                val updatedSession = session.copy(mustChangePassword = false)
+                localSessionStore.save(updatedSession)
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        activeSession = updatedSession,
+                        statusMessage = "Password berhasil diperbarui. Selamat datang di Area Ketua Posyandu.",
+                    )
+                }
+                onSuccess()
+            } catch (ex: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = ex.message ?: "Gagal memperbarui password.",
+                    )
                 }
             }
         }
@@ -753,6 +897,7 @@ class UserAuthViewModel(
                     lastActivityAtEpochMs = res.session.lastActivityAt,
                     idleTimeoutMs = res.session.idleTimeoutMs,
                     expiresAtEpochMs = res.session.expiresAt,
+                    mustChangePassword = res.mustChangePassword,
                 )
                 localSessionStore.save(refreshed)
                 _uiState.update { it.copy(activeSession = refreshed, isIdleLocked = false) }
@@ -905,6 +1050,7 @@ class UserAuthViewModel(
             lastActivityAtEpochMs = outcome.session.lastActivityAt,
             idleTimeoutMs = outcome.session.idleTimeoutMs,
             expiresAtEpochMs = outcome.session.expiresAt,
+            mustChangePassword = outcome.mustChangePassword,
         )
     }
 
