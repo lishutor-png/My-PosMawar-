@@ -64,6 +64,7 @@ import com.example.ui.viewmodel.PairingViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.ui.theme.PosMawarThemeTokens
 
 private enum class PendingDecisionType { APPROVE, REJECT }
 
@@ -610,7 +611,7 @@ private fun PairingAuditRowCard(item: PairingHistoryItem) {
                 Text(
                     text = item.action,
                     style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PosMawarThemeTokens.semantic.primaryText,
                 )
                 Text(
                     text = formatEpochTime(item.createdAtEpochMs),

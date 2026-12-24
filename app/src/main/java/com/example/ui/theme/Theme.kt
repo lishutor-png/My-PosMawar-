@@ -7,7 +7,12 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
+
+val LocalPosMawarSemanticColors = staticCompositionLocalOf { LightPosMawarSemanticColors }
 
 private val LightColorScheme = lightColorScheme(
     primary = PosMawarPrimaryBlue,
@@ -15,7 +20,7 @@ private val LightColorScheme = lightColorScheme(
     primaryContainer = PosMawarLightBlue,
     onPrimaryContainer = PosMawarDarkText,
     secondary = PosMawarSuccessGreen,
-    onSecondary = PosMawarWhite,
+    onSecondary = PosMawarOnSuccessSolid,
     secondaryContainer = PosMawarSuccessContainer,
     onSecondaryContainer = PosMawarOnSuccessContainer,
     tertiary = PosMawarPrimaryBlueDark,
@@ -38,7 +43,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerHigh = PosMawarSurfaceSubtle,
     surfaceContainerHighest = PosMawarNeutralContainer,
     outline = PosMawarBorder,
-    outlineVariant = PosMawarBorder,
+    outlineVariant = PosMawarBorderStrong,
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -48,22 +53,27 @@ private val DarkColorScheme = darkColorScheme(
     onPrimaryContainer = SkyBlueDarkOnContainer,
     secondary = AzureDarkTertiary,
     onSecondary = AzureDarkOnTertiary,
-    secondaryContainer = AzureDarkContainer,
-    onSecondaryContainer = AzureDarkOnContainer,
+    secondaryContainer = PosMawarDarkSuccessContainer,
+    onSecondaryContainer = PosMawarDarkOnSuccessContainer,
     tertiary = IceBlueDarkSecondary,
     onTertiary = IceBlueDarkOnSecondary,
     tertiaryContainer = IceBlueDarkContainer,
     onTertiaryContainer = IceBlueDarkOnContainer,
-    error = PosMawarErrorRed,
-    onError = PosMawarWhite,
-    errorContainer = PosMawarOnErrorContainer,
-    onErrorContainer = PosMawarErrorContainer,
+    error = PosMawarDarkErrorSolid,
+    onError = PosMawarDarkOnErrorSolid,
+    errorContainer = PosMawarDarkErrorContainer,
+    onErrorContainer = PosMawarDarkOnErrorContainer,
     background = DarkSkyCanvas,
     onBackground = DarkSkyOnSurface,
     surface = DarkSkySurface,
     onSurface = DarkSkyOnSurface,
     surfaceVariant = DarkSkySurfaceVariant,
     onSurfaceVariant = DarkSkyOnSurfaceMuted,
+    surfaceContainerLowest = DarkSkyCanvas,
+    surfaceContainerLow = DarkSkySurface,
+    surfaceContainer = DarkSkySurface,
+    surfaceContainerHigh = DarkSkySurfaceVariant,
+    surfaceContainerHighest = PosMawarDarkNeutralContainer,
     outline = DarkSkyOutline,
     outlineVariant = DarkSkyOutline,
 )
@@ -97,17 +107,27 @@ object PosMawarRadius {
     val pill = 50.dp
 }
 
+object PosMawarThemeTokens {
+    val semantic: PosMawarSemanticColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalPosMawarSemanticColors.current
+}
+
 @Composable
 fun PosMawarTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val semanticColors = if (darkTheme) DarkPosMawarSemanticColors else LightPosMawarSemanticColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = PosMawarTypography,
-        shapes = PosMawarShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalPosMawarSemanticColors provides semanticColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = PosMawarTypography,
+            shapes = PosMawarShapes,
+            content = content,
+        )
+    }
 }

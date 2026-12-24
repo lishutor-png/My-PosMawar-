@@ -48,6 +48,7 @@ import com.example.core.operations.VisitSummaryServiceItem
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.viewmodel.OperationalViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -521,7 +522,7 @@ private fun SummaryServiceCard(
                 Text(
                     text = "Tindak Lanjut Layanan: ${svc.followUpStatusLabel}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PosMawarThemeTokens.semantic.primaryText,
                 )
             }
         }

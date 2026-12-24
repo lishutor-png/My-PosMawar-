@@ -63,6 +63,7 @@ import com.example.ui.components.DemoNoticeBanner
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.SectionHeaderRow
 import com.example.ui.viewmodel.PosyanduSessionViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -323,7 +324,7 @@ private fun ActiveOpenSessionHighlightCard(
                             text = "Sesi Sedang Berlangsung",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = PosMawarThemeTokens.semantic.primaryText,
                         )
                     }
                     PosMawarBadge(text = "OPEN", tone = BadgeTone.SUCCESS)

@@ -189,7 +189,7 @@ object ParticipantQrCardExporter {
         // Nama Posyandu (opsional)
         val posyanduTitle = cardData.posyanduName.trim().ifEmpty { "PosMawar" }
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#0095D9")
+            color = Color.parseColor("#006699")
             textSize = 38f
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -224,7 +224,7 @@ object ParticipantQrCardExporter {
         val matrix = PosMawarQrCodec.encodeQrMatrix(cardData.qrPayload.trim(), size = qrDisplaySize)
         val darkPaint = Paint().apply {
             style = Paint.Style.FILL
-            color = Color.parseColor("#0A2540")
+            color = Color.BLACK
             isAntiAlias = false
         }
         val cols = matrix.width

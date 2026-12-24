@@ -73,6 +73,7 @@ import com.example.ui.components.PosMawarEmblem
 import com.example.ui.components.SectionHeaderRow
 import com.example.ui.components.SyncStatusBannerCard
 import com.example.ui.viewmodel.PosMawarUiState
+import com.example.ui.theme.PosMawarThemeTokens
 
 @Composable
 fun DashboardScreen(
@@ -226,7 +227,7 @@ private fun IdentityAndStatusCard(
                         Text(
                             text = uiState.profile.appName,
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = PosMawarThemeTokens.semantic.primaryText,
                         )
                         PosMawarBadge(text = "TAHAP 7A", tone = BadgeTone.PRIMARY)
                     }

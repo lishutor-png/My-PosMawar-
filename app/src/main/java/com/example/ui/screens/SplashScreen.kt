@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.PosMawarLogoMark
-import com.example.ui.theme.PosMawarWhite
+import androidx.compose.material3.MaterialTheme
 import kotlinx.coroutines.delay
 
 /**
@@ -33,7 +33,7 @@ fun SplashScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(PosMawarWhite)
+            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .testTag("splash_screen_root"),
         contentAlignment = Alignment.Center,

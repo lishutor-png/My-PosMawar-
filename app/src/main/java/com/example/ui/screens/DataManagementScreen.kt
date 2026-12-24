@@ -299,21 +299,16 @@ fun DataManagementScreen(
 
                 if (errorMessage != null || statusMessage != null) {
                     item {
+                        val semantic = com.example.ui.theme.PosMawarThemeTokens.semantic
                         val isErr = errorMessage != null
+                        val bg = if (isErr) semantic.errorContainer else semantic.primaryContainer
+                        val fg = if (isErr) semantic.onErrorContainer else semantic.primaryText
                         Surface(
                             shape = MaterialTheme.shapes.medium,
-                            color = if (isErr) {
-                                MaterialTheme.colorScheme.tertiaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.primaryContainer
-                            },
+                            color = bg,
                             border = BorderStroke(
                                 1.dp,
-                                if (isErr) {
-                                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)
-                                } else {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                                },
+                                fg.copy(alpha = 0.28f),
                             ),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -324,15 +319,11 @@ fun DataManagementScreen(
                                 Text(
                                     text = errorMessage ?: statusMessage.orEmpty(),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (isErr) {
-                                        MaterialTheme.colorScheme.onTertiaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    },
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.weight(1f),
                                 )
                                 TextButton(onClick = viewModel::clearMessages) {
-                                    Text("Tutup")
+                                    Text("Tutup", color = fg)
                                 }
                             }
                         }

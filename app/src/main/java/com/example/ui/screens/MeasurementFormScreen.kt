@@ -63,6 +63,7 @@ import com.example.data.local.common.DatabaseConstants
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.viewmodel.MeasurementViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -689,7 +690,7 @@ private fun GroupFormGuidanceCard(context: MeasurementFormContext) {
                     text = "Konteks Kelompok ${context.formGroup.displayLabel}",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PosMawarThemeTokens.semantic.primaryText,
                 )
             }
             when (context.formGroup) {
@@ -767,7 +768,7 @@ private fun ElderlyOptionalChecksCard(
             Text(
                 text = "Kosong berarti TIDAK DILAKUKAN, bukan angka 0.",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = PosMawarThemeTokens.semantic.primaryText,
             )
 
             // Tekanan darah (opsional berpasangan)

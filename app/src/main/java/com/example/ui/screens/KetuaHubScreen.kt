@@ -64,8 +64,7 @@ import com.example.ui.components.PosMawarGroupTitle
 import com.example.ui.components.PosMawarHeaderBar
 import com.example.ui.components.PosMawarMenuRow
 import com.example.ui.components.PosMawarStatusNotice
-import com.example.ui.theme.PosMawarPrimaryBlue
-import com.example.ui.theme.PosMawarWhite
+import com.example.ui.theme.PosMawarThemeTokens
 import com.example.ui.viewmodel.UserAuthUiState
 
 /**
@@ -121,7 +120,7 @@ fun KetuaHubScreen(
     }
 
     Scaffold(
-        containerColor = PosMawarWhite,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             PosMawarHeaderBar(
                 title = "Ketua Posyandu",
@@ -202,7 +201,7 @@ fun KetuaHubScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.AdminPanelSettings,
                                         contentDescription = null,
-                                        tint = PosMawarPrimaryBlue,
+                                        tint = PosMawarThemeTokens.semantic.primaryText,
                                         modifier = Modifier.size(28.dp),
                                     )
                                     Column {

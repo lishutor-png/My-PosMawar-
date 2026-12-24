@@ -57,6 +57,7 @@ import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.formatSyncTimestamp
 import com.example.ui.viewmodel.ConflictResolutionViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -230,7 +231,7 @@ fun ConflictDetailScreen(
                             Text(
                                 text = "${DatabaseConstants.ConflictType.displayLabel(summary.conflictType)} • ${domainRule.displayLabel}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = PosMawarThemeTokens.semantic.primaryText,
                             )
                             Text(
                                 text = summary.safeSummary,

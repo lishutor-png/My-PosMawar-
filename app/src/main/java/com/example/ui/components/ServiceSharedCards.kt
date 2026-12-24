@@ -27,6 +27,7 @@ import com.example.core.service.ServiceExaminationReferenceSummary
 import com.example.core.service.ServiceRecordSummary
 import com.example.data.local.common.DatabaseConstants
 import com.example.ui.screens.formatVisitDateTime
+import com.example.ui.theme.PosMawarThemeTokens
 
 fun serviceStatusBadgeTone(serviceStatus: String): BadgeTone {
     return when (DatabaseConstants.ServiceStatus.normalizeCanonical(serviceStatus)) {
@@ -268,7 +269,7 @@ fun ServiceMetricSummaryTile(
                 text = value,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = PosMawarThemeTokens.semantic.primaryText,
             )
             Text(
                 text = label,

@@ -66,6 +66,7 @@ import com.example.ui.components.ReadOnlyMeasurementReferenceCard
 import com.example.ui.components.ServiceRecordOverviewCard
 import com.example.ui.viewmodel.ServiceUiState
 import com.example.ui.viewmodel.ServiceViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -251,6 +252,7 @@ fun ServiceFormScreen(
                                     enabled = !uiState.isSubmitting,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.secondary,
+                                        contentColor = MaterialTheme.colorScheme.onSecondary,
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -443,7 +445,7 @@ private fun ServiceFormInputCard(
                 text = "Pencatatan Layanan ${ctx.categoryGroup.displayLabel}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = PosMawarThemeTokens.semantic.primaryText,
             )
 
             if (activeCatalogForParticipant.isNotEmpty()) {

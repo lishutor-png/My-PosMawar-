@@ -65,9 +65,7 @@ import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.PosMawarCard
 import com.example.ui.components.PosMawarHeaderBar
 import com.example.ui.components.PosMawarStatusNotice
-import com.example.ui.theme.PosMawarLightBlue
-import com.example.ui.theme.PosMawarPrimaryBlue
-import com.example.ui.theme.PosMawarWhite
+import com.example.ui.theme.PosMawarThemeTokens
 
 private enum class ActiveDatePickerTarget {
     BIRTH_DATE,
@@ -225,7 +223,7 @@ fun ParticipantFormScreen(
         (selectedCategory != ParticipantCategory.IBU_HAMIL || isHphtUnknown || calculatedGestationalAge?.isFutureHpht != true)
 
     Scaffold(
-        containerColor = PosMawarWhite,
+        containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier.fillMaxSize(),
         topBar = {
             PosMawarHeaderBar(
@@ -338,7 +336,7 @@ fun ParticipantFormScreen(
                                             )
                                             calculatedAge != null -> Text(
                                                 "Usia saat ini: ${calculatedAge.formatIndonesian()}",
-                                                color = PosMawarPrimaryBlue,
+                                                color = PosMawarThemeTokens.semantic.primaryText,
                                             )
                                             else -> Text("Format tampilan: DD MMMM YYYY (tersimpan YYYY-MM-DD)")
                                         }
@@ -347,7 +345,7 @@ fun ParticipantFormScreen(
                                         Icon(
                                             imageVector = Icons.Outlined.CalendarToday,
                                             contentDescription = "Pilih tanggal lahir",
-                                            tint = PosMawarPrimaryBlue,
+                                            tint = PosMawarThemeTokens.semantic.primaryText,
                                         )
                                     },
                                     singleLine = true,
@@ -407,7 +405,7 @@ fun ParticipantFormScreen(
                             color = if (categorySuggestion.needsExplicitChoice) {
                                 MaterialTheme.colorScheme.tertiaryContainer
                             } else {
-                                PosMawarLightBlue
+                                PosMawarThemeTokens.semantic.primaryContainer
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -422,7 +420,7 @@ fun ParticipantFormScreen(
                                     tint = if (categorySuggestion.needsExplicitChoice) {
                                         MaterialTheme.colorScheme.onTertiaryContainer
                                     } else {
-                                        PosMawarPrimaryBlue
+                                        PosMawarThemeTokens.semantic.primaryText
                                     },
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -487,7 +485,7 @@ fun ParticipantFormScreen(
                 if (selectedCategory == ParticipantCategory.IBU_HAMIL) {
                     item {
                         PosMawarCard(
-                            borderColor = PosMawarPrimaryBlue.copy(alpha = 0.4f),
+                            borderColor = PosMawarThemeTokens.semantic.primaryText.copy(alpha = 0.4f),
                             modifier = Modifier.testTag("pregnancy_section_card"),
                         ) {
                             Row(
@@ -497,14 +495,14 @@ fun ParticipantFormScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.PregnantWoman,
                                     contentDescription = null,
-                                    tint = PosMawarPrimaryBlue,
+                                    tint = PosMawarThemeTokens.semantic.primaryText,
                                     modifier = Modifier.size(22.dp),
                                 )
                                 Text(
                                     text = "Data Khusus Kehamilan",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = PosMawarPrimaryBlue,
+                                    color = PosMawarThemeTokens.semantic.primaryText,
                                 )
                             }
 
@@ -579,7 +577,7 @@ fun ParticipantFormScreen(
                                             Icon(
                                                 imageVector = Icons.Outlined.CalendarToday,
                                                 contentDescription = "Pilih tanggal HPHT",
-                                                tint = PosMawarPrimaryBlue,
+                                                tint = PosMawarThemeTokens.semantic.primaryText,
                                             )
                                         },
                                         singleLine = true,
@@ -593,9 +591,9 @@ fun ParticipantFormScreen(
                                         color = if (calculatedGestationalAge.isFutureHpht || calculatedGestationalAge.isOutOfRange) {
                                             MaterialTheme.colorScheme.tertiaryContainer
                                         } else {
-                                            PosMawarLightBlue
+                                            PosMawarThemeTokens.semantic.primaryContainer
                                         },
-                                        border = BorderStroke(1.dp, PosMawarPrimaryBlue.copy(alpha = 0.2f)),
+                                        border = BorderStroke(1.dp, PosMawarThemeTokens.semantic.primaryText.copy(alpha = 0.25f)),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("pregnancy_auto_calc_summary"),
@@ -647,7 +645,7 @@ fun ParticipantFormScreen(
                                             Icon(
                                                 imageVector = Icons.Outlined.CalendarToday,
                                                 contentDescription = "Pilih tanggal HPL",
-                                                tint = PosMawarPrimaryBlue,
+                                                tint = PosMawarThemeTokens.semantic.primaryText,
                                             )
                                         },
                                         singleLine = true,

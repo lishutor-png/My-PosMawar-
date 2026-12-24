@@ -42,6 +42,7 @@ import com.example.core.model.DashboardMenuItem
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.DemoNoticeBanner
 import com.example.ui.components.PosMawarBadge
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -191,7 +192,7 @@ private fun DetailBulletCard(
                         Text(
                             text = "•",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.tertiary,
+                            color = PosMawarThemeTokens.semantic.primaryText,
                             modifier = Modifier.padding(end = 8.dp),
                         )
                         Text(

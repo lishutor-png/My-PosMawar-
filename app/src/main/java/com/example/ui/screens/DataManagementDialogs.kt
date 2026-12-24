@@ -49,6 +49,7 @@ import com.example.ui.components.PosMawarBadge
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.ui.theme.PosMawarThemeTokens
 
 @Composable
 fun DuplicateReviewDialog(
@@ -94,7 +95,7 @@ fun DuplicateReviewDialog(
                 Text(
                     text = "Data Terdaftar Saat Ini (ID: ${candidate.existingParticipant.participantCode})",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PosMawarThemeTokens.semantic.primaryText,
                 )
                 CompareFieldRow("Nama", candidate.existingParticipant.fullName, candidate.incoming.fullName)
                 CompareFieldRow("Tanggal Lahir", candidate.existingParticipant.birthDate, candidate.incoming.birthDate)
@@ -213,7 +214,7 @@ private fun CompareFieldRow(
             text = "Baru: $incomingValue",
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = PosMawarThemeTokens.semantic.primaryText,
         )
         HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
     }
@@ -367,7 +368,7 @@ fun TransferHistoryCard(
                             else -> if (expanded) "Sembunyikan daftar kolom" else "Lihat kolom yang diekspor"
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = PosMawarThemeTokens.semantic.primaryText,
                     )
                     Icon(
                         imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,

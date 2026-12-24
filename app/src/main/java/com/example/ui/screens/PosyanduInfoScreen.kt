@@ -45,6 +45,7 @@ import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.PosMawarEmblem
 import com.example.ui.components.PosMawarHeaderBar
 import com.example.ui.components.SectionHeaderRow
+import com.example.ui.theme.PosMawarThemeTokens
 
 @Composable
 fun PosyanduInfoScreen(
@@ -107,7 +108,7 @@ fun PosyanduInfoScreen(
                             text = category.title,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = PosMawarThemeTokens.semantic.primaryText,
                         )
                         Text(
                             text = category.description,
@@ -269,7 +270,7 @@ private fun PosyanduBannerCard(profile: PosyanduProfile) {
                             Text(
                                 text = profile.regionName,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.tertiary,
+                                color = PosMawarThemeTokens.semantic.primaryText,
                             )
                         }
                     }

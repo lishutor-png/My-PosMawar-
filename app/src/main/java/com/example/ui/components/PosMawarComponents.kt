@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,18 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.PosMawarBorder
-import com.example.ui.theme.PosMawarErrorContainer
-import com.example.ui.theme.PosMawarErrorRed
-import com.example.ui.theme.PosMawarLightBlue
-import com.example.ui.theme.PosMawarNeutralContainer
-import com.example.ui.theme.PosMawarNeutralText
-import com.example.ui.theme.PosMawarOnSuccessContainer
-import com.example.ui.theme.PosMawarOnWarningContainer
-import com.example.ui.theme.PosMawarPrimaryBlue
-import com.example.ui.theme.PosMawarSuccessContainer
-import com.example.ui.theme.PosMawarWarningContainer
-import com.example.ui.theme.PosMawarWarningOrange
 import com.example.ui.theme.PosMawarWhite
 
 enum class BadgeTone {
@@ -62,18 +49,13 @@ fun PosMawarBadge(
     tone: BadgeTone,
     modifier: Modifier = Modifier,
 ) {
-    val (bgColor, fgColor) = when (tone) {
-        BadgeTone.DEMO, BadgeTone.WARNING -> PosMawarWarningContainer to PosMawarOnWarningContainer
-        BadgeTone.PRIMARY, BadgeTone.ROSE -> PosMawarLightBlue to PosMawarPrimaryBlue
-        BadgeTone.NEUTRAL -> PosMawarNeutralContainer to PosMawarNeutralText
-        BadgeTone.SUCCESS -> PosMawarSuccessContainer to PosMawarOnSuccessContainer
-        BadgeTone.ERROR -> PosMawarErrorContainer to PosMawarErrorRed
-    }
+    val (bgColor, fgColor) = badgeToneColors(tone)
 
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
         color = bgColor,
+        contentColor = fgColor,
     ) {
         Text(
             text = text,
@@ -95,7 +77,7 @@ fun PosMawarEmblem(
         modifier = modifier.size(size),
         shape = CircleShape,
         color = PosMawarWhite,
-        border = if (showBorder) BorderStroke(1.dp, PosMawarBorder) else null,
+        border = if (showBorder) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
         shadowElevation = if (showBorder) 2.dp else 0.dp,
     ) {
         Image(
@@ -152,17 +134,13 @@ fun DemoNoticeBanner(
     modifier: Modifier = Modifier,
     tone: BadgeTone = BadgeTone.PRIMARY,
 ) {
-    val (container, accent) = when (tone) {
-        BadgeTone.SUCCESS -> PosMawarSuccessContainer to PosMawarOnSuccessContainer
-        BadgeTone.WARNING, BadgeTone.DEMO -> PosMawarWarningContainer to PosMawarWarningOrange
-        BadgeTone.ERROR -> PosMawarErrorContainer to PosMawarErrorRed
-        else -> PosMawarLightBlue to PosMawarPrimaryBlue
-    }
+    val (container, accent) = badgeToneColors(tone)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = container,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.30f)),
+        contentColor = accent,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -172,7 +150,7 @@ fun DemoNoticeBanner(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.72f)),
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -187,12 +165,12 @@ fun DemoNoticeBanner(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = accent,
                 )
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }

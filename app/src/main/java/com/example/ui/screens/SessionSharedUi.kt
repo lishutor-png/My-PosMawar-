@@ -47,6 +47,7 @@ import com.example.ui.components.PosMawarBadge
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.ui.theme.PosMawarThemeTokens
 
 fun sessionStatusBadgeTone(canonicalStatus: String): BadgeTone {
     return when (DatabaseConstants.SessionStatus.normalizeCanonical(canonicalStatus)) {
@@ -272,7 +273,7 @@ fun SessionSummaryListCard(
                 Text(
                     text = session.sessionCode,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PosMawarThemeTokens.semantic.primaryText,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

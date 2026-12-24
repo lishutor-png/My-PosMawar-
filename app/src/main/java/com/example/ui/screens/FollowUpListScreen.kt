@@ -120,10 +120,18 @@ fun FollowUpListScreen(
                     .fillMaxSize(),
             ) {
                 if (uiState.canViewReferrals) {
-                    TabRow(selectedTabIndex = activeTab) {
+                    val tabActiveColor = com.example.ui.theme.PosMawarThemeTokens.semantic.primaryText
+                    val tabInactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    TabRow(
+                        selectedTabIndex = activeTab,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = tabActiveColor,
+                    ) {
                         Tab(
                             selected = activeTab == 0,
                             onClick = { activeTab = 0 },
+                            selectedContentColor = tabActiveColor,
+                            unselectedContentColor = tabInactiveColor,
                             text = { Text("Tindak Lanjut (${uiState.followUpList.size})") },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
@@ -132,6 +140,8 @@ fun FollowUpListScreen(
                         Tab(
                             selected = activeTab == 1,
                             onClick = { activeTab = 1 },
+                            selectedContentColor = tabActiveColor,
+                            unselectedContentColor = tabInactiveColor,
                             text = { Text("Rujukan (${uiState.referralsList.size})") },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)

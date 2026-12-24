@@ -65,6 +65,7 @@ import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.SectionHeaderRow
 import com.example.ui.viewmodel.UserAuthViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -469,7 +470,7 @@ fun UserPermissionOverrideScreen(
                             text = group,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = PosMawarThemeTokens.semantic.primaryText,
                             modifier = Modifier.padding(top = 6.dp),
                         )
                     }

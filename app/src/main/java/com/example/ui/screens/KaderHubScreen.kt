@@ -57,8 +57,7 @@ import com.example.ui.components.PosMawarHeaderBar
 import com.example.ui.components.PosMawarMenuRow
 import com.example.ui.components.PosMawarRoleCard
 import com.example.ui.components.PosMawarStatusNotice
-import com.example.ui.theme.PosMawarPrimaryBlue
-import com.example.ui.theme.PosMawarWhite
+import com.example.ui.theme.PosMawarThemeTokens
 import com.example.ui.viewmodel.UserAuthUiState
 
 /**
@@ -132,7 +131,7 @@ fun KaderHubScreen(
     }
 
     Scaffold(
-        containerColor = PosMawarWhite,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             PosMawarHeaderBar(
                 title = if (isPaired) "Pilih Peran Bertugas" else "Kader Posyandu",
@@ -268,7 +267,7 @@ fun KaderHubScreen(
                                 ) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(20.dp),
-                                        color = PosMawarPrimaryBlue,
+                                        color = PosMawarThemeTokens.semantic.primaryText,
                                         strokeWidth = 2.dp,
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))

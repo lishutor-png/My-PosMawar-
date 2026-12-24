@@ -52,6 +52,7 @@ import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.viewmodel.MeasurementHistoryRangePreset
 import com.example.ui.viewmodel.MeasurementViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -304,7 +305,7 @@ private fun MeasurementComparisonCard(comparison: MeasurementComparisonSummary) 
                 text = "Perbandingan Numerik Sebelumnya vs Terbaru",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = PosMawarThemeTokens.semantic.primaryText,
             )
             Text(
                 text = "${comparison.previousRecord.sessionDate} -> ${comparison.currentRecord.sessionDate} (hanya selisih angka tanpa klasifikasi klinis)",
@@ -387,7 +388,7 @@ private fun DeltaRow(label: String, prev: String, curr: String, delta: String) {
             text = delta,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
+            color = PosMawarThemeTokens.semantic.primaryText,
             modifier = Modifier.weight(0.26f),
         )
     }

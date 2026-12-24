@@ -54,6 +54,7 @@ import com.example.ui.theme.PosMawarBorder
 import com.example.ui.theme.PosMawarDarkText
 import com.example.ui.theme.PosMawarMutedText
 import com.example.ui.theme.PosMawarPrimaryBlue
+import com.example.ui.theme.PosMawarPrimaryText
 import com.example.ui.theme.PosMawarWhite
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -97,7 +98,7 @@ fun ParticipantQrCardPreview(
                 text = cardData.posyanduName.ifBlank { "PosMawar" },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = PosMawarPrimaryBlue,
+                color = PosMawarPrimaryText,
                 textAlign = TextAlign.Center,
             )
             if (cardData.posyanduRegion.isNotBlank()) {
@@ -414,7 +415,7 @@ fun ParticipantQrActionSection(
         Text(
             text = "Kode QR hanya berisi ID acak tanpa NIK, nama, atau data kesehatan. Terpisah dari QR pairing Host.",
             style = MaterialTheme.typography.labelSmall,
-            color = PosMawarMutedText,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -434,7 +435,7 @@ fun ParticipantQrActionSection(
         Dialog(onDismissRequest = { showEnlargedPreview = false }) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = PosMawarWhite,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("qr_enlarged_dialog"),
@@ -463,11 +464,12 @@ fun ParticipantQrActionSection(
     if (showWhatsAppDialog) {
         AlertDialog(
             onDismissRequest = { showWhatsAppDialog = false },
-            containerColor = PosMawarWhite,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(
                     text = if (normalizedPhone != null) "Kirim Kartu ke WhatsApp" else "Nomor WhatsApp Belum Tersimpan",
                     fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             },
             text = {
@@ -481,18 +483,18 @@ fun ParticipantQrActionSection(
                             text = "Nomor tujuan: ${ParticipantQrCardExporter.formatWhatsAppDisplayNumber(normalizedPhone)}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = PosMawarDarkText,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
                             text = "Aplikasi akan membuka pratinjau di WhatsApp. Pesan belum terkirim sampai Anda menekan tombol Kirim di WhatsApp.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = PosMawarMutedText,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
                         Text(
                             text = "Belum ada nomor HP peserta/wali yang valid. Anda tetap dapat mengunduh PNG atau membagikan kartu secara manual.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = PosMawarMutedText,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -543,16 +545,22 @@ fun ParticipantQrActionSection(
     if (showPdfDialog) {
         AlertDialog(
             onDismissRequest = { showPdfDialog = false },
-            containerColor = PosMawarWhite,
-            title = { Text("Cetak atau Simpan PDF", fontWeight = FontWeight.Bold) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    "Cetak atau Simpan PDF",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Pilih apakah ingin menyimpan kartu peserta sebagai file PDF ukuran A6 atau langsung mencetaknya.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = PosMawarMutedText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    HorizontalDivider(color = PosMawarBorder)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     Button(
                         onClick = {
                             showPdfDialog = false

@@ -66,6 +66,7 @@ import com.example.data.local.host.entity.AuditLogEntity
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.viewmodel.PosyanduSessionViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -342,7 +343,7 @@ private fun SessionMetadataCard(summary: SessionDetailSummary) {
                 Text(
                     text = s.sessionCode,
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PosMawarThemeTokens.semantic.primaryText,
                     fontWeight = FontWeight.Bold,
                 )
                 PosMawarBadge(

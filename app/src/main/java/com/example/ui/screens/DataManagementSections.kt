@@ -63,6 +63,7 @@ import com.example.core.model.ParticipantCategory
 import com.example.data.local.host.entity.FamilyEntity
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
+import com.example.ui.theme.PosMawarThemeTokens
 
 @Composable
 fun TemplateSectionContent(
@@ -178,7 +179,7 @@ fun TemplateSectionContent(
                             Text(
                                 text = "Contoh fiktif: $example",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = PosMawarThemeTokens.semantic.primaryText,
                             )
                         }
                     }
@@ -352,7 +353,7 @@ private fun ImportPreviewCard(
                 Text(
                     text = "Rincian Kesalahan per Baris (${preview.rowErrors.size})",
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
+                    color = MaterialTheme.colorScheme.error,
                 )
                 preview.rowErrors.forEach { err ->
                     Surface(
@@ -604,7 +605,7 @@ private fun ImportResultCard(result: ImportExecutionResult) {
                 Text(
                     text = "Rincian Kesalahan per Baris:",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.tertiary,
+                    color = MaterialTheme.colorScheme.error,
                 )
                 result.rowErrors.forEach { err ->
                     Text(

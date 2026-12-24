@@ -1,69 +1,102 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PendingActions
-import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.core.pairing.HostCertificateManager
 import com.example.core.pairing.PairingInvitationSnapshot
 import com.example.core.pairing.PairingInvitationStatus
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
+import com.example.ui.components.PosMawarCard
+import com.example.ui.components.PosMawarHeaderBar
 import com.example.ui.components.PosMawarQrCodeView
-import com.example.ui.components.SectionHeaderRow
+import com.example.ui.components.PosMawarStatusNotice
+import com.example.ui.theme.PosMawarDarkText
+import com.example.ui.theme.PosMawarMutedText
+import com.example.ui.theme.PosMawarPrimaryBlue
+import com.example.ui.theme.PosMawarThemeTokens
+import com.example.ui.theme.PosMawarWhite
 import com.example.ui.viewmodel.PairingUiState
 import com.example.ui.viewmodel.PairingViewModel
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Halaman Hubungkan Perangkat Kader (area Ketua Posyandu).
+ * - Tampilan awal minimalis & dominan putih:
+ *   judul "Hubungkan Perangkat Kader", keterangan singkat
+ *   "Pindai QR ini menggunakan perangkat Kader.", QR Code hitam-putih
+ *   berkontras tinggi di tengah bidang putih, status Host & masa berlaku QR ringkas.
+ * - Tanpa informasi teknis yang tidak diperlukan kader pada layar QR.
+ * - Dialog fullscreen merender ulang payload aktif yang sama pada resolusi layar penuh
+ *   (ukuran 280–320 dp menyesuaikan layar), tanpa membuat token baru, dan menjaga
+ *   kecerahan layar sementara hingga dialog ditutup.
+ * - Format QR pairing tetap POSMAWAR:PAIR:v1: dengan token sekali pakai & TLS pinning.
+ */
 @Composable
 fun HostPairingQrScreen(
     viewModel: PairingViewModel,
@@ -75,31 +108,62 @@ fun HostPairingQrScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    HostPairingQrContent(
+        uiState = uiState,
+        onGenerateInvitation = viewModel::generateHostInvitation,
+        onCancelInvitation = viewModel::cancelHostInvitation,
+        onDismissMessages = viewModel::clearHostMessages,
+        onOpenHostServer = onOpenHostServer,
+        onOpenDeviceRequests = onOpenDeviceRequests,
+        onOpenConnectedDevices = onOpenConnectedDevices,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun HostPairingQrContent(
+    uiState: PairingUiState,
+    onGenerateInvitation: () -> Unit,
+    onCancelInvitation: () -> Unit,
+    onDismissMessages: () -> Unit,
+    onOpenHostServer: () -> Unit,
+    onOpenDeviceRequests: () -> Unit,
+    onOpenConnectedDevices: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showFullscreenQr by remember { mutableStateOf(false) }
+
+    val semantic = PosMawarThemeTokens.semantic
+    val isHostRunning = uiState.serverStatus.isRunning
+    val invitation = uiState.activeInvitation
+    val remaining = uiState.invitationRemainingSeconds
+    val isExpired = invitation != null && (
+        invitation.status == PairingInvitationStatus.EXPIRED ||
+            (invitation.status == PairingInvitationStatus.ACTIVE && remaining <= 0L)
+        )
+    val activeInvitation = if (
+        isHostRunning &&
+        invitation != null &&
+        invitation.status == PairingInvitationStatus.ACTIVE &&
+        remaining > 0L
+    ) {
+        invitation
+    } else {
+        null
+    }
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("host_pairing_screen"),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "QR Pairing Host",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("host_pairing_back_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = "Kembali",
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
+            PosMawarHeaderBar(
+                title = "Hubungkan Perangkat Kader",
+                onBack = onBack,
+                backTestTag = "host_pairing_back_button",
             )
         },
     ) { innerPadding ->
@@ -111,491 +175,603 @@ fun HostPairingQrScreen(
         ) {
             LazyColumn(
                 modifier = Modifier
-                    .widthIn(max = 780.dp)
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .widthIn(max = 560.dp)
+                    .fillMaxSize()
+                    .testTag("host_pairing_list"),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // Keterangan singkat & status Host ringkas
                 item {
-                    SectionHeaderRow(
-                        title = "Undangan Pairing Perangkat Kader",
-                        subtitle = "Tahap 5B • HTTPS TLS lokal dengan token undangan sekali pakai",
-                        badgeText = if (uiState.serverStatus.isRunning) "HTTPS AKTIF" else "OFFLINE",
-                        badgeTone = if (uiState.serverStatus.isRunning) BadgeTone.SUCCESS else BadgeTone.NEUTRAL,
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "Pindai QR ini menggunakan perangkat Kader.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        PosMawarBadge(
+                            text = if (isHostRunning) "Host Aktif" else "Host Tidak Aktif",
+                            tone = if (isHostRunning) BadgeTone.SUCCESS else BadgeTone.ERROR,
+                            modifier = Modifier.testTag("host_pairing_status_badge"),
+                        )
+                    }
                 }
 
+                // Pesan umpan balik singkat
                 uiState.hostFeedbackMessage?.let { feedback ->
                     item {
-                        PairingNoticeSurface(
+                        PosMawarStatusNotice(
+                            title = "Berhasil",
                             message = feedback,
-                            isError = false,
-                            onDismiss = viewModel::clearHostMessages,
+                            icon = Icons.Outlined.CheckCircle,
+                            tone = BadgeTone.SUCCESS,
+                            action = {
+                                TextButton(
+                                    onClick = onDismissMessages,
+                                    modifier = Modifier.height(48.dp),
+                                ) {
+                                    Text("Tutup", color = semantic.onSuccessContainer)
+                                }
+                            },
                         )
                     }
                 }
 
                 uiState.hostErrorMessage?.let { err ->
                     item {
-                        PairingNoticeSurface(
+                        PosMawarStatusNotice(
+                            title = "Perlu Perhatian",
                             message = err,
-                            isError = true,
-                            onDismiss = viewModel::clearHostMessages,
+                            icon = Icons.Outlined.ErrorOutline,
+                            tone = BadgeTone.ERROR,
+                            action = {
+                                TextButton(
+                                    onClick = onDismissMessages,
+                                    modifier = Modifier.height(48.dp),
+                                ) {
+                                    Text("Tutup", color = semantic.onErrorContainer)
+                                }
+                            },
                         )
                     }
                 }
 
-                if (!uiState.serverStatus.isRunning) {
+                // Area utama: QR Code terpusat di bidang putih / Status Host Tidak Aktif / Kedaluwarsa
+                item {
+                    when {
+                        !isHostRunning -> {
+                            PosMawarStatusNotice(
+                                title = "Host Tidak Aktif",
+                                message = "QR pairing tidak dapat digunakan saat Host berhenti. Aktifkan Server Host terlebih dahulu.",
+                                icon = Icons.Outlined.Dns,
+                                tone = BadgeTone.ERROR,
+                                modifier = Modifier.testTag("host_pairing_inactive_notice"),
+                                action = {
+                                    Button(
+                                        onClick = onOpenHostServer,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .testTag("host_pairing_open_server_button"),
+                                    ) {
+                                        Text("Buka Server Host")
+                                    }
+                                },
+                            )
+                        }
+
+                        activeInvitation != null -> {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                // QR Code bersih hitam-putih pada bidang putih dengan quiet zone lega
+                                PosMawarQrCodeView(
+                                    payload = activeInvitation.qrPayloadString,
+                                    contentDescription = "QR koneksi untuk perangkat Kader. Ketuk untuk memperbesar.",
+                                    size = 228.dp,
+                                    quietZone = 16.dp,
+                                    showBorder = true,
+                                    onClick = { showFullscreenQr = true },
+                                    modifier = Modifier.testTag("host_pairing_qr_view"),
+                                )
+
+                                // Masa berlaku QR ditampilkan ringkas
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "Berlaku selama",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = formatCountdown(remaining),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (remaining <= 30L) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            semantic.primaryText
+                                        },
+                                        modifier = Modifier.testTag("host_pairing_countdown_text"),
+                                    )
+                                }
+
+                                // Petunjuk memperbesar QR yang mudah diketuk (target sentuh min 48dp)
+                                Row(
+                                    modifier = Modifier
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClick = { showFullscreenQr = true },
+                                        )
+                                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                                        .testTag("host_pairing_tap_to_enlarge_hint"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ZoomIn,
+                                        contentDescription = null,
+                                        tint = semantic.primaryText,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Text(
+                                        text = "Ketuk QR Code untuk memperbesar",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = semantic.primaryText,
+                                    )
+                                }
+                            }
+                        }
+
+                        isExpired -> {
+                            PosMawarStatusNotice(
+                                title = "QR Code Sudah Kedaluwarsa",
+                                message = "QR lama tidak dapat digunakan lagi. Buat QR baru agar perangkat Kader dapat terhubung.",
+                                icon = Icons.Outlined.Lock,
+                                tone = BadgeTone.WARNING,
+                                modifier = Modifier.testTag("host_pairing_expired_notice"),
+                                action = {
+                                    Button(
+                                        onClick = onGenerateInvitation,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .testTag("host_pairing_generate_button"),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Refresh,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Buat QR Baru")
+                                    }
+                                },
+                            )
+                        }
+
+                        else -> {
+                            PosMawarCard {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Lock,
+                                        contentDescription = null,
+                                        tint = semantic.primaryText,
+                                        modifier = Modifier.size(36.dp),
+                                    )
+                                    Text(
+                                        text = when (invitation?.status) {
+                                            PairingInvitationStatus.CONSUMED ->
+                                                "QR sebelumnya telah digunakan."
+                                            PairingInvitationStatus.CANCELLED ->
+                                                "QR sebelumnya telah dibatalkan."
+                                            else ->
+                                                "Belum ada QR aktif."
+                                        },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    Text(
+                                        text = "Buat QR baru untuk menghubungkan perangkat Kader (berlaku sementara dan sekali pakai).",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    Button(
+                                        onClick = onGenerateInvitation,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .testTag("host_pairing_generate_button"),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Refresh,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Buat QR Baru")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Tombol pengelolaan QR aktif
+                if (activeInvitation != null) {
                     item {
-                        ServerRequiredWarningCard(onOpenHostServer = onOpenHostServer)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = onGenerateInvitation,
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = semantic.primaryText,
+                                ),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("host_pairing_generate_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Buat Ulang")
+                            }
+                            OutlinedButton(
+                                onClick = onCancelInvitation,
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = semantic.onErrorContainer,
+                                ),
+                                border = BorderStroke(1.dp, semantic.onErrorContainer.copy(alpha = 0.5f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("host_pairing_cancel_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Cancel,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Batalkan QR")
+                            }
+                        }
                     }
                 }
 
+                // Akses ringkas persetujuan & daftar perangkat terhubung
                 item {
-                    InvitationQrCard(
-                        uiState = uiState,
-                        onGenerateInvitation = viewModel::generateHostInvitation,
-                        onCancelInvitation = viewModel::cancelHostInvitation,
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outline,
                     )
                 }
 
                 item {
-                    HostPairingShortcutsCard(
-                        pendingCount = uiState.pendingRequests.size,
-                        activeDeviceCount = uiState.activeClientCount,
-                        onOpenDeviceRequests = onOpenDeviceRequests,
-                        onOpenConnectedDevices = onOpenConnectedDevices,
-                    )
-                }
-
-                item {
-                    PairingSeparationInfoCard()
-                }
-
-                item {
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServerRequiredWarningCard(
-    onOpenHostServer: () -> Unit,
-) {
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Dns,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                )
-                Text(
-                    text = "Server HTTPS Host Belum Berjalan",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                )
-            }
-            Text(
-                text = "Nyalakan Server Lokal Host (HTTPS TLS) terlebih dahulu agar perangkat Client dapat mengirim permintaan pairing lewat jaringan Wi-Fi/Hotspot lokal.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            OutlinedButton(
-                onClick = onOpenHostServer,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("host_pairing_open_server_button"),
-            ) {
-                Text("Buka Pengelola Server Host")
-            }
-        }
-    }
-}
-
-@Composable
-private fun InvitationQrCard(
-    uiState: PairingUiState,
-    onGenerateInvitation: () -> Unit,
-    onCancelInvitation: () -> Unit,
-) {
-    val invitation = uiState.activeInvitation
-    val remaining = uiState.invitationRemainingSeconds
-    val isActiveUsable = invitation != null &&
-        invitation.status == PairingInvitationStatus.ACTIVE &&
-        remaining > 0L
-
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.QrCode2,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = "QR Koneksi Host (POSMAWAR:PAIR)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                PosMawarBadge(
-                    text = invitation?.status?.label ?: "Belum Dibuat",
-                    tone = when (invitation?.status) {
-                        PairingInvitationStatus.ACTIVE -> if (remaining > 30L) BadgeTone.SUCCESS else BadgeTone.ERROR
-                        PairingInvitationStatus.CONSUMED -> BadgeTone.PRIMARY
-                        PairingInvitationStatus.EXPIRED, PairingInvitationStatus.CANCELLED -> BadgeTone.ERROR
-                        null -> BadgeTone.NEUTRAL
-                    },
-                )
-            }
-
-            if (isActiveUsable && invitation != null) {
-                PosMawarQrCodeView(
-                    payload = invitation.qrPayloadString,
-                    contentDescription = "Kode QR Koneksi Host PosMawar untuk pairing perangkat Client",
-                    size = 240.dp,
-                    modifier = Modifier.testTag("host_pairing_qr_view"),
-                )
-
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (remaining <= 30L) {
-                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(
-                            text = "Sisa Masa Berlaku QR",
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        Text(
-                            text = formatCountdown(remaining),
-                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
-                            fontWeight = FontWeight.Bold,
-                            color = if (remaining <= 30L) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
-                            modifier = Modifier.testTag("host_pairing_countdown_text"),
-                        )
+                        OutlinedButton(
+                            onClick = onOpenDeviceRequests,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = semantic.primaryText,
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("host_pairing_open_requests_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PendingActions,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Permintaan (${uiState.pendingRequests.size})")
+                        }
+                        OutlinedButton(
+                            onClick = onOpenConnectedDevices,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = semantic.primaryText,
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("host_pairing_open_connected_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Devices,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Terhubung (${uiState.activeClientCount})")
+                        }
                     }
                 }
 
-                InvitationMetadataBox(invitation = invitation)
-            } else {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp),
-                        )
-                        Text(
-                            text = when (invitation?.status) {
-                                PairingInvitationStatus.CONSUMED ->
-                                    "Undangan sebelumnya telah digunakan (sekali pakai). Buat QR undangan baru untuk perangkat berikutnya."
-                                PairingInvitationStatus.EXPIRED ->
-                                    "QR undangan sebelumnya sudah kedaluwarsa. Tekan Buat QR Undangan Baru untuk mengundang Client."
-                                PairingInvitationStatus.CANCELLED ->
-                                    "QR undangan aktif telah dibatalkan. Buat QR baru jika ingin melakukan pairing."
-                                else ->
-                                    "Belum ada QR undangan aktif. Tekan tombol di bawah untuk membuat QR undangan sementara (berlaku 3 menit)."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Button(
-                    onClick = onGenerateInvitation,
-                    enabled = uiState.serverStatus.isRunning,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("host_pairing_generate_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isActiveUsable) "Buat Ulang QR" else "Buat QR Undangan Baru")
-                }
-
-                if (isActiveUsable) {
-                    OutlinedButton(
-                        onClick = onCancelInvitation,
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
+                // Tombol tutup/kembali eksplisit
+                item {
+                    TextButton(
+                        onClick = onBack,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = semantic.primaryText,
                         ),
                         modifier = Modifier
-                            .weight(0.9f)
+                            .fillMaxWidth()
                             .height(48.dp)
-                            .testTag("host_pairing_cancel_button"),
+                            .testTag("host_pairing_close_button"),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Cancel,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                        Text(
+                            text = "Kembali",
+                            fontWeight = FontWeight.SemiBold,
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Batalkan QR")
                     }
                 }
             }
         }
     }
-}
 
-@Composable
-private fun InvitationMetadataBox(invitation: PairingInvitationSnapshot) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            MetadataRow("URL HTTPS Lokal", "https://${invitation.hostIp}:${invitation.port}")
-            MetadataRow("Host UUID", invitation.hostUuid)
-            MetadataRow("ID Undangan", invitation.invitationId)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            Text(
-                text = "SHA-256 Pin Sertifikat TLS",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = HostCertificateManager.formatFingerprintForDisplay(invitation.certFingerprintSha256),
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HostPairingShortcutsCard(
-    pendingCount: Int,
-    activeDeviceCount: Int,
-    onOpenDeviceRequests: () -> Unit,
-    onOpenConnectedDevices: () -> Unit,
-) {
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = "Pengelolaan Persetujuan & Perangkat Client",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            OutlinedButton(
-                onClick = onOpenDeviceRequests,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("host_pairing_open_requests_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.PendingActions,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Permintaan Perangkat ($pendingCount Menunggu)")
-            }
-            OutlinedButton(
-                onClick = onOpenConnectedDevices,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("host_pairing_open_connected_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Devices,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Perangkat Terhubung ($activeDeviceCount Aktif)")
-            }
-        }
-    }
-}
-
-@Composable
-private fun PairingSeparationInfoCard() {
-    Card(
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Shield,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Pemisahan QR & Keamanan Pairing",
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    text = "• QR Koneksi Host memakai prefix POSMAWAR:PAIR:v1: dan terpisah sepenuhnya dari QR Identitas Peserta (POSMAWAR:PID:).\n• QR undangan hanya berlaku 3 menit, sekali pakai, dan tidak memuat NIK atau data peserta.\n• Client baru hanya memperoleh akses setelah Host menekan Setujui secara manual.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PairingNoticeSurface(
-    message: String,
-    isError: Boolean,
-    onDismiss: () -> Unit,
-) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = if (isError) {
-            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f)
-        } else {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        },
-        border = BorderStroke(
-            1.dp,
-            if (isError) {
-                MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
-            } else {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    if (showFullscreenQr) {
+        HostPairingQrFullscreenDialog(
+            isHostRunning = isHostRunning,
+            invitation = invitation,
+            remainingSeconds = remaining,
+            onDismiss = { showFullscreenQr = false },
+            onGenerateNew = {
+                showFullscreenQr = false
+                onGenerateInvitation()
             },
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                imageVector = if (isError) Icons.Outlined.ErrorOutline else Icons.Outlined.CheckCircle,
-                contentDescription = null,
-                tint = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedButton(
-                onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
-            ) {
-                Text("Tutup")
-            }
-        }
+        )
     }
 }
 
+/**
+ * Dialog fullscreen untuk memperbesar QR Code koneksi Host agar mudah dipindai kamera Kader.
+ * - Ukuran QR adaptif 280–320 dp (menyesuaikan layar kecil).
+ * - Latar putih bersih & modul hitam tajam yang dirender langsung dari payload asli.
+ * - Tidak pernah membuat token baru atau mengubah masa berlaku saat dibuka.
+ * - Meningkatkan kecerahan layar sementara tanpa permission tambahan lalu memulihkannya saat ditutup.
+ */
 @Composable
-private fun MetadataRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+fun HostPairingQrFullscreenDialog(
+    isHostRunning: Boolean,
+    invitation: PairingInvitationSnapshot?,
+    remainingSeconds: Long,
+    onDismiss: () -> Unit,
+    onGenerateNew: () -> Unit,
+) {
+    val context = LocalContext.current
+
+    DisposableEffect(context) {
+        val activity = context.findActivity()
+        val window = activity?.window
+        val previousBrightness = window?.attributes?.screenBrightness
+        if (window != null) {
+            val attrs = window.attributes
+            attrs.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+            window.attributes = attrs
+        }
+        onDispose {
+            if (window != null && previousBrightness != null) {
+                val attrs = window.attributes
+                attrs.screenBrightness = previousBrightness
+                window.attributes = attrs
+            }
+        }
+    }
+
+    val usableInvitation = if (
+        isHostRunning &&
+        invitation != null &&
+        invitation.status == PairingInvitationStatus.ACTIVE &&
+        remainingSeconds > 0L
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(0.4f),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.6f),
-            textAlign = TextAlign.End,
-        )
+        invitation
+    } else {
+        null
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+        ),
+    ) {
+        // Selalu berlatar putih murni dengan teks gelap #263746 agar kontras pemindaian optimal
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PosMawarWhite)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .testTag("host_pairing_fullscreen_dialog"),
+        ) {
+            val qrSize = min(maxWidth - 40.dp, maxHeight - 250.dp).coerceIn(220.dp, 320.dp)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // Header fullscreen minimal dengan tombol tutup yang selalu terlihat
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Hubungkan Perangkat Kader",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = PosMawarDarkText,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("host_pairing_fullscreen_close_icon"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = "Tutup tampilan QR penuh",
+                            tint = PosMawarDarkText,
+                        )
+                    }
+                }
+
+                // Area konten yang dapat digulir pada layar sangat pendek tanpa menyembunyikan tombol Tutup
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                ) {
+                    when {
+                        usableInvitation != null -> {
+                            Text(
+                                text = "Pindai QR ini menggunakan perangkat Kader.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PosMawarMutedText,
+                                textAlign = TextAlign.Center,
+                            )
+                            PosMawarQrCodeView(
+                                payload = usableInvitation.qrPayloadString,
+                                contentDescription = "QR koneksi untuk perangkat Kader diperbesar",
+                                size = qrSize,
+                                quietZone = 20.dp,
+                                showBorder = false,
+                                modifier = Modifier.testTag("host_pairing_fullscreen_qr_view"),
+                            )
+                            Text(
+                                text = "Berlaku ${formatCountdown(remainingSeconds)}",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                color = PosMawarDarkText,
+                            )
+                        }
+
+                        !isHostRunning -> {
+                            Icon(
+                                imageVector = Icons.Outlined.Dns,
+                                contentDescription = null,
+                                tint = PosMawarDarkText,
+                                modifier = Modifier.size(48.dp),
+                            )
+                            Text(
+                                text = "Host Tidak Aktif",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = PosMawarDarkText,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = "QR Code tidak dapat digunakan karena Server Host telah berhenti.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PosMawarMutedText,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+
+                        else -> {
+                            Icon(
+                                imageVector = Icons.Outlined.Lock,
+                                contentDescription = null,
+                                tint = PosMawarDarkText,
+                                modifier = Modifier.size(48.dp),
+                            )
+                            Text(
+                                text = "QR Code Sudah Kedaluwarsa",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = PosMawarDarkText,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = "Tutup tampilan ini lalu buat QR baru untuk perangkat Kader.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PosMawarMutedText,
+                                textAlign = TextAlign.Center,
+                            )
+                            Button(
+                                onClick = onGenerateNew,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = PosMawarPrimaryBlue,
+                                    contentColor = PosMawarWhite,
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                                    .testTag("host_pairing_fullscreen_generate_button"),
+                            ) {
+                                Text("Buat QR Baru")
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Tombol tutup utama kontras tinggi dan selalu terlihat
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PosMawarDarkText,
+                        contentColor = PosMawarWhite,
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("host_pairing_fullscreen_close_button"),
+                ) {
+                    Text(
+                        text = "Tutup",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -604,4 +780,10 @@ private fun formatCountdown(seconds: Long): String {
     val mins = safe / 60L
     val secs = safe % 60L
     return String.format(Locale.US, "%02d:%02d", mins, secs)
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

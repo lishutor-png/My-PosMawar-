@@ -43,13 +43,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.PosMawarBorder
-import com.example.ui.theme.PosMawarLightBlue
-import com.example.ui.theme.PosMawarMutedText
-import com.example.ui.theme.PosMawarPrimaryBlue
 import com.example.ui.theme.PosMawarRadius
 import com.example.ui.theme.PosMawarSpacing
-import com.example.ui.theme.PosMawarWhite
+import com.example.ui.theme.PosMawarThemeTokens
 
 /**
  * Logo PosMawar bersih tanpa bingkai lingkaran tebal untuk Splash Screen dan Halaman Utama.
@@ -69,6 +65,7 @@ fun PosMawarLogoMark(
 
 /**
  * TopAppBar standar biru-putih PosMawar dengan tombol kembali 48dp dan garis pemisah tipis.
+ * Menggunakan pasangan warna tema aktif agar kontras tetap tinggi di Light maupun Dark theme.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +83,7 @@ fun PosMawarHeaderBar(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -110,7 +107,7 @@ fun PosMawarHeaderBar(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(id = R.string.cd_back_button),
-                            tint = MaterialTheme.colorScheme.onBackground,
+                            tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
@@ -118,17 +115,20 @@ fun PosMawarHeaderBar(
             actions = { actions() },
             colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurface,
             ),
         )
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
         )
     }
 }
 
 /**
- * Card putih sederhana dengan garis tepi biru-abu lembut dan ruang napas yang lega.
+ * Card bersih dengan garis tepi lembut dan ruang napas lega (adaptif Light/Dark theme).
  */
 @Composable
 fun PosMawarCard(
@@ -141,7 +141,10 @@ fun PosMawarCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(PosMawarRadius.card),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        colors = CardDefaults.cardColors(
+            containerColor = containerColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
         border = BorderStroke(0.75.dp, borderColor.copy(alpha = 0.85f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -168,14 +171,22 @@ fun PosMawarRoleCard(
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
 ) {
-    val borderColor = if (highlighted) PosMawarPrimaryBlue.copy(alpha = 0.35f) else PosMawarBorder
-    val iconContainer = if (highlighted) PosMawarPrimaryBlue else PosMawarLightBlue
-    val iconTint = if (highlighted) PosMawarWhite else PosMawarPrimaryBlue
+    val semantic = PosMawarThemeTokens.semantic
+    val borderColor = if (highlighted) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+    } else {
+        MaterialTheme.colorScheme.outline
+    }
+    val iconContainer = if (highlighted) MaterialTheme.colorScheme.primary else semantic.primaryContainer
+    val iconTint = if (highlighted) MaterialTheme.colorScheme.onPrimary else semantic.primaryText
 
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(PosMawarRadius.cardLarge),
-        colors = CardDefaults.cardColors(containerColor = PosMawarWhite),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
         border = BorderStroke(1.dp, borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
@@ -191,6 +202,7 @@ fun PosMawarRoleCard(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = iconContainer,
+                contentColor = iconTint,
                 modifier = Modifier.size(56.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -223,7 +235,7 @@ fun PosMawarRoleCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
-                tint = PosMawarPrimaryBlue,
+                tint = semantic.primaryText,
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -231,25 +243,26 @@ fun PosMawarRoleCard(
 }
 
 /**
- * Judul kelompok menu bergaya bersih & ringkas.
+ * Judul kelompok menu dengan kontras teks biru AA (Light & Dark theme).
  */
 @Composable
 fun PosMawarGroupTitle(
     title: String,
     modifier: Modifier = Modifier,
 ) {
+    val semantic = PosMawarThemeTokens.semantic
     Text(
         text = title,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
+        color = semantic.primaryText,
         modifier = modifier.padding(top = 6.dp, bottom = 2.dp),
     )
 }
 
 /**
  * Baris menu navigasi konsisten untuk area Ketua Posyandu dan area Kader Posyandu.
- * Mendukung status terkunci RBAC secara jelas.
+ * Mendukung status terkunci RBAC secara jelas dengan kontras terbaca.
  */
 @Composable
 fun PosMawarMenuRow(
@@ -263,13 +276,15 @@ fun PosMawarMenuRow(
     badgeTone: BadgeTone = BadgeTone.PRIMARY,
     locked: Boolean = false,
 ) {
+    val semantic = PosMawarThemeTokens.semantic
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(PosMawarRadius.card),
-        color = PosMawarWhite,
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(
             0.75.dp,
-            if (locked) MaterialTheme.colorScheme.outline.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline,
+            if (locked) MaterialTheme.colorScheme.outline.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline,
         ),
         modifier = modifier
             .fillMaxWidth()
@@ -283,18 +298,14 @@ fun PosMawarMenuRow(
         ) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (locked) {
-                    MaterialTheme.colorScheme.surfaceVariant
-                } else {
-                    PosMawarLightBlue.copy(alpha = 0.75f)
-                },
+                color = if (locked) semantic.neutralContainer else semantic.primaryContainer,
                 modifier = Modifier.size(44.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = if (locked) Icons.Outlined.Lock else icon,
                         contentDescription = null,
-                        tint = if (locked) PosMawarMutedText else PosMawarPrimaryBlue,
+                        tint = if (locked) semantic.onNeutralContainer else semantic.primaryText,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -312,7 +323,11 @@ fun PosMawarMenuRow(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (locked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        color = if (locked) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -333,7 +348,7 @@ fun PosMawarMenuRow(
             Icon(
                 imageVector = if (locked) Icons.Outlined.Lock else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
-                tint = if (locked) PosMawarMutedText else MaterialTheme.colorScheme.primary,
+                tint = if (locked) MaterialTheme.colorScheme.onSurfaceVariant else semantic.primaryText,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -341,7 +356,23 @@ fun PosMawarMenuRow(
 }
 
 /**
+ * Mengembalikan pasangan (background, foreground) terverifikasi WCAG AA untuk setiap BadgeTone.
+ */
+@Composable
+fun badgeToneColors(tone: BadgeTone): Pair<Color, Color> {
+    val semantic = PosMawarThemeTokens.semantic
+    return when (tone) {
+        BadgeTone.SUCCESS -> semantic.successContainer to semantic.onSuccessContainer
+        BadgeTone.WARNING, BadgeTone.DEMO -> semantic.warningContainer to semantic.onWarningContainer
+        BadgeTone.ERROR -> semantic.errorContainer to semantic.onErrorContainer
+        BadgeTone.NEUTRAL -> semantic.neutralContainer to semantic.onNeutralContainer
+        BadgeTone.PRIMARY, BadgeTone.ROSE -> semantic.primaryContainer to semantic.primaryText
+    }
+}
+
+/**
  * Status card sederhana untuk peringatan RBAC, status offline, atau pesan informasi.
+ * Selalu memakai pasangan warna semantik dari tema aktif (WCAG AA >= 4.9:1).
  */
 @Composable
 fun PosMawarStatusNotice(
@@ -352,18 +383,13 @@ fun PosMawarStatusNotice(
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
 ) {
-    val (bg, fg) = when (tone) {
-        BadgeTone.SUCCESS -> Color(0xFFE6F6F0) to Color(0xFF13684B)
-        BadgeTone.WARNING, BadgeTone.DEMO -> Color(0xFFFFF4E5) to Color(0xFF8C5308)
-        BadgeTone.ERROR -> Color(0xFFFCEBEB) to Color(0xFF8B1E1E)
-        BadgeTone.NEUTRAL -> Color(0xFFF0F4F8) to Color(0xFF4B5E70)
-        else -> PosMawarLightBlue to PosMawarPrimaryBlue
-    }
+    val (bg, fg) = badgeToneColors(tone)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(PosMawarRadius.card),
-        color = bg.copy(alpha = 0.65f),
-        border = BorderStroke(0.75.dp, fg.copy(alpha = 0.16f)),
+        color = bg,
+        contentColor = fg,
+        border = BorderStroke(0.75.dp, fg.copy(alpha = 0.22f)),
     ) {
         Column(
             modifier = Modifier.padding(14.dp),

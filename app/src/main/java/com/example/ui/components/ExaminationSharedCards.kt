@@ -34,6 +34,7 @@ import com.example.core.measurement.MeasurementValidationEngine
 import com.example.data.local.common.DatabaseConstants
 import com.example.ui.screens.formatVisitDateTime
 import com.example.ui.viewmodel.ExaminationUiState
+import com.example.ui.theme.PosMawarThemeTokens
 
 @Composable
 fun ReadOnlyMeasurementReferenceCard(
@@ -152,7 +153,7 @@ fun CategorySpecificObservationFields(
             text = "Pengamatan Khusus ${formGroup.displayLabel}",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
+            color = PosMawarThemeTokens.semantic.primaryText,
         )
         when (formGroup) {
             ExaminationFormGroup.BAYI_BALITA -> {

@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.viewmodel.OperationalViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -181,7 +182,7 @@ fun SessionOperationalSummaryScreen(
                                     Text(
                                         text = summary.sessionCode,
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = PosMawarThemeTokens.semantic.primaryText,
                                         fontWeight = FontWeight.Bold,
                                     )
                                     PosMawarBadge(

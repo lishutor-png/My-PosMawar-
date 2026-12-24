@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.examination.DangerSignCatalogEntry
 import com.example.core.examination.SelectedDangerSignInput
+import com.example.ui.theme.PosMawarThemeTokens
 
 /**
  * Seksi pengamatan tanda yang memerlukan perhatian dan tanda bahaya terverifikasi resmi.
@@ -210,7 +211,7 @@ fun DangerSignSection(
                                 Text(
                                     text = "${entry.sourceName} • ${entry.guidelineVersion} (${entry.effectiveDate})",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = PosMawarThemeTokens.semantic.primaryText,
                                 )
                                 if (selectedItem != null) {
                                     val roleBadge = if (selectedItem.recordedByRoleType == "TENAGA_KESEHATAN") {

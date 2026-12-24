@@ -52,6 +52,7 @@ import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.SectionHeaderRow
 import com.example.ui.components.formatSyncTimestamp
 import com.example.ui.viewmodel.SyncStatusViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 fun mutationStatusTone(state: MutationSyncState): BadgeTone = when (state) {
     MutationSyncState.PENDING -> BadgeTone.PRIMARY
@@ -323,7 +324,7 @@ private fun SanitizedMutationCard(
                         Text(
                             text = "Terkunci akun pemilik",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
+                            color = PosMawarThemeTokens.semantic.primaryText,
                         )
                     }
                 }
@@ -347,7 +348,7 @@ private fun SanitizedMutationCard(
                 Text(
                     text = "Hasil Host: Diakui (${trxId.take(18)}) • ${formatSyncTimestamp(item.acknowledgedAtHost)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PosMawarThemeTokens.semantic.primaryText,
                     fontWeight = FontWeight.SemiBold,
                 )
             }

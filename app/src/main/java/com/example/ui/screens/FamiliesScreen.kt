@@ -51,6 +51,7 @@ import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.PosMawarHeaderBar
 import com.example.ui.components.SectionHeaderRow
+import com.example.ui.theme.PosMawarThemeTokens
 
 @Composable
 fun FamiliesScreen(
@@ -255,7 +256,7 @@ private fun FamilyListCard(
                     Text(
                         text = "No. KK: ${family.familyCardNumber}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = PosMawarThemeTokens.semantic.primaryText,
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {

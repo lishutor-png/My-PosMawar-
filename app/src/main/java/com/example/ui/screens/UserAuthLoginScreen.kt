@@ -53,8 +53,7 @@ import com.example.ui.components.PosMawarCard
 import com.example.ui.components.PosMawarHeaderBar
 import com.example.ui.components.PosMawarLogoMark
 import com.example.ui.components.PosMawarStatusNotice
-import com.example.ui.theme.PosMawarPrimaryBlue
-import com.example.ui.theme.PosMawarWhite
+import com.example.ui.theme.PosMawarThemeTokens
 import com.example.ui.viewmodel.UserAuthViewModel
 
 /**
@@ -98,7 +97,7 @@ fun UserAuthLoginScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = PosMawarWhite,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             PosMawarHeaderBar(
                 title = headerTitle,
@@ -400,7 +399,7 @@ fun UserAuthLoginScreen(
                                     text = "Masuk Ketua Posyandu",
                                     style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = PosMawarPrimaryBlue,
+                                    color = PosMawarThemeTokens.semantic.primaryText,
                                     textAlign = TextAlign.Center,
                                 )
                                 Text(

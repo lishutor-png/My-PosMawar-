@@ -32,8 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.PosMawarLogoMark
 import com.example.ui.components.PosMawarRoleCard
-import com.example.ui.theme.PosMawarPrimaryBlue
-import com.example.ui.theme.PosMawarWhite
+import com.example.ui.theme.PosMawarThemeTokens
 
 /**
  * Halaman utama PosMawar yang bersih dan fokus:
@@ -49,7 +48,7 @@ fun HomeScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(PosMawarWhite)
+            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .testTag("home_screen_root"),
         contentAlignment = Alignment.Center,
@@ -76,7 +75,7 @@ fun HomeScreen(
                 text = stringResource(id = R.string.app_name),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
-                color = PosMawarPrimaryBlue,
+                color = PosMawarThemeTokens.semantic.primaryText,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("home_app_name"),
             )

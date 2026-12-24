@@ -61,6 +61,7 @@ import com.example.data.local.common.DatabaseConstants
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.viewmodel.VisitQueueViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -221,7 +222,7 @@ fun VisitRegistrationScreen(
                                     Text(
                                         text = uiState.selectedSessionCode.ifBlank { "Sesi Posyandu" },
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = PosMawarThemeTokens.semantic.primaryText,
                                         fontWeight = FontWeight.Bold,
                                     )
                                     PosMawarBadge(
@@ -506,7 +507,7 @@ private fun ParticipantLookupCandidateCard(
                 Text(
                     text = item.participantCode,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PosMawarThemeTokens.semantic.primaryText,
                     fontWeight = FontWeight.Bold,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

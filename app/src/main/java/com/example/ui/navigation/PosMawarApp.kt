@@ -379,7 +379,9 @@ fun PosMawarApp(
                                 label = { Text(destination.label) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = com.example.ui.theme.PosMawarThemeTokens.semantic.primaryText,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                 ),
                                 modifier = Modifier.testTag(destination.testTag),
@@ -417,7 +419,9 @@ fun PosMawarApp(
                                 label = { Text(destination.label) },
                                 colors = NavigationRailItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = com.example.ui.theme.PosMawarThemeTokens.semantic.primaryText,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                 ),
                                 modifier = Modifier.testTag(destination.testTag),

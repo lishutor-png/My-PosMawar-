@@ -51,6 +51,7 @@ import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.formatSyncTimestamp
 import com.example.ui.viewmodel.ConflictResolutionViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -363,7 +364,7 @@ private fun ConflictSummaryCard(
                         "Keputusan: ${DatabaseConstants.ConflictResolutionStrategy.displayLabel(it)}"
                     } ?: "Ketuk untuk tinjau & pilih penyelesaian",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PosMawarThemeTokens.semantic.primaryText,
                     modifier = Modifier.weight(1f),
                 )
                 Text(

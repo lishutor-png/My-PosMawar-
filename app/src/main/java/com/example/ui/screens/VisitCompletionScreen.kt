@@ -61,6 +61,7 @@ import com.example.data.local.common.DatabaseConstants
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.viewmodel.OperationalViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -276,7 +277,7 @@ fun VisitCompletionScreen(
                                 Text(
                                     text = "Tindak Lanjut Terbuka: ${checklist.openFollowUpsCount} • Rujukan Belum Selesai: ${checklist.unfinishedReferralsCount}",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = PosMawarThemeTokens.semantic.primaryText,
                                 )
                                 if (checklist.requiresCorrection) {
                                     Surface(

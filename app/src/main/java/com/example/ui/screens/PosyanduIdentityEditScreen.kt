@@ -42,7 +42,7 @@ import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarCard
 import com.example.ui.components.PosMawarHeaderBar
 import com.example.ui.components.PosMawarStatusNotice
-import com.example.ui.theme.PosMawarWhite
+
 
 @Composable
 fun PosyanduIdentityEditScreen(
@@ -67,7 +67,7 @@ fun PosyanduIdentityEditScreen(
     var errorFeedback by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
-        containerColor = PosMawarWhite,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             PosMawarHeaderBar(
                 title = "Identitas Posyandu",

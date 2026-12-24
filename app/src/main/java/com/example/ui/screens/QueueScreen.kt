@@ -65,6 +65,7 @@ import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.SyncStatusCompactPill
 import com.example.ui.viewmodel.VisitQueueViewModel
+import com.example.ui.theme.PosMawarThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -208,9 +209,12 @@ fun QueueScreen(
                     .fillMaxSize(),
             ) {
                 if (!effectiveSessionId.isNullOrBlank() && uiState.activeUserSession != null && uiState.canViewQueues) {
+                    val tabActiveColor = PosMawarThemeTokens.semantic.primaryText
+                    val tabInactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
                     PrimaryTabRow(
                         selectedTabIndex = selectedTabIndex,
                         containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = tabActiveColor,
                     ) {
                         stationTabs.forEach { (stationCode, label) ->
                             val b = snapshot?.bucketFor(stationCode)
@@ -218,6 +222,8 @@ fun QueueScreen(
                             Tab(
                                 selected = uiState.selectedStationTab == stationCode,
                                 onClick = { viewModel.selectStationTab(stationCode) },
+                                selectedContentColor = tabActiveColor,
+                                unselectedContentColor = tabInactiveColor,
                                 text = {
                                     Text("$label ($activeCount)")
                                 },
@@ -303,7 +309,7 @@ fun QueueScreen(
                                         Text(
                                             text = snapshot?.sessionCode ?: uiState.selectedSessionCode,
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.primary,
+                                            color = PosMawarThemeTokens.semantic.primaryText,
                                             fontWeight = FontWeight.Bold,
                                         )
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -416,7 +422,7 @@ fun QueueScreen(
                                     text = "Sedang Diklaim / Diproses (${activeBucket.inProgress.size})",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = PosMawarThemeTokens.semantic.primaryText,
                                 )
                             }
 
