@@ -319,8 +319,6 @@ class PosMawarStage5AHostServerTest {
             val pinnedClient = PinnedHttpsClientFactory.buildPinnedClient(manager.status.value.certFingerprintSha256!!)
 
             val missingRoutes = listOf(
-                "/api/v1/participants",
-                "/api/v1/families",
                 "/api/v1/measurements",
             )
             for (route in missingRoutes) {
@@ -332,11 +330,14 @@ class PosMawarStage5AHostServerTest {
                 "/api/v1/admin/ping",
                 "/api/v1/sync/status",
                 "/api/v1/client/status",
+                "/api/v1/participants",
+                "/api/v1/families",
             )
             for (route in protectedRoutes) {
                 val res = PinnedHttpsClientFactory.executeGet(pinnedClient, "https://127.0.0.1:$port$route")
                 assertEquals(401, res.statusCode)
                 assertFalse(res.body.contains(secretParticipantName))
+                assertFalse(res.body.contains(secretNik))
             }
 
             val diagnosticPayloads = listOf(

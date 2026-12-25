@@ -1832,6 +1832,16 @@ class LocalHostServerManager(
                         respondError = { callRef, status, code, message -> callRef.respondJsonError(status, code, message) },
                     )
 
+                    // 6H. Endpoint Keluarga & Peserta agar pendaftaran dari perangkat Kader tersimpan otoritatif di Host
+                    ParticipantHostRoutes.install(
+                        route = this,
+                        authValidator = authValidator,
+                        databaseController = databaseController,
+                        userAuthManager = userAuthManager,
+                        runAuthorizedBlock = { callRef, block -> runAuthorizedBlock(callRef) { block() } },
+                        respondError = { callRef, status, code, message -> callRef.respondJsonError(status, code, message) },
+                    )
+
                     // 7. Endpoint administratif pairing Host (diblokir untuk seluruh perangkat Client oleh LocalHostAuthGuard)
                     get("/admin/ping") {
                         call.respondText(

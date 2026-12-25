@@ -217,6 +217,61 @@ fun KaderHubScreen(
                         }
                     }
 
+                    // Ringkasan ringkas status koneksi, sinkronisasi, dan antrean belum terkirim
+                    item {
+                        val waiting = syncStatus.counts.waitingCount
+                        val failedOrConflict = syncStatus.counts.failedOrConflictCount
+                        val syncSummaryText = when {
+                            failedOrConflict > 0 -> "$failedOrConflict gagal / ditolak Host"
+                            waiting > 0 -> "$waiting menunggu sinkronisasi"
+                            connState == ClientConnectionState.ONLINE -> "Semua terkirim dan tersimpan Host"
+                            else -> "Belum ada antrean pengiriman"
+                        }
+                        val syncBadgeTone = when {
+                            failedOrConflict > 0 -> BadgeTone.ERROR
+                            waiting > 0 -> BadgeTone.WARNING
+                            connState == ClientConnectionState.ONLINE -> BadgeTone.SUCCESS
+                            else -> BadgeTone.NEUTRAL
+                        }
+                        val syncBadgeLabel = when {
+                            failedOrConflict > 0 -> "$failedOrConflict perlu cek"
+                            waiting > 0 -> "$waiting antre"
+                            connState == ClientConnectionState.ONLINE -> "Terkirim"
+                            else -> "Siaga"
+                        }
+                        PosMawarCard(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                            modifier = Modifier.testTag("kader_sync_summary_card"),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = "Status Pengiriman Data",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = syncSummaryText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                PosMawarBadge(
+                                    text = syncBadgeLabel,
+                                    tone = syncBadgeTone,
+                                )
+                            }
+                        }
+                    }
+
                     // Peringatan jelas saat sertifikat tidak cocok atau Host belum terjangkau
                     if (connState == ClientConnectionState.CERTIFICATE_ERROR) {
                         item {

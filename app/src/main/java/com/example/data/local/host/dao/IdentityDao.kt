@@ -197,6 +197,9 @@ interface IdentityDao {
     @Query("SELECT * FROM participants WHERE family_id = :familyId AND is_deleted = 0 ORDER BY birth_date ASC")
     fun observeParticipantsByFamily(familyId: String): Flow<List<ParticipantEntity>>
 
+    @Query("SELECT * FROM participants ORDER BY is_deleted ASC, full_name ASC")
+    suspend fun getAllParticipantsIncludingDeleted(): List<ParticipantEntity>
+
     @Query("SELECT * FROM families WHERE is_deleted = 0 ORDER BY head_of_family_name ASC")
     suspend fun getAllActiveFamilies(): List<FamilyEntity>
 
@@ -205,9 +208,6 @@ interface IdentityDao {
 
     @Query("SELECT * FROM participants WHERE is_deleted = 0 ORDER BY full_name ASC")
     suspend fun getAllActiveParticipants(): List<ParticipantEntity>
-
-    @Query("SELECT * FROM participants ORDER BY full_name ASC")
-    suspend fun getAllParticipantsIncludingDeleted(): List<ParticipantEntity>
 
     @Query("SELECT * FROM participant_contacts WHERE is_deleted = 0 ORDER BY is_primary DESC, created_at ASC")
     suspend fun getAllActiveContacts(): List<ParticipantContactEntity>

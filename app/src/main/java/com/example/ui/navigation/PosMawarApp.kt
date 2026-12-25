@@ -78,6 +78,7 @@ import com.example.ui.screens.HostPairingQrScreen
 import com.example.ui.screens.HostServerScreen
 import com.example.ui.screens.KaderHubScreen
 import com.example.ui.screens.KetuaHubScreen
+import com.example.ui.screens.KetuaReportScreen
 import com.example.ui.screens.MeasurementDetailScreen
 import com.example.ui.screens.MeasurementFormScreen
 import com.example.ui.screens.MeasurementHistoryScreen
@@ -125,6 +126,7 @@ import com.example.ui.viewmodel.DataManagementViewModel
 import com.example.ui.viewmodel.ExaminationViewModel
 import com.example.ui.viewmodel.FollowUpViewModel
 import com.example.ui.viewmodel.HostServerViewModel
+import com.example.ui.viewmodel.KetuaReportViewModel
 import com.example.ui.viewmodel.MeasurementViewModel
 import com.example.ui.viewmodel.OperationalViewModel
 import com.example.ui.viewmodel.PairingViewModel
@@ -183,6 +185,9 @@ fun PosMawarApp(
     ),
     conflictResolutionViewModel: ConflictResolutionViewModel = viewModel(
         factory = ConflictResolutionViewModel.provideFactory(LocalContext.current),
+    ),
+    ketuaReportViewModel: KetuaReportViewModel = viewModel(
+        factory = KetuaReportViewModel.provideFactory(LocalContext.current),
     ),
 ) {
     val navController = rememberNavController()
@@ -244,6 +249,7 @@ fun PosMawarApp(
     val appContext = LocalContext.current
     LaunchedEffect(uiState.selectedDeviceMode) {
         userAuthViewModel.syncDeviceMode(uiState.selectedDeviceMode)
+        directoryViewModel.syncDeviceMode(uiState.selectedDeviceMode)
         if (uiState.selectedDeviceMode == DeviceMode.HOST) {
             hostServerViewModel.resumeServerIfWantedAfterRestart(appContext)
         }
@@ -574,6 +580,29 @@ fun PosMawarApp(
                                 userAuthViewModel.clearMessages()
                                 navController.navigate(PosMawarRoutes.ROUTE_USER_AUDIT_HISTORY)
                             },
+                            onOpenReports = {
+                                ketuaReportViewModel.clearMessages()
+                                navController.navigate(PosMawarRoutes.ROUTE_KETUA_REPORTS)
+                            },
+                        )
+                    }
+
+                    composable(PosMawarRoutes.ROUTE_KETUA_REPORTS) {
+                        val canViewReports = userAuthUiState.hasPermission(PosMawarPermission.REPORTS_VIEW) ||
+                            userAuthUiState.hasPermission(PosMawarPermission.SESSIONS_VIEW_OPERATIONAL_SUMMARY) ||
+                            userAuthUiState.hasPermission(PosMawarPermission.DATA_EXPORT)
+                        val canExportReports = userAuthUiState.hasPermission(PosMawarPermission.DATA_EXPORT) ||
+                            userAuthUiState.hasPermission(PosMawarPermission.REPORTS_VIEW)
+                        KetuaReportScreen(
+                            viewModel = ketuaReportViewModel,
+                            identityData = uiState.identityData,
+                            canViewReports = canViewReports,
+                            canExportReports = canExportReports,
+                            onOpenLogin = {
+                                userAuthViewModel.clearMessages()
+                                navController.navigate(PosMawarRoutes.ROUTE_USER_LOGIN)
+                            },
+                            onBack = { navController.popBackStack() },
                         )
                     }
 
@@ -643,7 +672,11 @@ fun PosMawarApp(
                                 userAuthViewModel.loadAllowedKaderRolesForTrustedDevice()
                             },
                             onSelectRoleModule = { moduleKey ->
-                                userAuthViewModel.selectKaderRoleModule(moduleKey) {
+                                userAuthViewModel.selectKaderRoleModule(moduleKey) { snapshot ->
+                                    sessionViewModel.syncEnvironment(
+                                        mode = uiState.selectedDeviceMode,
+                                        userSession = snapshot,
+                                    )
                                     val activeSessionId = sessionUiState.activeOpenSession?.session?.sessionId
                                     when (KaderWorkModule.fromKey(moduleKey)) {
                                         KaderWorkModule.PENDAFTARAN -> {

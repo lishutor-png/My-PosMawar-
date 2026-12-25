@@ -47,6 +47,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -79,6 +82,7 @@ fun MeasurementFormScreen(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showReviewDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(visitId, editMeasurementId, uiState.activeUserSession?.sessionToken) {
         viewModel.loadForm(visitId, editMeasurementId)
@@ -139,6 +143,114 @@ fun MeasurementFormScreen(
 
     val ctx = uiState.formContext
     val isEditing = uiState.editingMeasurementGroupId != null
+
+    if (showReviewDialog && ctx != null) {
+        val reviewEntries = buildList {
+            if (uiState.weightInput.isNotBlank()) add("Berat Badan" to "${uiState.weightInput.trim()} kg")
+            if (uiState.heightOrLengthInput.isNotBlank()) {
+                val methodSuffix = when (uiState.heightMethod) {
+                    DatabaseConstants.MeasurementHeightMethod.PANJANG_BADAN -> " (PB)"
+                    DatabaseConstants.MeasurementHeightMethod.TINGGI_BADAN -> " (TB)"
+                    else -> ""
+                }
+                add("Panjang / Tinggi Badan" to "${uiState.heightOrLengthInput.trim()} cm$methodSuffix")
+            }
+            if (uiState.headCircumferenceInput.isNotBlank()) add("Lingkar Kepala" to "${uiState.headCircumferenceInput.trim()} cm")
+            if (uiState.lilaInput.isNotBlank()) add("LiLA" to "${uiState.lilaInput.trim()} cm")
+            if (uiState.optionalBpEnabled && (uiState.bpSystolicInput.isNotBlank() || uiState.bpDiastolicInput.isNotBlank())) {
+                add("Tekanan Darah" to "${uiState.bpSystolicInput.trim()}/${uiState.bpDiastolicInput.trim()} mmHg")
+            }
+            if (uiState.optionalGlucoseEnabled && uiState.bloodGlucoseInput.isNotBlank()) {
+                add("Gula Darah" to "${uiState.bloodGlucoseInput.trim()} mg/dL")
+            }
+            if (uiState.notesInput.isNotBlank()) add("Catatan" to uiState.notesInput.trim())
+            if (isEditing && uiState.correctionReasonInput.isNotBlank()) {
+                add("Alasan Koreksi" to uiState.correctionReasonInput.trim())
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showReviewDialog = false },
+            title = { Text("Ringkasan Sebelum Simpan") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "${ctx.participantName} (${ctx.categoryLabel})",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (reviewEntries.isEmpty()) {
+                        Text(
+                            text = "Belum ada nilai pengukuran yang diisi.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                reviewEntries.forEach { (label, value) ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = value,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        text = "Periksa kembali angka di atas sebelum disimpan ke Host Posyandu.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showReviewDialog = false
+                        viewModel.submitMeasurement(
+                            confirmExtremeValues = false,
+                            onSaved = onSaved,
+                        )
+                    },
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("measurement_review_confirm_button"),
+                ) {
+                    Text("Konfirmasi & Simpan")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showReviewDialog = false },
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("measurement_review_cancel_button"),
+                ) {
+                    Text("Batal / Ubah")
+                }
+            },
+            modifier = Modifier.testTag("measurement_review_dialog"),
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -498,12 +610,7 @@ fun MeasurementFormScreen(
                         // 7. Tombol Simpan
                         item {
                             Button(
-                                onClick = {
-                                    viewModel.submitMeasurement(
-                                        confirmExtremeValues = false,
-                                        onSaved = onSaved,
-                                    )
-                                },
+                                onClick = { showReviewDialog = true },
                                 enabled = !uiState.isSubmitting,
                                 modifier = Modifier
                                     .fillMaxWidth()

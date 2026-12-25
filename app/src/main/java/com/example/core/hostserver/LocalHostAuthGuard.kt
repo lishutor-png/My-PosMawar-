@@ -139,7 +139,7 @@ object LocalHostAuthGuard {
         return path.startsWith("${HostServerConstants.API_BASE_PATH}/admin")
     }
 
-    private fun isClientAuthenticatedPath(path: String): Boolean {
+    internal fun isClientAuthenticatedPath(path: String): Boolean {
         val base = HostServerConstants.API_BASE_PATH
         val measPrefix = "$base/measurements/"
         val examPrefix = "$base/examinations/"
@@ -152,8 +152,18 @@ object LocalHostAuthGuard {
             path.startsWith("$base/audit") ||
             path.startsWith("$base/sessions") ||
             path.startsWith("$base/visits") ||
+            path.startsWith("$base/services") ||
+            path.startsWith("$base/followups") ||
+            path.startsWith("$base/referrals") ||
+            path == "$base/participants" ||
+            path.startsWith("$base/families") ||
             (path.startsWith(measPrefix) && path.length > measPrefix.length) ||
             (path.startsWith(examPrefix) && path.length > examPrefix.length) ||
-            (path.startsWith(partPrefix) && (path.endsWith("/measurements") || path.endsWith("/examinations")))
+            (path.startsWith(partPrefix) && (
+                path.endsWith("/measurements") ||
+                    path.endsWith("/examinations") ||
+                    path.endsWith("/services") ||
+                    path.endsWith("/followups")
+                ))
     }
 }

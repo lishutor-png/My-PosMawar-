@@ -66,6 +66,12 @@ interface ExaminationDao {
     @Query("SELECT * FROM examinations WHERE participant_id = :participantId AND is_deleted = 0 ORDER BY examined_at DESC")
     fun observeExaminationsForParticipant(participantId: String): Flow<List<ExaminationEntity>>
 
+    @Query("SELECT * FROM measurements WHERE is_deleted = 0 ORDER BY measured_at DESC, recorded_at DESC")
+    suspend fun getAllMeasurements(): List<MeasurementEntity>
+
+    @Query("SELECT * FROM examinations WHERE is_deleted = 0 ORDER BY examined_at DESC, recorded_at DESC")
+    suspend fun getAllExaminations(): List<ExaminationEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertService(service: ServiceEntity)
 

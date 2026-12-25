@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Devices
@@ -103,6 +104,7 @@ fun KetuaHubScreen(
     onOpenRoles: () -> Unit,
     onOpenAuditLogs: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenReports: () -> Unit = {},
 ) {
     val activeSession = authState.activeSession
     val mustChangePassword = activeSession?.mustChangePassword == true
@@ -250,8 +252,8 @@ fun KetuaHubScreen(
                     }
                 }
 
-                // 1. IDENTITAS POSYANDU
-                item { PosMawarGroupTitle("Identitas Posyandu") }
+                // 1. DATA POSYANDU
+                item { PosMawarGroupTitle("Data Posyandu") }
                 item {
                     PosMawarMenuRow(
                         title = "Profil & Identitas Posyandu",
@@ -272,9 +274,6 @@ fun KetuaHubScreen(
                         testTag = "ketua_menu_info",
                     )
                 }
-
-                // 2. DATA KELUARGA, PESERTA & INPUT DATA
-                item { PosMawarGroupTitle("Data Keluarga & Peserta") }
                 item {
                     PosMawarMenuRow(
                         title = "Data Keluarga",
@@ -318,39 +317,23 @@ fun KetuaHubScreen(
                     )
                 }
 
-                // 3. PEMERIKSAAN, IMPOR/EKSPOR & BACKUP/RESTORE
-                item { PosMawarGroupTitle("Pemeriksaan, Ekspor & Backup") }
+                // 2. KEGIATAN (termasuk Laporan dan Ekspor)
+                item { PosMawarGroupTitle("Kegiatan") }
                 item {
-                    val canDataTransfer = can(PosMawarPermission.DATA_IMPORT) ||
-                        can(PosMawarPermission.DATA_EXPORT) ||
-                        can(PosMawarPermission.BACKUP_CREATE) ||
-                        can(PosMawarPermission.BACKUP_RESTORE)
+                    val canReports = can(PosMawarPermission.REPORTS_VIEW) ||
+                        can(PosMawarPermission.SESSIONS_VIEW_OPERATIONAL_SUMMARY) ||
+                        can(PosMawarPermission.DATA_EXPORT)
                     PosMawarMenuRow(
-                        title = "Impor, Ekspor & Backup/Restore",
-                        subtitle = "Excel/CSV, template resmi, validasi, dan cadangan .posmawar.",
-                        icon = Icons.Outlined.TableChart,
-                        onClick = {
-                            if (canDataTransfer) onOpenDataManagement() else onOpenLogin()
-                        },
-                        testTag = "ketua_menu_data_management",
-                        locked = !canDataTransfer,
+                        title = "Laporan dan Ekspor",
+                        subtitle = "Ringkasan hasil input kader dari Host, filter lengkap, dan ekspor Excel, CSV, atau PDF.",
+                        icon = Icons.Outlined.Assessment,
+                        onClick = { if (canReports) onOpenReports() else onOpenLogin() },
+                        testTag = "ketua_menu_reports",
+                        badgeText = "Laporan",
+                        badgeTone = BadgeTone.PRIMARY,
+                        locked = !canReports,
                     )
                 }
-                item {
-                    PosMawarMenuRow(
-                        title = "Pemeriksaan Data & Konflik",
-                        subtitle = "Tinjau kualitas data sinkronisasi dan selesaikan perbedaan versi.",
-                        icon = Icons.Outlined.SyncProblem,
-                        onClick = guarded(PosMawarPermission.CONFLICTS_VIEW, onOpenConflicts),
-                        testTag = "ketua_menu_conflicts",
-                        badgeText = syncStatus.counts.failedOrConflictCount.takeIf { it > 0 }?.let { "$it" },
-                        badgeTone = BadgeTone.ERROR,
-                        locked = !can(PosMawarPermission.CONFLICTS_VIEW),
-                    )
-                }
-
-                // 4. KEGIATAN POSYANDU
-                item { PosMawarGroupTitle("Kegiatan Posyandu") }
                 item {
                     PosMawarMenuRow(
                         title = "Kelola Sesi Posyandu",
@@ -402,8 +385,28 @@ fun KetuaHubScreen(
                     )
                 }
 
-                // 5. KONEKSI PERANGKAT & QR HOST
-                item { PosMawarGroupTitle("Koneksi Perangkat & QR Host") }
+                // 3. PENGELOLAAN
+                item { PosMawarGroupTitle("Pengelolaan") }
+                item {
+                    PosMawarMenuRow(
+                        title = "Pengguna & Kader",
+                        subtitle = "Tambah akun petugas, atur status aktif, dan reset kredensial.",
+                        icon = Icons.Outlined.Badge,
+                        onClick = guarded(PosMawarPermission.USERS_VIEW, onOpenUsers),
+                        testTag = "ketua_menu_users",
+                        locked = !can(PosMawarPermission.USERS_VIEW),
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "Peran & Hak Akses",
+                        subtitle = "Atur izin default-deny untuk tiap peran kader.",
+                        icon = Icons.Outlined.Security,
+                        onClick = guarded(PosMawarPermission.ROLES_MANAGE, onOpenRoles),
+                        testTag = "ketua_menu_roles",
+                        locked = !can(PosMawarPermission.ROLES_MANAGE),
+                    )
+                }
                 item {
                     PosMawarMenuRow(
                         title = "Host Server HTTPS Lokal",
@@ -451,6 +454,34 @@ fun KetuaHubScreen(
                     )
                 }
                 item {
+                    val canDataTransfer = can(PosMawarPermission.DATA_IMPORT) ||
+                        can(PosMawarPermission.DATA_EXPORT) ||
+                        can(PosMawarPermission.BACKUP_CREATE) ||
+                        can(PosMawarPermission.BACKUP_RESTORE)
+                    PosMawarMenuRow(
+                        title = "Impor, Ekspor & Backup/Restore",
+                        subtitle = "Excel/CSV, template resmi, validasi, dan cadangan .posmawar.",
+                        icon = Icons.Outlined.TableChart,
+                        onClick = {
+                            if (canDataTransfer) onOpenDataManagement() else onOpenLogin()
+                        },
+                        testTag = "ketua_menu_data_management",
+                        locked = !canDataTransfer,
+                    )
+                }
+                item {
+                    PosMawarMenuRow(
+                        title = "Pemeriksaan Data & Konflik",
+                        subtitle = "Tinjau kualitas data sinkronisasi dan selesaikan perbedaan versi.",
+                        icon = Icons.Outlined.SyncProblem,
+                        onClick = guarded(PosMawarPermission.CONFLICTS_VIEW, onOpenConflicts),
+                        testTag = "ketua_menu_conflicts",
+                        badgeText = syncStatus.counts.failedOrConflictCount.takeIf { it > 0 }?.let { "$it" },
+                        badgeTone = BadgeTone.ERROR,
+                        locked = !can(PosMawarPermission.CONFLICTS_VIEW),
+                    )
+                }
+                item {
                     PosMawarMenuRow(
                         title = "Status Sinkronisasi",
                         subtitle = "Pantau antrean perubahan dan kondisi jaringan lokal.",
@@ -459,29 +490,6 @@ fun KetuaHubScreen(
                         testTag = "ketua_menu_sync_status",
                         badgeText = syncStatus.counts.waitingCount.takeIf { it > 0 }?.let { "$it antre" },
                         badgeTone = BadgeTone.WARNING,
-                    )
-                }
-
-                // 6. PENGGUNA, KADER & AUDIT
-                item { PosMawarGroupTitle("Pengguna, Kader & Audit") }
-                item {
-                    PosMawarMenuRow(
-                        title = "Pengguna & Kader",
-                        subtitle = "Tambah akun petugas, atur status aktif, dan reset kredensial.",
-                        icon = Icons.Outlined.Badge,
-                        onClick = guarded(PosMawarPermission.USERS_VIEW, onOpenUsers),
-                        testTag = "ketua_menu_users",
-                        locked = !can(PosMawarPermission.USERS_VIEW),
-                    )
-                }
-                item {
-                    PosMawarMenuRow(
-                        title = "Peran & Hak Akses",
-                        subtitle = "Atur izin default-deny untuk tiap peran kader.",
-                        icon = Icons.Outlined.Security,
-                        onClick = guarded(PosMawarPermission.ROLES_MANAGE, onOpenRoles),
-                        testTag = "ketua_menu_roles",
-                        locked = !can(PosMawarPermission.ROLES_MANAGE),
                     )
                 }
                 item {

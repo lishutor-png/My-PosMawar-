@@ -63,6 +63,10 @@ interface ServiceDao {
     @Query("SELECT * FROM services WHERE session_id = :sessionId AND is_deleted = 0 AND record_status != 'CANCELLED' ORDER BY provided_at DESC, created_at DESC")
     fun observeServicesForSession(sessionId: String): Flow<List<ServiceWithDetails>>
 
+    @Transaction
+    @Query("SELECT * FROM services WHERE is_deleted = 0 AND record_status != 'CANCELLED' ORDER BY provided_at DESC, created_at DESC")
+    suspend fun getAllServicesWithDetails(): List<ServiceWithDetails>
+
     @Query("SELECT * FROM service_details WHERE service_id = :serviceId AND is_deleted = 0 ORDER BY created_at ASC")
     suspend fun getDetailsForService(serviceId: String): List<ServiceDetailEntity>
 

@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.core.auth.RemoteCallOutcome
+import com.example.core.model.DeviceMode
 import com.example.core.model.ParticipantCategory
 import com.example.core.model.ParticipantCategoryHelper
 import com.example.core.model.PregnancyFormInput
+import com.example.core.participant.ClientParticipantRepository
 import com.example.data.local.PosMawarDatabaseManager
 import com.example.data.local.common.DuplicateParticipantException
 import com.example.data.local.common.DuplicateRecordException
@@ -63,7 +66,14 @@ class ParticipantDirectoryViewModel(
     private val participantRepository: ParticipantRepository,
     private val visitActivityRepository: VisitActivityRepository,
     private val hostDatabaseFlow: StateFlow<PosMawarHostDatabase>? = null,
+    private val clientParticipantRepository: ClientParticipantRepository? = null,
 ) : ViewModel() {
+
+    private val _deviceMode = MutableStateFlow(DeviceMode.HOST)
+
+    fun syncDeviceMode(mode: DeviceMode) {
+        _deviceMode.value = mode
+    }
 
     private fun currentParticipantRepo(): ParticipantRepository {
         return hostDatabaseFlow?.value?.let(::ParticipantRepository) ?: participantRepository
@@ -289,6 +299,27 @@ class ParticipantDirectoryViewModel(
         }
         viewModelScope.launch {
             try {
+                if (_deviceMode.value == DeviceMode.CLIENT && editingFamilyId == null && clientParticipantRepository != null) {
+                    when (
+                        val res = clientParticipantRepository.createFamily(
+                            headOfFamilyName = headOfFamilyName,
+                            address = address,
+                            familyCardNumber = familyCardNumber,
+                            rt = rt,
+                            rw = rw,
+                            village = village,
+                        )
+                    ) {
+                        is RemoteCallOutcome.Success -> {
+                            _errorMessage.value = null
+                            onSaved(res.data)
+                        }
+                        is RemoteCallOutcome.Error -> {
+                            _errorMessage.value = res.message
+                        }
+                    }
+                    return@launch
+                }
                 val repo = currentParticipantRepo()
                 val saved = if (editingFamilyId == null) {
                     repo.createFamily(
@@ -370,6 +401,32 @@ class ParticipantDirectoryViewModel(
         }
         viewModelScope.launch {
             try {
+                if (_deviceMode.value == DeviceMode.CLIENT && editingParticipantId == null && clientParticipantRepository != null) {
+                    when (
+                        val res = clientParticipantRepository.registerParticipant(
+                            fullName = fullName,
+                            gender = gender,
+                            birthDate = resolvedBirthDate,
+                            category = category,
+                            address = address,
+                            familyId = familyId,
+                            nik = nik,
+                            primaryPhone = phoneNumber,
+                            guardianName = guardianName,
+                            guardianRelationship = guardianRelationship,
+                            registrationNote = registrationNote,
+                        )
+                    ) {
+                        is RemoteCallOutcome.Success -> {
+                            _errorMessage.value = null
+                            onSaved(res.data)
+                        }
+                        is RemoteCallOutcome.Error -> {
+                            _errorMessage.value = res.message
+                        }
+                    }
+                    return@launch
+                }
                 val repo = currentParticipantRepo()
                 val saved = if (editingParticipantId == null) {
                     repo.registerParticipant(
@@ -511,7 +568,8 @@ class ParticipantDirectoryViewModel(
 
     companion object {
         fun provideFactory(context: Context): ViewModelProvider.Factory {
-            val dbManager = PosMawarDatabaseManager.getInstance(context)
+            val appCtx = context.applicationContext
+            val dbManager = PosMawarDatabaseManager.getInstance(appCtx)
             val db = dbManager.hostDatabase
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -520,6 +578,7 @@ class ParticipantDirectoryViewModel(
                         participantRepository = ParticipantRepository(db),
                         visitActivityRepository = VisitActivityRepository(db),
                         hostDatabaseFlow = dbManager.hostDatabaseFlow,
+                        clientParticipantRepository = ClientParticipantRepository(appCtx),
                     ) as T
                 }
             }

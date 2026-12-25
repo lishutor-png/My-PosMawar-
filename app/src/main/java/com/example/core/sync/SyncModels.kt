@@ -18,13 +18,13 @@ enum class ClientConnectionState(val code: String, val label: String) {
 }
 
 enum class MutationSyncState(val code: String, val label: String) {
-    PENDING(DatabaseConstants.ClientMutationStatus.PENDING, "Menunggu Kirim"),
-    SYNCING(DatabaseConstants.ClientMutationStatus.SYNCING, "Sedang Mengirim"),
-    ACKNOWLEDGED(DatabaseConstants.ClientMutationStatus.ACKNOWLEDGED, "Diakui Host"),
-    RETRY_WAIT(DatabaseConstants.ClientMutationStatus.RETRY_WAIT, "Menunggu Coba Ulang"),
-    CONFLICT(DatabaseConstants.ClientMutationStatus.CONFLICT, "Konflik Data"),
+    PENDING(DatabaseConstants.ClientMutationStatus.PENDING, "Menunggu sinkronisasi"),
+    SYNCING(DatabaseConstants.ClientMutationStatus.SYNCING, "Sedang dikirim"),
+    ACKNOWLEDGED(DatabaseConstants.ClientMutationStatus.ACKNOWLEDGED, "Berhasil diterima dan disimpan Host"),
+    RETRY_WAIT(DatabaseConstants.ClientMutationStatus.RETRY_WAIT, "Gagal dikirim"),
+    CONFLICT(DatabaseConstants.ClientMutationStatus.CONFLICT, "Konflik data"),
     REJECTED(DatabaseConstants.ClientMutationStatus.REJECTED, "Ditolak Host"),
-    CANCELLED(DatabaseConstants.ClientMutationStatus.CANCELLED, "Dibatalkan");
+    CANCELLED(DatabaseConstants.ClientMutationStatus.CANCELLED, "Belum dikirim");
 
     companion object {
         fun fromCode(code: String?): MutationSyncState {

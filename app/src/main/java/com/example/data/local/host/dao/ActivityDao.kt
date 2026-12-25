@@ -194,6 +194,9 @@ interface ActivityDao {
     @Query("SELECT * FROM visits WHERE session_id = :sessionId AND is_deleted = 0 ORDER BY queue_number ASC")
     suspend fun getVisitsForSession(sessionId: String): List<VisitEntity>
 
+    @Query("SELECT * FROM visits WHERE is_deleted = 0 ORDER BY arrived_at DESC")
+    suspend fun getAllVisits(): List<VisitEntity>
+
     @Query("SELECT * FROM visits WHERE participant_id = :participantId AND is_deleted = 0 ORDER BY arrived_at DESC")
     suspend fun getVisitsForParticipant(participantId: String): List<VisitEntity>
 
