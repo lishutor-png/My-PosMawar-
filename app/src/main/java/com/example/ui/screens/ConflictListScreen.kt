@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -198,7 +199,7 @@ fun ConflictListScreen(
                             onClick = { viewModel.setStatusFilter("UNRESOLVED") },
                             label = { Text("Perlu Tindak Lanjut") },
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("conflict_filter_unresolved"),
                         )
                         FilterChip(
@@ -206,7 +207,7 @@ fun ConflictListScreen(
                             onClick = { viewModel.setStatusFilter("RESOLVED") },
                             label = { Text("Selesai") },
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("conflict_filter_resolved"),
                         )
                         FilterChip(
@@ -214,7 +215,7 @@ fun ConflictListScreen(
                             onClick = { viewModel.setStatusFilter("ALL") },
                             label = { Text("Semua") },
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("conflict_filter_all"),
                         )
                     }
@@ -234,7 +235,7 @@ fun ConflictListScreen(
                                         text = t?.let { DatabaseConstants.ConflictType.displayLabel(it) } ?: "Semua Jenis",
                                     )
                                 },
-                                modifier = Modifier.height(48.dp),
+                                modifier = Modifier.heightIn(min = 48.dp),
                             )
                         }
                     }

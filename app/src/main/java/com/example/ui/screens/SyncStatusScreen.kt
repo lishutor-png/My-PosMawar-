@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -337,7 +338,7 @@ fun SyncStatusScreen(
                                 enabled = !isBusy && !certErrorActive,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("sync_status_sync_now_button"),
                             ) {
                                 Icon(
@@ -358,7 +359,7 @@ fun SyncStatusScreen(
                                     enabled = !isBusy,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("sync_status_check_button"),
                                 ) {
                                     Icon(
@@ -374,7 +375,7 @@ fun SyncStatusScreen(
                                     enabled = !isBusy && !certErrorActive,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("sync_status_run_cycle_button"),
                                 ) {
                                     Icon(
@@ -395,7 +396,7 @@ fun SyncStatusScreen(
                                     onClick = onOpenClientPairing,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("sync_status_open_pairing_button"),
                                 ) {
                                     Text("Pairing Host")
@@ -404,7 +405,7 @@ fun SyncStatusScreen(
                                     onClick = onOpenUserLogin,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("sync_status_open_login_button"),
                                 ) {
                                     Icon(
@@ -491,7 +492,7 @@ fun SyncStatusScreen(
                                 onClick = onOpenPendingMutations,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("sync_status_open_queue_button"),
                             ) {
                                 Icon(
@@ -616,7 +617,7 @@ fun SyncStatusScreen(
                                     enabled = !isBusy && !certErrorActive,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("sync_status_inbound_pull_button"),
                                 ) {
                                     Icon(
@@ -632,7 +633,7 @@ fun SyncStatusScreen(
                                     enabled = !isBusy && !certErrorActive,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("sync_status_full_resync_button"),
                                 ) {
                                     Icon(
@@ -704,7 +705,7 @@ fun SyncStatusScreen(
                                 onClick = onOpenConflictCenter,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("sync_status_open_conflicts_button"),
                             ) {
                                 Text("Buka Pusat Konflik ($activeConflictBannerCount)")

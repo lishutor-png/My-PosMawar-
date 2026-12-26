@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -341,7 +342,7 @@ fun QueueScreen(
                                                 onClick = { onOpenRegistration(effectiveSessionId) },
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .height(48.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("queue_register_visit_button"),
                                             ) {
                                                 Icon(
@@ -358,7 +359,7 @@ fun QueueScreen(
                                                 onClick = { onOpenVisitList(effectiveSessionId) },
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .height(48.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("queue_open_visit_list_button"),
                                             ) {
                                                 Icon(
@@ -381,7 +382,7 @@ fun QueueScreen(
                                                     onClick = { onOpenServiceSummary(effectiveSessionId) },
                                                     modifier = Modifier
                                                         .weight(1f)
-                                                        .height(48.dp)
+                                                        .heightIn(min = 48.dp)
                                                         .testTag("queue_open_service_summary_button"),
                                                 ) {
                                                     Icon(
@@ -398,7 +399,7 @@ fun QueueScreen(
                                                     onClick = onOpenServiceCatalog,
                                                     modifier = Modifier
                                                         .weight(1f)
-                                                        .height(48.dp)
+                                                        .heightIn(min = 48.dp)
                                                         .testTag("queue_open_service_catalog_button"),
                                                 ) {
                                                     Icon(
@@ -659,7 +660,7 @@ private fun StationQueueItemCard(
                     enabled = !isMutating,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("queue_claim_button_${entry.visitId}"),
                 ) {
                     Icon(
@@ -684,7 +685,7 @@ private fun StationQueueItemCard(
                                 enabled = !isMutating,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("queue_start_stage_button_${entry.visitId}"),
                             ) {
                                 Icon(
@@ -701,7 +702,7 @@ private fun StationQueueItemCard(
                                 enabled = !isMutating,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("queue_complete_stage_button_${entry.visitId}"),
                             ) {
                                 Icon(
@@ -718,7 +719,7 @@ private fun StationQueueItemCard(
                             onClick = onRenewClick,
                             enabled = !isMutating,
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("queue_renew_lease_button_${entry.visitId}"),
                         ) {
                             Icon(
@@ -734,7 +735,7 @@ private fun StationQueueItemCard(
                             onClick = onReleaseClick,
                             enabled = !isMutating,
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("queue_release_lease_button_${entry.visitId}"),
                         ) {
                             Icon(
@@ -759,7 +760,7 @@ private fun StationQueueItemCard(
                     enabled = !isMutating,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("queue_open_measurement_form_button_${entry.visitId}"),
                 ) {
                     Icon(
@@ -780,7 +781,7 @@ private fun StationQueueItemCard(
                     onClick = onOpenMeasurementResult,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("queue_view_measurement_button_${entry.visitId}"),
                 ) {
                     Icon(
@@ -804,7 +805,7 @@ private fun StationQueueItemCard(
                     enabled = !isMutating,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("queue_open_examination_form_button_${entry.visitId}"),
                 ) {
                     Icon(
@@ -825,7 +826,7 @@ private fun StationQueueItemCard(
                     onClick = onOpenExaminationResult,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("queue_view_examination_button_${entry.visitId}"),
                 ) {
                     Icon(
@@ -849,7 +850,7 @@ private fun StationQueueItemCard(
                     enabled = !isMutating,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("queue_open_service_form_button_${entry.visitId}"),
                 ) {
                     Icon(
@@ -870,7 +871,7 @@ private fun StationQueueItemCard(
                     onClick = onOpenServiceResult,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("queue_view_service_button_${entry.visitId}"),
                 ) {
                     Icon(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -152,13 +153,13 @@ fun RoleManagementScreen(
                         }
                     },
                     enabled = newCode.trim().length >= 3 && newName.trim().length >= 2,
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Buat Peran")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }, modifier = Modifier.height(48.dp)) {
+                TextButton(onClick = { showCreateDialog = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Batal")
                 }
             },
@@ -216,13 +217,13 @@ fun RoleManagementScreen(
                             editingRole = null
                         }
                     },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Simpan Izin")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { editingRole = null }, modifier = Modifier.height(48.dp)) {
+                TextButton(onClick = { editingRole = null }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Batal")
                 }
             },
@@ -354,7 +355,7 @@ fun RoleManagementScreen(
                                         onClick = { editingRole = roleItem },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("role_edit_perms_${roleItem.role.roleCode}"),
                                     ) {
                                         Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -369,7 +370,7 @@ fun RoleManagementScreen(
                                                 contentColor = MaterialTheme.colorScheme.error,
                                             ),
                                             modifier = Modifier
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("role_delete_${roleItem.role.roleCode}"),
                                         ) {
                                             Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus Peran")

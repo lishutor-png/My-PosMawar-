@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -324,7 +325,7 @@ fun ParticipantQrActionSection(
             onClick = { showEnlargedPreview = true },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("qr_enlarge_button"),
         ) {
             Icon(
@@ -345,7 +346,7 @@ fun ParticipantQrActionSection(
                 enabled = !isWorking,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("qr_download_png_button"),
             ) {
                 Icon(
@@ -361,7 +362,7 @@ fun ParticipantQrActionSection(
                 enabled = !isWorking,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("qr_share_button"),
             ) {
                 Icon(
@@ -383,7 +384,7 @@ fun ParticipantQrActionSection(
                 enabled = !isWorking,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("qr_whatsapp_button"),
             ) {
                 Icon(
@@ -399,7 +400,7 @@ fun ParticipantQrActionSection(
                 enabled = !isWorking,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("qr_pdf_print_button"),
             ) {
                 Icon(
@@ -452,7 +453,7 @@ fun ParticipantQrActionSection(
                         onClick = { showEnlargedPreview = false },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .heightIn(min = 48.dp),
                     ) {
                         Text("Tutup")
                     }
@@ -507,7 +508,7 @@ fun ParticipantQrActionSection(
                             launchWhatsAppShare()
                         },
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("qr_whatsapp_confirm_button"),
                     ) {
                         Text("Lanjut ke WhatsApp")
@@ -519,7 +520,7 @@ fun ParticipantQrActionSection(
                             launchSharePng()
                         },
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("qr_whatsapp_manual_share_button"),
                     ) {
                         Text("Bagikan Manual")
@@ -534,7 +535,7 @@ fun ParticipantQrActionSection(
                             savePngLauncher.launch("kartu_qr_$fileSlug.png")
                         }
                     },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(if (normalizedPhone == null) "Unduh PNG" else "Batal")
                 }
@@ -568,7 +569,7 @@ fun ParticipantQrActionSection(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("qr_save_pdf_button"),
                     ) {
                         Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -582,7 +583,7 @@ fun ParticipantQrActionSection(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("qr_print_now_button"),
                     ) {
                         Icon(Icons.Outlined.Print, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -595,7 +596,7 @@ fun ParticipantQrActionSection(
             dismissButton = {
                 TextButton(
                     onClick = { showPdfDialog = false },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Batal")
                 }

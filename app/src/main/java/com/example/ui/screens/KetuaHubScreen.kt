@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -175,7 +176,7 @@ fun KetuaHubScreen(
                                     onClick = onOpenLogin,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("ketua_open_login_button"),
                                 ) {
                                     Icon(
@@ -233,7 +234,7 @@ fun KetuaHubScreen(
                                     onClick = onOpenProfile,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("ketua_open_profile_button"),
                                 ) {
                                     Text("Profil")
@@ -242,7 +243,7 @@ fun KetuaHubScreen(
                                     onClick = onOpenLogin,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("ketua_switch_account_button"),
                                 ) {
                                     Text("Akun")

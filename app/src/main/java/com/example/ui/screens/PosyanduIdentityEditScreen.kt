@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -88,6 +90,7 @@ fun PosyanduIdentityEditScreen(
                 modifier = Modifier
                     .widthIn(max = 680.dp)
                     .fillMaxSize()
+                    .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -102,7 +105,7 @@ fun PosyanduIdentityEditScreen(
                             OutlinedButton(
                                 onClick = onOpenLogin,
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("identity_open_login_button"),
                             ) {
                                 Text("Login / Verifikasi Akun")
@@ -294,7 +297,7 @@ fun PosyanduIdentityEditScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                             .testTag("identity_save_button"),
                     ) {
                         Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -307,7 +310,7 @@ fun PosyanduIdentityEditScreen(
                     onClick = onOpenInfo,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("identity_open_info_button"),
                 ) {
                     Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(18.dp))

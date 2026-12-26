@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -109,7 +110,7 @@ fun HostDeviceRequestsScreen(
                     } else {
                         ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                     },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(if (isApprove) "Ya, Setujui" else "Ya, Tolak")
                 }
@@ -117,7 +118,7 @@ fun HostDeviceRequestsScreen(
             dismissButton = {
                 TextButton(
                     onClick = { pendingConfirm = null },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Batal")
                 }
@@ -248,7 +249,7 @@ fun HostConnectedDevicesScreen(
                         revokeTarget = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Ya, Cabut Akses")
                 }
@@ -256,7 +257,7 @@ fun HostConnectedDevicesScreen(
             dismissButton = {
                 TextButton(
                     onClick = { revokeTarget = null },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Batal")
                 }
@@ -437,7 +438,7 @@ private fun PendingDeviceRequestCard(
                     onClick = onApprove,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("approve_device_button_${device.clientDeviceId}"),
                 ) {
                     Icon(
@@ -456,7 +457,7 @@ private fun PendingDeviceRequestCard(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("reject_device_button_${device.clientDeviceId}"),
                 ) {
                     Icon(
@@ -546,7 +547,7 @@ private fun ConnectedDeviceCard(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("revoke_device_button_${device.clientDeviceId}"),
                 ) {
                     Icon(
@@ -698,7 +699,7 @@ private fun HostFeedbackBanner(
             )
             TextButton(
                 onClick = onClear,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Tutup")
             }

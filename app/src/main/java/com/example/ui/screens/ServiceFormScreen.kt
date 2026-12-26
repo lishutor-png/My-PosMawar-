@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -152,6 +154,7 @@ fun ServiceFormScreen(
                 modifier = Modifier
                     .widthIn(max = 820.dp)
                     .fillMaxSize()
+                    .imePadding()
                     .testTag("service_form_list"),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -256,7 +259,7 @@ fun ServiceFormScreen(
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_form_complete_existing_button"),
                                 ) {
                                     Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -318,7 +321,7 @@ fun ServiceFormScreen(
                                     enabled = !uiState.isSubmitting,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_save_button"),
                                 ) {
                                     Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -338,7 +341,7 @@ fun ServiceFormScreen(
                                         enabled = !uiState.isSubmitting,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("service_save_and_complete_button"),
                                     ) {
                                         Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -409,7 +412,7 @@ private fun ServiceParticipantContextCard(
                     onClick = onOpenHistory,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("service_form_open_history_button"),
                 ) {
                     Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -472,7 +475,7 @@ private fun ServiceFormInputCard(
                             onClick = { viewModel.selectCatalogItem(item) },
                             label = { Text(label) },
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("service_catalog_pick_${item.serviceCode.lowercase()}"),
                         )
                     }
@@ -496,7 +499,7 @@ private fun ServiceFormInputCard(
                         onClick = { viewModel.updateRecordingKind(kind) },
                         label = { Text(DatabaseConstants.ServiceRecordingKind.displayLabel(kind)) },
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("service_kind_chip_${kind.lowercase()}"),
                     )
                 }
@@ -704,7 +707,7 @@ private fun ServiceFormInputCard(
                             onClick = { viewModel.updateFollowUpStatus(st) },
                             label = { Text(DatabaseConstants.ServiceFollowUpStatus.displayLabel(st)) },
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("service_followup_status_chip_${st.lowercase()}"),
                         )
                     }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -419,7 +420,7 @@ fun VisitCompletionScreen(
                                             enabled = checklist.canCompleteVisit && !uiState.isSubmitting,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("visit_complete_submit_button"),
                                         ) {
                                             Icon(
@@ -473,7 +474,7 @@ fun VisitCompletionScreen(
                                             onClick = { onOpenVisitSummary(visitId) },
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("visit_completion_open_summary_button"),
                                         ) {
                                             Icon(
@@ -491,7 +492,7 @@ fun VisitCompletionScreen(
                                             onClick = { showCorrectionDialog = true },
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("visit_completion_correct_button"),
                                         ) {
                                             Icon(
@@ -578,14 +579,14 @@ private fun StageExceptionDialog(
                     }
                 },
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("exception_confirm_button"),
             ) {
                 Text("Simpan Alasan")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Batal")
             }
         },
@@ -706,14 +707,14 @@ private fun CorrectCompletedVisitDialog(
                     }
                 },
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("correct_visit_confirm_button"),
             ) {
                 Text("Simpan Koreksi")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Batal")
             }
         },

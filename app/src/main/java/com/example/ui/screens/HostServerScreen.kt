@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -135,7 +136,7 @@ fun HostServerScreen(
                         viewModel.rotateTlsCertificate()
                         showRotateCertDialog = false
                     },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Ya, Rotasi Sertifikat")
                 }
@@ -143,7 +144,7 @@ fun HostServerScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showRotateCertDialog = false },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Batal")
                 }
@@ -256,7 +257,7 @@ fun HostServerScreen(
                                 )
                                 TextButton(
                                     onClick = viewModel::clearCertRotationMessage,
-                                    modifier = Modifier.height(48.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text("Tutup")
                                 }
@@ -382,7 +383,7 @@ private fun HostModeWarningBanner(
             OutlinedButton(
                 onClick = onActivateHostMode,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("host_server_activate_mode_button"),
             ) {
                 Text("Tetapkan Sebagai Perangkat Host")
@@ -747,7 +748,7 @@ private fun HostServerControlsCard(
                     enabled = !status.isRunning && !isBusy,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("host_server_start_button"),
                 ) {
                     Icon(
@@ -767,7 +768,7 @@ private fun HostServerControlsCard(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("host_server_stop_button"),
                 ) {
                     Icon(
@@ -785,7 +786,7 @@ private fun HostServerControlsCard(
                 enabled = !isBusy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("host_server_restart_button"),
             ) {
                 Icon(
@@ -844,7 +845,7 @@ private fun EndpointSelfTestCard(
                 enabled = isRunning && !selfTest.isTesting && baseUrl != null,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("host_server_selftest_button"),
             ) {
                 Icon(
@@ -927,7 +928,7 @@ private fun HostPairingManagementCard(
                 onClick = onOpenHostPairingQr,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("host_server_open_pairing_qr_button"),
             ) {
                 Icon(
@@ -947,7 +948,7 @@ private fun HostPairingManagementCard(
                     onClick = onOpenDeviceRequests,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("host_server_open_requests_button"),
                 ) {
                     Icon(
@@ -963,7 +964,7 @@ private fun HostPairingManagementCard(
                     onClick = onOpenConnectedDevices,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("host_server_open_connected_button"),
                 ) {
                     Icon(
@@ -980,7 +981,7 @@ private fun HostPairingManagementCard(
                 onClick = onRequestRotateCert,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("host_server_rotate_cert_button"),
             ) {
                 Icon(
@@ -1045,7 +1046,7 @@ private fun HostUserAccessManagementCard(
                 onClick = onOpenUserManagement,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("host_server_open_users_button"),
             ) {
                 Icon(
@@ -1065,7 +1066,7 @@ private fun HostUserAccessManagementCard(
                     onClick = onOpenRoleManagement,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("host_server_open_roles_button"),
                 ) {
                     Icon(
@@ -1081,7 +1082,7 @@ private fun HostUserAccessManagementCard(
                     onClick = onOpenUserAuditHistory,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("host_server_open_audit_button"),
                 ) {
                     Icon(
@@ -1098,7 +1099,7 @@ private fun HostUserAccessManagementCard(
                 onClick = onOpenUserLogin,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("host_server_user_login_button"),
             ) {
                 Text(if (activeUserSession != null) "Ganti Akun / Profil Aktif" else "Masuk / Atur Akun Ketua")
@@ -1108,7 +1109,7 @@ private fun HostUserAccessManagementCard(
                 onClick = onOpenSessions,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("host_server_open_sessions_button"),
             ) {
                 Icon(

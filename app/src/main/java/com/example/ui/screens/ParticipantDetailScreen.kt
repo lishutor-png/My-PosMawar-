@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -298,7 +299,7 @@ fun ParticipantDetailScreen(
                                     onClick = { onOpenFamilyDetail(fam.familyId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("open_linked_family_button"),
                                 ) {
                                     Text("Lihat Detail Keluarga")
@@ -326,7 +327,7 @@ fun ParticipantDetailScreen(
                                     onClick = { showCategoryDialog = true },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("change_category_button"),
                                 ) {
                                     Text("Ubah Kategori Peserta")
@@ -413,7 +414,7 @@ fun ParticipantDetailScreen(
                                         onClick = { onIssueOrReplaceQr(p.participantId) },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("issue_replace_qr_button"),
                                     ) {
                                         Icon(
@@ -429,7 +430,7 @@ fun ParticipantDetailScreen(
                                             onClick = { onRevokeQr(p.participantId) },
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("revoke_qr_button"),
                                         ) {
                                             Text("Cabut QR")
@@ -494,7 +495,7 @@ fun ParticipantDetailScreen(
                                     onClick = { onOpenMeasurementHistory(p.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("participant_open_measurement_history_button"),
                                 ) {
                                     Text("Lihat Riwayat Pengukuran Lengkap")
@@ -506,7 +507,7 @@ fun ParticipantDetailScreen(
                                     onClick = { onOpenExaminationHistory(p.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("participant_open_examination_history_button"),
                                 ) {
                                     Text("Lihat Riwayat Pemeriksaan Lengkap")
@@ -518,7 +519,7 @@ fun ParticipantDetailScreen(
                                     onClick = { onOpenServiceHistory(p.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("participant_open_service_history_button"),
                                 ) {
                                     Text("Lihat Riwayat Layanan Lengkap")
@@ -721,7 +722,7 @@ fun ParticipantDetailScreen(
                                     onClick = { onCreateFollowUp(p.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("participant_create_followup_button"),
                                 ) {
                                     Text("Buat Tindak Lanjut")
@@ -732,7 +733,7 @@ fun ParticipantDetailScreen(
                                     onClick = { onCreateReferral(p.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("participant_create_referral_button"),
                                 ) {
                                     Text("Buat Rujukan")
@@ -743,7 +744,7 @@ fun ParticipantDetailScreen(
                                     onClick = { onOpenFollowUpHistory(p.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("participant_open_followup_history_button"),
                                 ) {
                                     Text("Lihat Riwayat Tindak Lanjut Lengkap")
@@ -769,7 +770,7 @@ fun ParticipantDetailScreen(
                                     onClick = { onRestoreParticipant(p.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("restore_participant_button"),
                                 ) {
                                     Icon(
@@ -788,7 +789,7 @@ fun ParticipantDetailScreen(
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("archive_participant_button"),
                                 ) {
                                     Icon(
@@ -873,7 +874,7 @@ fun ParticipantDetailScreen(
                         onChangeCategory(bundle.participant.participantId, selectedCat, reason)
                         showCategoryDialog = false
                     },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Simpan Kategori")
                 }
@@ -881,7 +882,7 @@ fun ParticipantDetailScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showCategoryDialog = false },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Batal")
                 }
@@ -915,7 +916,7 @@ fun ParticipantDetailScreen(
                         showArchiveDialog = false
                     },
                     modifier = Modifier
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("confirm_archive_button"),
                 ) {
                     Text("Arsipkan")
@@ -924,7 +925,7 @@ fun ParticipantDetailScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showArchiveDialog = false },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Batal")
                 }

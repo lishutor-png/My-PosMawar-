@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -199,7 +200,7 @@ fun UserListScreen(
                                 Button(
                                     onClick = onOpenLogin,
                                     modifier = Modifier
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("user_list_login_cta"),
                                 ) {
                                     Text(if (state.activeSession == null) "Masuk Akun Kader" else "Ganti Akun")
@@ -229,7 +230,7 @@ fun UserListScreen(
                                 onClick = onOpenRoles,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("user_list_open_roles_card_btn"),
                             ) {
                                 Icon(Icons.Outlined.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -242,7 +243,7 @@ fun UserListScreen(
                                 onClick = onOpenAuditLogs,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("user_list_open_audit_card_btn"),
                             ) {
                                 Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -579,7 +580,7 @@ fun UserFormScreen(
                             (editingUserId != null || initialPin.length >= 6),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("user_form_save_button"),
                     ) {
                         Text(if (editingUserId == null) "Simpan Akun Baru" else "Simpan Perubahan")
@@ -640,7 +641,7 @@ fun UserDetailScreen(
                         }
                     },
                     enabled = newPinInput.length >= 6,
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Reset PIN")
                 }
@@ -648,7 +649,7 @@ fun UserDetailScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showResetPinDialog = false },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Batal")
                 }
@@ -757,7 +758,7 @@ fun UserDetailScreen(
                                         onClick = { onEditUser(detail.user.userId) },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("user_detail_edit_button"),
                                     ) {
                                         Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -768,7 +769,7 @@ fun UserDetailScreen(
                                         onClick = { showResetPinDialog = true },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("user_detail_reset_pin_button"),
                                     ) {
                                         Icon(Icons.Outlined.Key, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -782,7 +783,7 @@ fun UserDetailScreen(
                                             onClick = { onOpenPermissionOverrides(detail.user.userId) },
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("user_detail_permissions_button"),
                                         ) {
                                             Icon(Icons.Outlined.Security, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -804,7 +805,7 @@ fun UserDetailScreen(
                                         },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("user_detail_toggle_active_button"),
                                     ) {
                                         Text(if (detail.user.isActive) "Nonaktifkan Akun" else "Aktifkan Akun")
@@ -919,7 +920,7 @@ fun UserProfileScreen(
                         }
                     },
                     enabled = currentPin.length >= 6 && newPin.length >= 6,
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Simpan PIN")
                 }
@@ -927,7 +928,7 @@ fun UserProfileScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showChangePinDialog = false },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Batal")
                 }
@@ -979,7 +980,7 @@ fun UserProfileScreen(
                                 Text("Belum ada akun yang masuk di perangkat ini.")
                                 Button(
                                     onClick = onOpenLogin,
-                                    modifier = Modifier.height(48.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text("Masuk Sekarang")
                                 }
@@ -1071,7 +1072,7 @@ fun UserProfileScreen(
                                     },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("user_profile_save_button"),
                                 ) {
                                     Text("Simpan Profil")
@@ -1079,7 +1080,7 @@ fun UserProfileScreen(
                                 OutlinedButton(
                                     onClick = { showChangePinDialog = true },
                                     modifier = Modifier
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("user_profile_change_pin_button"),
                                 ) {
                                     Text("Ubah PIN")
@@ -1090,7 +1091,7 @@ fun UserProfileScreen(
                                     onClick = onOpenLogin,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("user_profile_switch_button"),
                                 ) {
                                     Text("Ganti Akun")
@@ -1103,7 +1104,7 @@ fun UserProfileScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("user_profile_logout_button"),
                                 ) {
                                     Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, modifier = Modifier.size(18.dp))

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -213,7 +214,7 @@ fun MeasurementHistoryScreen(
                                         onClick = { viewModel.selectHistoryPreset(participantId, preset) },
                                         label = { Text(preset.label) },
                                         modifier = Modifier
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("history_preset_${preset.name.lowercase()}"),
                                     )
                                 }
@@ -247,7 +248,7 @@ fun MeasurementHistoryScreen(
                                     onClick = { viewModel.loadParticipantHistory(participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("history_apply_custom_filter_button"),
                                 ) {
                                     Text("Terapkan Filter Tanggal")

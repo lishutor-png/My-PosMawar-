@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -121,14 +122,14 @@ fun SessionClosingReviewScreen(
                         viewModel.closeSessionWithReview(sessionId)
                     },
                     modifier = Modifier
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("closing_review_confirm_close_button"),
                 ) {
                     Text("Tutup Sesi Sekarang")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmCloseDialog = false }, modifier = Modifier.height(48.dp)) {
+                TextButton(onClick = { showConfirmCloseDialog = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Batal")
                 }
             },
@@ -368,7 +369,7 @@ fun SessionClosingReviewScreen(
                                             enabled = !uiState.isSubmitting,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("closing_review_submit_button"),
                                         ) {
                                             Icon(
@@ -436,7 +437,7 @@ fun SessionClosingReviewScreen(
                                             onClick = { showCorrectClosedDialog = true },
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("closing_review_correct_closed_button"),
                                         ) {
                                             Icon(
@@ -623,14 +624,14 @@ private fun CorrectClosedSessionDialog(
                     }
                 },
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("correct_closed_confirm_button"),
             ) {
                 Text("Simpan Koreksi")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Batal")
             }
         },

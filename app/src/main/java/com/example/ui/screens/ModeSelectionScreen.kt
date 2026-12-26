@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -161,7 +162,7 @@ fun ModeSelectionScreen(
                         onClick = { onSelectMode(DeviceMode.UNCONFIGURED) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("mode_reset_button"),
                         shape = MaterialTheme.shapes.medium,
                     ) {
@@ -349,7 +350,7 @@ private fun HostServerShortcutCard(
                 onClick = onOpenHostServer,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("mode_open_host_server_button"),
             ) {
                 Text("Buka Pengelola Server Host")
@@ -418,7 +419,7 @@ private fun ClientPairingShortcutCard(
                 onClick = onOpenClientPairing,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("mode_open_client_pairing_button"),
             ) {
                 Text("Buka Pairing QR Client")

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -207,7 +208,7 @@ fun ServiceDetailScreen(
                                             onClick = { viewModel.loadServiceDetail(sibling.serviceId) },
                                             label = { Text(sibling.serviceName) },
                                             modifier = Modifier
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("service_detail_sibling_${sibling.serviceId}"),
                                         )
                                     }
@@ -244,7 +245,7 @@ fun ServiceDetailScreen(
                                     enabled = !uiState.isSubmitting,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_detail_complete_button"),
                                 ) {
                                     Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -258,7 +259,7 @@ fun ServiceDetailScreen(
                                     onClick = { onEditService(record.visitId, record.serviceId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_detail_edit_button"),
                                 ) {
                                     Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -272,7 +273,7 @@ fun ServiceDetailScreen(
                                     onClick = { onOpenParticipantHistory(record.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_detail_history_button"),
                                 ) {
                                     Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -292,7 +293,7 @@ fun ServiceDetailScreen(
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_detail_create_followup_button"),
                                 ) {
                                     Icon(Icons.Outlined.AssignmentTurnedIn, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -312,7 +313,7 @@ fun ServiceDetailScreen(
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_detail_create_referral_button"),
                                 ) {
                                     Icon(Icons.Outlined.LocalHospital, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -326,7 +327,7 @@ fun ServiceDetailScreen(
                                     onClick = { onOpenParticipantFollowUpHistory(record.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_detail_followup_history_button"),
                                 ) {
                                     Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))

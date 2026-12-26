@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -217,7 +218,7 @@ fun VisitListScreen(
                                             onClick = { onOpenRegistration(sessionId) },
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("visit_list_register_button"),
                                         ) {
                                             Icon(
@@ -234,7 +235,7 @@ fun VisitListScreen(
                                             onClick = { onOpenQueues(sessionId) },
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("visit_list_open_queues_button"),
                                         ) {
                                             Icon(
@@ -252,7 +253,7 @@ fun VisitListScreen(
                                         onClick = { onOpenOperationalSummary(sessionId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_list_open_operational_summary_button"),
                                     ) {
                                         Icon(

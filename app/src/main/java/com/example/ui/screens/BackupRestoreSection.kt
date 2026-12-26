@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -151,7 +152,7 @@ fun BackupRestoreSectionContent(
                     enabled = !isBusy,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("create_backup_button"),
                 ) {
                     Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -205,7 +206,7 @@ fun BackupRestoreSectionContent(
                     enabled = !isBusy,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("pick_backup_file_button"),
                 ) {
                     Icon(Icons.Outlined.VerifiedUser, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -383,7 +384,7 @@ private fun InspectedBackupCard(
                     enabled = !isBusy && password.isNotBlank(),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("verify_backup_button"),
                 ) {
                     Icon(Icons.Outlined.Security, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -427,7 +428,7 @@ private fun InspectedBackupCard(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("proceed_restore_button"),
                         ) {
                             Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -569,7 +570,7 @@ fun CreateBackupPasswordDialog(
                 onClick = { onConfirmCreate(password) },
                 enabled = isValid,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("confirm_create_backup_dialog_button"),
             ) {
                 Text("Enkripsi & Simpan Backup")
@@ -578,7 +579,7 @@ fun CreateBackupPasswordDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Batal")
             }
@@ -661,7 +662,7 @@ fun ConfirmRestoreDialog(
                     contentColor = MaterialTheme.colorScheme.onTertiary,
                 ),
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("confirm_execute_restore_button"),
             ) {
                 Text("Ya, Pulihkan Database")
@@ -670,7 +671,7 @@ fun ConfirmRestoreDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Batalkan")
             }

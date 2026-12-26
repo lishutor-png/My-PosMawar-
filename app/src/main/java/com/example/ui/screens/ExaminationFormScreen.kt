@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -140,6 +142,7 @@ fun ExaminationFormScreen(
                 modifier = Modifier
                     .widthIn(max = 820.dp)
                     .fillMaxSize()
+                    .imePadding()
                     .testTag("examination_form_list"),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -281,7 +284,7 @@ fun ExaminationFormScreen(
                                                 enabled = ctx.canRecordObservation,
                                                 label = { Text(DatabaseConstants.ComplaintStatus.displayLabel(st)) },
                                                 modifier = Modifier
-                                                    .height(48.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("exam_complaint_status_${st.lowercase()}"),
                                             )
                                         }
@@ -431,7 +434,7 @@ fun ExaminationFormScreen(
                                                 onClick = { viewModel.selectWorkflowStatus(wf) },
                                                 label = { Text(DatabaseConstants.ExaminationWorkflowStatus.displayLabel(wf)) },
                                                 modifier = Modifier
-                                                    .height(48.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("exam_workflow_chip_${wf.lowercase()}"),
                                             )
                                         }
@@ -481,7 +484,7 @@ fun ExaminationFormScreen(
                                     enabled = !uiState.isSubmitting,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(52.dp)
+                                        .heightIn(min = 52.dp)
                                         .testTag("exam_save_button"),
                                 ) {
                                     Icon(
@@ -499,7 +502,7 @@ fun ExaminationFormScreen(
                                         enabled = !uiState.isSubmitting,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("exam_complete_stage_button"),
                                     ) {
                                         Icon(
@@ -520,7 +523,7 @@ fun ExaminationFormScreen(
                                             ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("exam_open_referral_button"),
                                         ) {
                                             Icon(
@@ -621,7 +624,7 @@ private fun ExaminationParticipantSummaryCard(
                     onClick = onOpenHistory,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("examination_form_open_history_button"),
                 ) {
                     Icon(

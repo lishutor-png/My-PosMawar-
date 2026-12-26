@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -231,7 +232,7 @@ fun AttentionVisitRowCard(
                     onClick = { onOpenVisitCompletion(item.visitId) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("attention_open_completion_${item.visitId}"),
                 ) {
                     Text("Tinjau Kunjungan")
@@ -241,7 +242,7 @@ fun AttentionVisitRowCard(
                         onClick = { onOpenVisitSummary(item.visitId) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("attention_open_summary_${item.visitId}"),
                     ) {
                         Text("Ringkasan")
@@ -338,7 +339,7 @@ fun StageChecklistCard(
                     onClick = { onRecordExceptionClick(stage) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("stage_exception_button_${stage.stageCode}"),
                 ) {
                     Icon(

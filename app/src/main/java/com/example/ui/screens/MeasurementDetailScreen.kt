@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -192,7 +193,7 @@ fun MeasurementDetailScreen(
                                     onClick = { onEditMeasurement(record.visitId, record.measurementGroupId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("measurement_detail_edit_button"),
                                 ) {
                                     Icon(
@@ -209,7 +210,7 @@ fun MeasurementDetailScreen(
                                     onClick = { onOpenParticipantHistory(record.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("measurement_detail_history_button"),
                                 ) {
                                     Icon(
@@ -232,7 +233,7 @@ fun MeasurementDetailScreen(
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("measurement_detail_create_followup_button"),
                                 ) {
                                     Icon(
@@ -249,7 +250,7 @@ fun MeasurementDetailScreen(
                                     onClick = { onOpenParticipantFollowUpHistory(record.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("measurement_detail_followup_history_button"),
                                 ) {
                                     Icon(

@@ -3,4 +3,7 @@
     <cache-path
         name="qr_exports"
         path="qr_exports/" />
+    <cache-path
+        name="report_exports"
+        path="report_exports/" />
 </paths>

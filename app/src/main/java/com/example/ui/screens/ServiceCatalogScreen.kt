@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -237,7 +238,7 @@ fun ServiceCatalogScreen(
                                     onClick = { viewModel.loadCatalog(cat) },
                                     label = { Text(DatabaseConstants.SessionCategoryScope.displayLabel(cat)) },
                                     modifier = Modifier
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("catalog_filter_${cat.lowercase()}"),
                                 )
                             }

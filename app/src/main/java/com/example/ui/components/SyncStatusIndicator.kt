@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -240,7 +241,7 @@ fun SyncStatusBannerCard(
                     onClick = onCheckConnection,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("sync_banner_check_button"),
                 ) {
                     Icon(
@@ -255,7 +256,7 @@ fun SyncStatusBannerCard(
                     onClick = onOpenSyncStatus,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("sync_banner_open_status_button"),
                 ) {
                     Text("Status Sync", maxLines = 1)
@@ -264,7 +265,7 @@ fun SyncStatusBannerCard(
                     onClick = onOpenPendingMutations,
                     colors = ButtonDefaults.textButtonColors(),
                     modifier = Modifier
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("sync_banner_open_queue_button"),
                 ) {
                     Text("Antrean (${syncStatus.counts.totalActiveCount})", maxLines = 1)

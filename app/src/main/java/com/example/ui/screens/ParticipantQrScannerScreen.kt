@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -182,7 +183,7 @@ fun ParticipantQrScannerScreen(
                                         lastAnalyzedToken = null
                                         onClearMessage()
                                     },
-                                    modifier = Modifier.height(48.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text("Tutup")
                                 }
@@ -256,7 +257,7 @@ fun ParticipantQrScannerScreen(
                                         Button(
                                             onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                                             modifier = Modifier
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("grant_camera_permission_button"),
                                         ) {
                                             Text("Izinkan Akses Kamera")
@@ -302,7 +303,7 @@ fun ParticipantQrScannerScreen(
                                 enabled = manualToken.isNotBlank(),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("manual_qr_lookup_button"),
                             ) {
                                 Icon(

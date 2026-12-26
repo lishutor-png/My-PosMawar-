@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -214,7 +215,7 @@ fun HostPairingQrContent(
                             action = {
                                 TextButton(
                                     onClick = onDismissMessages,
-                                    modifier = Modifier.height(48.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text("Tutup", color = semantic.onSuccessContainer)
                                 }
@@ -233,7 +234,7 @@ fun HostPairingQrContent(
                             action = {
                                 TextButton(
                                     onClick = onDismissMessages,
-                                    modifier = Modifier.height(48.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text("Tutup", color = semantic.onErrorContainer)
                                 }
@@ -257,7 +258,7 @@ fun HostPairingQrContent(
                                         onClick = onOpenHostServer,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("host_pairing_open_server_button"),
                                     ) {
                                         Text("Buka Server Host")
@@ -348,7 +349,7 @@ fun HostPairingQrContent(
                                         onClick = onGenerateInvitation,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("host_pairing_generate_button"),
                                     ) {
                                         Icon(
@@ -402,7 +403,7 @@ fun HostPairingQrContent(
                                         onClick = onGenerateInvitation,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("host_pairing_generate_button"),
                                     ) {
                                         Icon(
@@ -434,7 +435,7 @@ fun HostPairingQrContent(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("host_pairing_generate_button"),
                             ) {
                                 Icon(
@@ -453,7 +454,7 @@ fun HostPairingQrContent(
                                 border = BorderStroke(1.dp, semantic.onErrorContainer.copy(alpha = 0.5f)),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("host_pairing_cancel_button"),
                             ) {
                                 Icon(
@@ -489,7 +490,7 @@ fun HostPairingQrContent(
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("host_pairing_open_requests_button"),
                         ) {
                             Icon(
@@ -508,7 +509,7 @@ fun HostPairingQrContent(
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("host_pairing_open_connected_button"),
                         ) {
                             Icon(
@@ -531,7 +532,7 @@ fun HostPairingQrContent(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("host_pairing_close_button"),
                     ) {
                         Text(
@@ -740,7 +741,7 @@ fun HostPairingQrFullscreenDialog(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .testTag("host_pairing_fullscreen_generate_button"),
                             ) {
                                 Text("Buat QR Baru")
@@ -761,7 +762,7 @@ fun HostPairingQrFullscreenDialog(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .testTag("host_pairing_fullscreen_close_button"),
                 ) {
                     Text(

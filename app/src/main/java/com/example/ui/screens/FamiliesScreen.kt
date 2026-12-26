@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -110,7 +112,8 @@ fun FamiliesScreen(
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = 820.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .imePadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -375,7 +378,7 @@ fun FamilyFormDialog(
                 },
                 enabled = headOfFamilyName.isNotBlank() && address.isNotBlank(),
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("family_save_button"),
             ) {
                 Text("Simpan")
@@ -384,7 +387,7 @@ fun FamilyFormDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Batal")
             }

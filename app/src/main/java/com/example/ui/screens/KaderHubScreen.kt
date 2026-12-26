@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -170,7 +171,7 @@ fun KaderHubScreen(
                                     onClick = onOpenClientPairing,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(50.dp)
+                                        .heightIn(min = 50.dp)
                                         .testTag("kader_open_pairing_button"),
                                 ) {
                                     Icon(
@@ -349,7 +350,7 @@ fun KaderHubScreen(
                                             onClick = onRefreshRoles,
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("kader_refresh_roles_button"),
                                         ) {
                                             Icon(
@@ -364,7 +365,7 @@ fun KaderHubScreen(
                                             onClick = onOpenClientPairing,
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("kader_manage_pairing_button"),
                                         ) {
                                             Text("Pairing QR")
@@ -400,7 +401,7 @@ fun KaderHubScreen(
                                         onClick = onRefreshRoles,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("kader_retry_load_roles_button"),
                                     ) {
                                         Text("Muat Ulang Peran dari Host")

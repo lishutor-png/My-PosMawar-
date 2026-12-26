@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -114,7 +116,8 @@ fun ParticipantsScreen(
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = 840.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .imePadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -146,7 +149,7 @@ fun ParticipantsScreen(
                             onClick = onOpenQrScanner,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("participants_scan_qr_button"),
                         ) {
                             Icon(
@@ -161,7 +164,7 @@ fun ParticipantsScreen(
                             onClick = onOpenFamilies,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("participants_families_button"),
                         ) {
                             Icon(

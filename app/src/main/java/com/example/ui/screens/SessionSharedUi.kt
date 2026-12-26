@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -125,7 +126,7 @@ fun SessionFeedbackBanner(
             if (onDismiss != null) {
                 TextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Tutup")
                 }
@@ -180,7 +181,7 @@ fun SessionAccessRequiredCard(
                     onClick = onActionClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("session_access_action_button"),
                 ) {
                     Text(actionLabel)
@@ -351,7 +352,7 @@ fun OpenSessionConfirmDialog(
             Button(
                 onClick = onConfirm,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("dialog_open_session_confirm"),
             ) {
                 Text("Ya, Buka Sesi")
@@ -360,7 +361,7 @@ fun OpenSessionConfirmDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Batal")
             }
@@ -405,7 +406,7 @@ fun CloseSessionDialog(
             Button(
                 onClick = { onConfirm(closingNote.trim().takeIf { it.isNotEmpty() }) },
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("dialog_close_session_confirm"),
             ) {
                 Text("Tutup Sesi")
@@ -414,7 +415,7 @@ fun CloseSessionDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Batal")
             }
@@ -461,7 +462,7 @@ fun CancelSessionDialog(
                 enabled = isValid,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("dialog_cancel_session_confirm"),
             ) {
                 Text("Batalkan Sesi")
@@ -470,7 +471,7 @@ fun CancelSessionDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Kembali")
             }
@@ -553,7 +554,7 @@ fun AssignCadreDialog(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("assign_user_option_${user.userId}"),
                             ) {
                                 Row(
@@ -584,7 +585,7 @@ fun AssignCadreDialog(
                 onClick = { onConfirm(selectedUserId, selectedRole) },
                 enabled = selectedUserId.isNotBlank(),
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("dialog_assign_cadre_confirm"),
             ) {
                 Text("Simpan Penugasan")
@@ -593,7 +594,7 @@ fun AssignCadreDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Batal")
             }

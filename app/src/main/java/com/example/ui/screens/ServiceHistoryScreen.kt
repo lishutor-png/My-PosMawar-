@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -222,7 +223,7 @@ fun ServiceHistoryScreen(
                                     onClick = { viewModel.loadParticipantHistory(participantId) },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_history_apply_filter_button"),
                                 ) {
                                     Text("Terapkan Filter")
@@ -231,7 +232,7 @@ fun ServiceHistoryScreen(
                                     onClick = { viewModel.updateHistoryDateFilters("", "", participantId) },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("service_history_reset_filter_button"),
                                 ) {
                                     Text("Reset")

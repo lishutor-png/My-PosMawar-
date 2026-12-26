@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -313,7 +314,7 @@ private fun IdentityAndStatusCard(
                         OutlinedButton(
                             onClick = onOpenModeSelection,
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("dashboard_mode_button"),
                             shape = MaterialTheme.shapes.small,
                         ) {
@@ -356,7 +357,7 @@ private fun IdentityAndStatusCard(
                             OutlinedButton(
                                 onClick = onOpenHostServer,
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("dashboard_host_server_button"),
                                 shape = MaterialTheme.shapes.small,
                             ) {
@@ -393,7 +394,7 @@ private fun IdentityAndStatusCard(
                             OutlinedButton(
                                 onClick = onOpenClientPairing,
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("dashboard_client_pairing_button"),
                                 shape = MaterialTheme.shapes.small,
                             ) {
@@ -447,7 +448,7 @@ private fun IdentityAndStatusCard(
                                     if (activeUserSession != null) onOpenUserProfile() else onOpenUserLogin()
                                 },
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("dashboard_user_auth_button"),
                                 shape = MaterialTheme.shapes.small,
                             ) {
@@ -463,7 +464,7 @@ private fun IdentityAndStatusCard(
                                 OutlinedButton(
                                     onClick = onOpenUserManagement,
                                     modifier = Modifier
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("dashboard_user_management_button"),
                                     shape = MaterialTheme.shapes.small,
                                 ) {
@@ -513,7 +514,7 @@ private fun IdentityAndStatusCard(
                         OutlinedButton(
                             onClick = onOpenSessions,
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("dashboard_sessions_button"),
                             shape = MaterialTheme.shapes.small,
                         ) {
@@ -528,7 +529,7 @@ private fun IdentityAndStatusCard(
                             onClick = { onOpenActiveSessionOperationalSummary(activeOpenSession.session.sessionId) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("dashboard_active_session_op_summary_button"),
                             shape = MaterialTheme.shapes.small,
                         ) {
@@ -577,7 +578,7 @@ private fun IdentityAndStatusCard(
                         OutlinedButton(
                             onClick = onOpenFollowUps,
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("dashboard_followups_button"),
                             shape = MaterialTheme.shapes.small,
                         ) {
@@ -601,7 +602,7 @@ private fun IdentityAndStatusCard(
                     OutlinedButton(
                         onClick = onOpenPosyanduInfo,
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("dashboard_info_button"),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     ) {

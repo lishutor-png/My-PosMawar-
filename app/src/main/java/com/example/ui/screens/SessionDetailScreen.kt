@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -422,7 +423,7 @@ private fun SessionLifecycleActionsCard(
                             onClick = onOpenClick,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("session_open_button"),
                         ) {
                             Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -439,7 +440,7 @@ private fun SessionLifecycleActionsCard(
                                 onClick = onEditClick,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("session_edit_button"),
                             ) {
                                 Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -455,7 +456,7 @@ private fun SessionLifecycleActionsCard(
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("session_cancel_button"),
                             ) {
                                 Icon(Icons.Outlined.Block, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -472,7 +473,7 @@ private fun SessionLifecycleActionsCard(
                             onClick = onCloseClick,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("session_close_button"),
                         ) {
                             Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -489,7 +490,7 @@ private fun SessionLifecycleActionsCard(
                                 onClick = onEditClick,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("session_edit_button"),
                             ) {
                                 Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -505,7 +506,7 @@ private fun SessionLifecycleActionsCard(
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("session_cancel_button"),
                             ) {
                                 Icon(Icons.Outlined.Block, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -644,7 +645,7 @@ private fun AssignedCadresCard(
                     OutlinedButton(
                         onClick = onOpenAssignDialog,
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("session_assign_cadre_button"),
                     ) {
                         Icon(Icons.Outlined.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -802,7 +803,7 @@ private fun SessionVisitQueueActionsCard(
                     onClick = onOpenRegistration,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("session_register_visit_button"),
                 ) {
                     Icon(Icons.Outlined.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -821,7 +822,7 @@ private fun SessionVisitQueueActionsCard(
                             onClick = onOpenVisitList,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("session_open_visits_button"),
                         ) {
                             Icon(Icons.Outlined.FormatListNumbered, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -834,7 +835,7 @@ private fun SessionVisitQueueActionsCard(
                             onClick = onOpenQueues,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("session_open_queues_button"),
                         ) {
                             Icon(Icons.Outlined.ConfirmationNumber, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -855,7 +856,7 @@ private fun SessionVisitQueueActionsCard(
                             onClick = onOpenServiceSummary,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("session_open_service_summary_button"),
                         ) {
                             Icon(Icons.Outlined.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -868,7 +869,7 @@ private fun SessionVisitQueueActionsCard(
                             onClick = onOpenServiceCatalog,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("session_open_service_catalog_button"),
                         ) {
                             Icon(Icons.Outlined.Category, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -884,7 +885,7 @@ private fun SessionVisitQueueActionsCard(
                     onClick = onOpenFollowUpDashboard,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("session_open_followups_button"),
                 ) {
                     Icon(Icons.Outlined.AssignmentTurnedIn, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -903,7 +904,7 @@ private fun SessionVisitQueueActionsCard(
                             onClick = onOpenOperationalSummary,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("session_open_operational_summary_button"),
                         ) {
                             Icon(Icons.Outlined.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -918,7 +919,7 @@ private fun SessionVisitQueueActionsCard(
                             onClick = onOpenClosingReview,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("session_open_closing_review_button"),
                         ) {
                             Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))

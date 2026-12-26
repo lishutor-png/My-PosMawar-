@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -145,7 +146,7 @@ fun VisitQueueFeedbackBanner(
             )
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Tutup")
             }
@@ -180,7 +181,7 @@ fun VisitConflictAlertDialog(
             Button(
                 onClick = onDismiss,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("visit_conflict_ok_button"),
             ) {
                 Text("Mengerti")
@@ -225,7 +226,7 @@ fun ClaimConfirmationDialog(
             Button(
                 onClick = onConfirm,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("confirm_claim_button"),
             ) {
                 Text("Ya, Klaim")
@@ -234,7 +235,7 @@ fun ClaimConfirmationDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Batal")
             }
@@ -280,7 +281,7 @@ fun CompleteStageNotesDialog(
             Button(
                 onClick = { onConfirm(notes.trim().takeIf { it.isNotEmpty() }) },
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("confirm_complete_stage_button"),
             ) {
                 Text("Selesaikan Tahap")
@@ -289,7 +290,7 @@ fun CompleteStageNotesDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Batal")
             }
@@ -338,7 +339,7 @@ fun CancelVisitDialog(
                 enabled = valid,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("confirm_cancel_visit_button"),
             ) {
                 Text("Batalkan Kunjungan")
@@ -347,7 +348,7 @@ fun CancelVisitDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Tutup")
             }

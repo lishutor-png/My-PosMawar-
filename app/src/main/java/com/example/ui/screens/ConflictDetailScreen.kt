@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -391,7 +392,7 @@ fun ConflictDetailScreen(
                                                 enabled = !isResolving,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .height(48.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("resolve_btn_$strategy"),
                                             ) {
                                                 Text(DatabaseConstants.ConflictResolutionStrategy.displayLabel(strategy))
@@ -409,7 +410,7 @@ fun ConflictDetailScreen(
                                                 enabled = !isResolving,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .height(48.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("resolve_btn_$strategy"),
                                             ) {
                                                 Text(
@@ -553,7 +554,7 @@ private fun FieldComparisonCard(
                         onClick = { onSelectSource("HOST", null) },
                         label = { Text("Host") },
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("field_choice_${field.fieldName}_HOST"),
                     )
                     FilterChip(
@@ -561,7 +562,7 @@ private fun FieldComparisonCard(
                         onClick = { onSelectSource("CLIENT", null) },
                         label = { Text("Client") },
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("field_choice_${field.fieldName}_CLIENT"),
                     )
                     FilterChip(
@@ -569,7 +570,7 @@ private fun FieldComparisonCard(
                         onClick = { onSelectSource("MANUAL", manualValue) },
                         label = { Text("Manual") },
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("field_choice_${field.fieldName}_MANUAL"),
                     )
                 }

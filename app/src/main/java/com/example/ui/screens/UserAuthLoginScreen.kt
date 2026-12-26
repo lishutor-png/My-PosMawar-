@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -116,6 +118,7 @@ fun UserAuthLoginScreen(
                 modifier = Modifier
                     .widthIn(max = 520.dp)
                     .fillMaxSize()
+                    .imePadding()
                     .testTag("user_login_list"),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -131,7 +134,7 @@ fun UserAuthLoginScreen(
                             action = {
                                 TextButton(
                                     onClick = viewModel::clearMessages,
-                                    modifier = Modifier.height(48.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text("Tutup")
                                 }
@@ -150,7 +153,7 @@ fun UserAuthLoginScreen(
                             action = {
                                 TextButton(
                                     onClick = viewModel::clearMessages,
-                                    modifier = Modifier.height(48.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text("OK")
                                 }
@@ -246,7 +249,7 @@ fun UserAuthLoginScreen(
                                     confirmPasswordInput.isNotEmpty(),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(50.dp)
+                                    .heightIn(min = 50.dp)
                                     .testTag("force_change_submit_button"),
                             ) {
                                 if (state.isLoading) {
@@ -264,7 +267,7 @@ fun UserAuthLoginScreen(
                                 onClick = viewModel::logout,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("force_change_logout_button"),
                             ) {
                                 Text("Keluar")
@@ -313,7 +316,7 @@ fun UserAuthLoginScreen(
                                     enabled = !state.isLoading && unlockSecret.isNotEmpty(),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("idle_unlock_button"),
                                 ) {
                                     Text("Buka Kunci")
@@ -321,7 +324,7 @@ fun UserAuthLoginScreen(
                                 OutlinedButton(
                                     onClick = viewModel::logout,
                                     modifier = Modifier
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("idle_logout_button"),
                                 ) {
                                     Text("Keluar")
@@ -361,7 +364,7 @@ fun UserAuthLoginScreen(
                                         onClick = onOpenProfile,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("login_open_profile_button"),
                                     ) {
                                         Text("Profil Akun")
@@ -369,7 +372,7 @@ fun UserAuthLoginScreen(
                                     OutlinedButton(
                                         onClick = viewModel::logout,
                                         modifier = Modifier
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("login_logout_button"),
                                     ) {
                                         Icon(
@@ -478,7 +481,7 @@ fun UserAuthLoginScreen(
                                     (state.currentDeviceMode != DeviceMode.CLIENT || state.isClientPaired),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(50.dp)
+                                    .heightIn(min = 50.dp)
                                     .testTag("login_submit_button"),
                             ) {
                                 if (state.isLoading) {

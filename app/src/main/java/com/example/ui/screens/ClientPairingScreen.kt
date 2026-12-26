@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -141,7 +143,7 @@ fun ClientPairingScreen(
                         showClearDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Ya, Hapus")
                 }
@@ -149,7 +151,7 @@ fun ClientPairingScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showClearDialog = false },
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Batal")
                 }
@@ -194,7 +196,8 @@ fun ClientPairingScreen(
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = 780.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .imePadding(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -291,7 +294,7 @@ fun ClientPairingScreen(
                                     onClick = if (activeUserSession != null) onOpenUserProfile else onOpenUserLogin,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("client_pairing_user_auth_button"),
                                 ) {
                                     Text(
@@ -303,7 +306,7 @@ fun ClientPairingScreen(
                                         onClick = onOpenSessions,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("client_pairing_open_sessions_button"),
                                     ) {
                                         Icon(
@@ -318,7 +321,7 @@ fun ClientPairingScreen(
                                         onClick = onOpenQueues,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("client_pairing_open_queues_button"),
                                     ) {
                                         Icon(
@@ -474,7 +477,7 @@ private fun ClientPairingStatusCard(
                         enabled = !isBusy,
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("client_verify_status_button"),
                     ) {
                         Text("Cek Status Host")
@@ -484,7 +487,7 @@ private fun ClientPairingStatusCard(
                         enabled = !isBusy,
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("client_refresh_token_button"),
                     ) {
                         Icon(
@@ -504,7 +507,7 @@ private fun ClientPairingStatusCard(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("client_clear_pairing_button"),
                 ) {
                     Icon(
@@ -586,7 +589,7 @@ private fun ClientHostAddressUpdateCard(
                 enabled = ipInput.isNotBlank() && !isBusy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("client_update_host_ip_button"),
             ) {
                 Text("Verifikasi & Simpan Alamat Host")
@@ -633,7 +636,7 @@ private fun WaitingApprovalCard(
                 onClick = onCancelWaiting,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("client_cancel_waiting_button"),
             ) {
                 Text("Hentikan Pemantauan")
@@ -706,7 +709,7 @@ private fun ClientQrScannerCard(
                         Button(
                             onClick = onRequestCameraPermission,
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("client_grant_camera_button"),
                         ) {
                             Text("Izinkan Akses Kamera")
@@ -767,7 +770,7 @@ private fun ManualPairingCard(
                 enabled = qrInput.isNotBlank() && !isBusy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("client_submit_qr_button"),
             ) {
                 Text(if (isBusy) "Menghubungi Host HTTPS…" else "Kirim Permintaan Pairing (HTTPS)")

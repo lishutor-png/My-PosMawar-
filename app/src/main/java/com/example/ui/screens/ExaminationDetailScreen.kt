@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -205,7 +206,7 @@ fun ExaminationDetailScreen(
                                     onClick = { onEditExamination(record.visitId, record.examinationId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("examination_detail_edit_button"),
                                 ) {
                                     Icon(
@@ -222,7 +223,7 @@ fun ExaminationDetailScreen(
                                     onClick = { onOpenParticipantHistory(record.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("examination_detail_history_button"),
                                 ) {
                                     Icon(
@@ -245,7 +246,7 @@ fun ExaminationDetailScreen(
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("examination_detail_create_followup_button"),
                                 ) {
                                     Icon(
@@ -268,7 +269,7 @@ fun ExaminationDetailScreen(
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("examination_detail_create_referral_button"),
                                 ) {
                                     Icon(
@@ -285,7 +286,7 @@ fun ExaminationDetailScreen(
                                     onClick = { onOpenParticipantFollowUpHistory(record.participantId) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("examination_detail_followup_history_button"),
                                 ) {
                                     Icon(

@@ -7,13 +7,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,8 +56,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,10 +68,10 @@ import com.example.core.visit.ParticipantRegistrationLookupItem
 import com.example.data.local.common.DatabaseConstants
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
-import com.example.ui.viewmodel.VisitQueueViewModel
 import com.example.ui.theme.PosMawarThemeTokens
+import com.example.ui.viewmodel.VisitQueueViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun VisitRegistrationScreen(
     viewModel: VisitQueueViewModel,
@@ -76,6 +84,7 @@ fun VisitRegistrationScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val fontScale = LocalDensity.current.fontScale
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val effectiveSessionId = sessionId?.takeIf { it.isNotBlank() } ?: uiState.selectedSessionId
 
@@ -121,6 +130,9 @@ fun VisitRegistrationScreen(
                     Text(
                         text = "Pendaftaran Kunjungan",
                         style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -149,7 +161,9 @@ fun VisitRegistrationScreen(
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = 800.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .imePadding()
+                    .testTag("visit_registration_list"),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -212,18 +226,19 @@ fun VisitRegistrationScreen(
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Row(
+                                FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     Text(
                                         text = uiState.selectedSessionCode.ifBlank { "Sesi Posyandu" },
                                         style = MaterialTheme.typography.labelLarge,
                                         color = PosMawarThemeTokens.semantic.primaryText,
                                         fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(end = 8.dp),
                                     )
                                     PosMawarBadge(
                                         text = DatabaseConstants.SessionStatus.displayLabel(uiState.selectedSessionStatus),
@@ -234,29 +249,86 @@ fun VisitRegistrationScreen(
                                     text = uiState.selectedSessionTitle.ifBlank { effectiveSessionId },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
+                                    softWrap = true,
                                 )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { onOpenVisitList(effectiveSessionId) },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .testTag("reg_open_visit_list_button"),
-                                    ) {
-                                        Text("Daftar Kunjungan")
-                                    }
-                                    if (uiState.canViewQueues) {
-                                        OutlinedButton(
-                                            onClick = { onOpenQueues(effectiveSessionId) },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(48.dp)
-                                                .testTag("reg_open_queues_button"),
+
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val stackButtons = maxWidth < 340.dp || fontScale > 1.2f
+                                    if (stackButtons) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Text("Antrean Meja")
+                                            OutlinedButton(
+                                                onClick = { onOpenVisitList(effectiveSessionId) },
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("reg_open_visit_list_button"),
+                                            ) {
+                                                Text(
+                                                    text = "Daftar Kunjungan",
+                                                    maxLines = 2,
+                                                    textAlign = TextAlign.Center,
+                                                    softWrap = true,
+                                                )
+                                            }
+                                            if (uiState.canViewQueues) {
+                                                OutlinedButton(
+                                                    onClick = { onOpenQueues(effectiveSessionId) },
+                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("reg_open_queues_button"),
+                                                ) {
+                                                    Text(
+                                                        text = "Antrean Meja",
+                                                        maxLines = 2,
+                                                        textAlign = TextAlign.Center,
+                                                        softWrap = true,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = { onOpenVisitList(effectiveSessionId) },
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("reg_open_visit_list_button"),
+                                            ) {
+                                                Text(
+                                                    text = "Daftar Kunjungan",
+                                                    maxLines = 2,
+                                                    textAlign = TextAlign.Center,
+                                                    softWrap = true,
+                                                )
+                                            }
+                                            if (uiState.canViewQueues) {
+                                                OutlinedButton(
+                                                    onClick = { onOpenQueues(effectiveSessionId) },
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("reg_open_queues_button"),
+                                                ) {
+                                                    Text(
+                                                        text = "Antrean Meja",
+                                                        maxLines = 2,
+                                                        textAlign = TextAlign.Center,
+                                                        softWrap = true,
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -283,47 +355,78 @@ fun VisitRegistrationScreen(
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.QrCodeScanner,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                        )
-                                        Text(
-                                            text = "Pindai QR / Cari Peserta",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            if (hasCameraPermission) {
-                                                showCameraScanner = !showCameraScanner
-                                            } else {
-                                                permissionLauncher.launch(Manifest.permission.CAMERA)
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val stackHeader = maxWidth < 340.dp || fontScale > 1.2f
+                                    if (stackHeader) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.QrCodeScanner,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                )
+                                                Text(
+                                                    text = "Pindai QR / Cari Peserta",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    softWrap = true,
+                                                )
                                             }
-                                        },
-                                        modifier = Modifier
-                                            .height(48.dp)
-                                            .testTag("toggle_visit_qr_camera_button"),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.CameraAlt,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(if (showCameraScanner) "Tutup Kamera" else "Kamera QR")
+                                            CameraQrToggleButton(
+                                                showCameraScanner = showCameraScanner,
+                                                onClick = {
+                                                    if (hasCameraPermission) {
+                                                        showCameraScanner = !showCameraScanner
+                                                    } else {
+                                                        permissionLauncher.launch(Manifest.permission.CAMERA)
+                                                    }
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.weight(1f),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.QrCodeScanner,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                )
+                                                Text(
+                                                    text = "Pindai QR / Cari Peserta",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 2,
+                                                    softWrap = true,
+                                                )
+                                            }
+                                            CameraQrToggleButton(
+                                                showCameraScanner = showCameraScanner,
+                                                onClick = {
+                                                    if (hasCameraPermission) {
+                                                        showCameraScanner = !showCameraScanner
+                                                    } else {
+                                                        permissionLauncher.launch(Manifest.permission.CAMERA)
+                                                    }
+                                                },
+                                            )
+                                        }
                                     }
                                 }
 
@@ -344,12 +447,21 @@ fun VisitRegistrationScreen(
                                     )
                                 }
 
+                                // Multiline field so long POSMAWAR:PID:... QR tokens stay legible without modifying payload
                                 OutlinedTextField(
                                     value = uiState.lookupQuery,
                                     onValueChange = { viewModel.updateLookupQuery(it) },
-                                    label = { Text("Nama, Kode Peserta, atau Token QR (POSMAWAR:PID:...)") },
-                                    placeholder = { Text("Cari tanpa menampilkan NIK...") },
-                                    singleLine = true,
+                                    label = { Text("Nama, Kode Peserta, atau Token QR") },
+                                    placeholder = { Text("Contoh: Siti, PMW-001, atau POSMAWAR:PID:...") },
+                                    supportingText = {
+                                        Text(
+                                            text = "Token QR panjang dibaca utuh tanpa dipotong. Pencarian tanpa menampilkan NIK.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    },
+                                    singleLine = false,
+                                    minLines = 1,
+                                    maxLines = 3,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("visit_registration_search_input"),
@@ -360,63 +472,77 @@ fun VisitRegistrationScreen(
                                     onValueChange = { viewModel.updateRegistrationNotes(it) },
                                     label = { Text("Catatan pendaftaran (opsional)") },
                                     placeholder = { Text("Contoh: Diantar nenek, bawa buku KIA") },
-                                    maxLines = 2,
+                                    minLines = 2,
+                                    maxLines = 4,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("visit_registration_notes_input"),
                                 )
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Button(
-                                        onClick = {
-                                            viewModel.searchParticipantsForRegistration(
-                                                effectiveSessionId,
-                                                uiState.lookupQuery,
-                                            )
-                                        },
-                                        enabled = !uiState.isSearchingParticipants,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .testTag("visit_registration_search_button"),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Search,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Cari Peserta")
-                                    }
-
-                                    if (uiState.lookupQuery.trim().startsWith("POSMAWAR:PID:", ignoreCase = true)) {
-                                        Button(
-                                            onClick = {
-                                                viewModel.registerVisit(
-                                                    sessionId = effectiveSessionId,
-                                                    participantIdOrQr = uiState.lookupQuery.trim(),
-                                                    notes = uiState.registrationNotes,
-                                                    onRegistered = { detail ->
-                                                        onOpenVisitDetail(detail.visit.visitId)
-                                                    },
-                                                )
-                                            },
-                                            enabled = uiState.isSessionOpen && !uiState.isMutating,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(48.dp)
-                                                .testTag("visit_register_direct_qr_button"),
+                                val hasQrToken = uiState.lookupQuery.trim().startsWith("POSMAWAR:PID:", ignoreCase = true)
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val stackActions = hasQrToken && (maxWidth < 340.dp || fontScale > 1.15f)
+                                    if (stackActions) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.HowToReg,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp),
+                                            SearchParticipantButton(
+                                                enabled = !uiState.isSearchingParticipants,
+                                                onClick = {
+                                                    viewModel.searchParticipantsForRegistration(
+                                                        effectiveSessionId,
+                                                        uiState.lookupQuery,
+                                                    )
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
                                             )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Daftarkan QR")
+                                            DirectQrRegisterButton(
+                                                enabled = uiState.isSessionOpen && !uiState.isMutating,
+                                                onClick = {
+                                                    viewModel.registerVisit(
+                                                        sessionId = effectiveSessionId,
+                                                        participantIdOrQr = uiState.lookupQuery.trim(),
+                                                        notes = uiState.registrationNotes,
+                                                        onRegistered = { detail ->
+                                                            onOpenVisitDetail(detail.visit.visitId)
+                                                        },
+                                                    )
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            SearchParticipantButton(
+                                                enabled = !uiState.isSearchingParticipants,
+                                                onClick = {
+                                                    viewModel.searchParticipantsForRegistration(
+                                                        effectiveSessionId,
+                                                        uiState.lookupQuery,
+                                                    )
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            if (hasQrToken) {
+                                                DirectQrRegisterButton(
+                                                    enabled = uiState.isSessionOpen && !uiState.isMutating,
+                                                    onClick = {
+                                                        viewModel.registerVisit(
+                                                            sessionId = effectiveSessionId,
+                                                            participantIdOrQr = uiState.lookupQuery.trim(),
+                                                            notes = uiState.registrationNotes,
+                                                            onRegistered = { detail ->
+                                                                onOpenVisitDetail(detail.visit.visitId)
+                                                            },
+                                                        )
+                                                    },
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -438,6 +564,7 @@ fun VisitRegistrationScreen(
                                 text = "Hasil Pencarian Peserta (${uiState.lookupCandidates.size})",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
+                                softWrap = true,
                             )
                         }
                     }
@@ -468,12 +595,99 @@ fun VisitRegistrationScreen(
                     }
                 }
 
-                item { Spacer(modifier = Modifier.height(24.dp)) }
+                item { Spacer(modifier = Modifier.height(32.dp)) }
             }
         }
     }
 }
 
+@Composable
+private fun CameraQrToggleButton(
+    showCameraScanner: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .testTag("toggle_visit_qr_camera_button"),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.CameraAlt,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = if (showCameraScanner) "Tutup Kamera" else "Kamera QR",
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            softWrap = true,
+        )
+    }
+}
+
+@Composable
+private fun SearchParticipantButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .testTag("visit_registration_search_button"),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Search,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "Cari Peserta",
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            softWrap = true,
+        )
+    }
+}
+
+@Composable
+private fun DirectQrRegisterButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .testTag("visit_register_direct_qr_button"),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.HowToReg,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "Daftarkan QR",
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            softWrap = true,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ParticipantLookupCandidateCard(
     item: ParticipantRegistrationLookupItem,
@@ -499,18 +713,22 @@ private fun ParticipantLookupCandidateCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     text = item.participantCode,
                     style = MaterialTheme.typography.labelMedium,
                     color = PosMawarThemeTokens.semantic.primaryText,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(end = 8.dp),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     if (item.matchedByQr) {
                         PosMawarBadge(text = "QR COCOK", tone = BadgeTone.SUCCESS)
                     }
@@ -522,6 +740,7 @@ private fun ParticipantLookupCandidateCard(
                 text = item.fullName,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
+                softWrap = true,
             )
 
             Text(
@@ -529,6 +748,7 @@ private fun ParticipantLookupCandidateCard(
                     if (!item.guardianName.isNullOrBlank()) " • Wali: ${item.guardianName}" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                softWrap = true,
             )
 
             if (alreadyRegistered) {
@@ -537,28 +757,38 @@ private fun ParticipantLookupCandidateCard(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .widthIn(min = 160.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
                             Text(
                                 text = "Sudah Terdaftar di Sesi Ini (Antrean #${item.alreadyRegisteredQueueNumber ?: "-"})",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
+                                softWrap = true,
                             )
                             Text(
                                 text = "Status: ${DatabaseConstants.VisitStatus.displayLabel(item.alreadyRegisteredStatus.orEmpty())}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                softWrap = true,
                             )
                         }
                         OutlinedButton(
                             onClick = { onOpenExistingVisit(item.alreadyRegisteredVisitId!!) },
-                            modifier = Modifier.height(48.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
                         ) {
-                            Text("Detail")
+                            Text("Detail", maxLines = 1)
                         }
                     }
                 }
@@ -566,9 +796,10 @@ private fun ParticipantLookupCandidateCard(
                 Button(
                     onClick = onRegisterClick,
                     enabled = sessionOpen && !isMutating,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("register_participant_button_${item.participantCode}"),
                 ) {
                     Icon(
@@ -577,7 +808,12 @@ private fun ParticipantLookupCandidateCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Daftarkan ke Sesi & Antrean")
+                    Text(
+                        text = "Daftarkan ke Sesi & Antrean",
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        softWrap = true,
+                    )
                 }
             }
         }

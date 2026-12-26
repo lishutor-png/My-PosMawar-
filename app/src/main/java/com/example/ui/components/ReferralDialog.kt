@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocalHospital
 import androidx.compose.material3.AlertDialog
@@ -77,7 +78,7 @@ fun ReferralDialog(
             Button(
                 onClick = onConfirm,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("referral_confirm_button"),
             ) {
                 Text("Simpan Rujukan")
@@ -87,7 +88,7 @@ fun ReferralDialog(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("referral_cancel_button"),
             ) {
                 Text("Batal")

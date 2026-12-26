@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -384,7 +385,7 @@ private fun SanitizedMutationCard(
                 TextButton(
                     onClick = onOpenDetail,
                     modifier = Modifier
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("mutation_detail_button_${item.mutationId}"),
                 ) {
                     Text("Lihat Detail")
@@ -394,7 +395,7 @@ private fun SanitizedMutationCard(
                         onClick = onRetry,
                         enabled = allowRetry,
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("mutation_retry_button_${item.mutationId}"),
                     ) {
                         Icon(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -352,7 +353,7 @@ fun VisitDetailScreen(
                                                         enabled = !uiState.isMutating,
                                                         modifier = Modifier
                                                             .weight(1f)
-                                                            .height(48.dp)
+                                                            .heightIn(min = 48.dp)
                                                             .testTag("visit_detail_start_stage_button"),
                                                     ) {
                                                         Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -365,7 +366,7 @@ fun VisitDetailScreen(
                                                         enabled = !uiState.isMutating,
                                                         modifier = Modifier
                                                             .weight(1f)
-                                                            .height(48.dp)
+                                                            .heightIn(min = 48.dp)
                                                             .testTag("visit_detail_complete_stage_button"),
                                                     ) {
                                                         Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -378,7 +379,7 @@ fun VisitDetailScreen(
                                                     onClick = { viewModel.renewLease(visitId) },
                                                     enabled = !uiState.isMutating,
                                                     modifier = Modifier
-                                                        .height(48.dp)
+                                                        .heightIn(min = 48.dp)
                                                         .testTag("visit_detail_renew_lease_button"),
                                                 ) {
                                                     Icon(Icons.Outlined.Timer, contentDescription = "Perpanjang waktu klaim", modifier = Modifier.size(18.dp))
@@ -390,7 +391,7 @@ fun VisitDetailScreen(
                                                     onClick = { viewModel.releaseLease(visitId) },
                                                     enabled = !uiState.isMutating,
                                                     modifier = Modifier
-                                                        .height(48.dp)
+                                                        .heightIn(min = 48.dp)
                                                         .testTag("visit_detail_release_lease_button"),
                                                 ) {
                                                     Icon(Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -415,7 +416,7 @@ fun VisitDetailScreen(
                                     onClick = { onOpenQueues(v.sessionId) },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("visit_detail_open_queues_button"),
                                 ) {
                                     Text("Buka Antrean Meja")
@@ -430,7 +431,7 @@ fun VisitDetailScreen(
                                     ),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("visit_detail_cancel_button"),
                                 ) {
                                     Icon(Icons.Outlined.Block, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -459,7 +460,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenMeasurementForm(v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_fill_measurement_button"),
                                     ) {
                                         Icon(Icons.Outlined.MonitorWeight, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -472,7 +473,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenMeasurementResult(v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_view_measurement_button"),
                                     ) {
                                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -485,7 +486,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenParticipantMeasurementHistory(v.participantId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_participant_measurement_history_button"),
                                     ) {
                                         Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -515,7 +516,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenExaminationForm(v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_fill_examination_button"),
                                     ) {
                                         Icon(Icons.Outlined.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -528,7 +529,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenExaminationResult(v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_view_examination_button"),
                                     ) {
                                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -541,7 +542,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenParticipantExaminationHistory(v.participantId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_participant_examination_history_button"),
                                     ) {
                                         Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -571,7 +572,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenServiceForm(v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_fill_service_button"),
                                     ) {
                                         Icon(Icons.Outlined.VolunteerActivism, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -584,7 +585,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenServiceResult(v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_view_service_button"),
                                     ) {
                                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -597,7 +598,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenParticipantServiceHistory(v.participantId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_participant_service_history_button"),
                                     ) {
                                         Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -617,7 +618,7 @@ fun VisitDetailScreen(
                                         onClick = { onCreateFollowUp(v.participantId, v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_create_followup_button"),
                                     ) {
                                         Icon(Icons.Outlined.AssignmentTurnedIn, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -630,7 +631,7 @@ fun VisitDetailScreen(
                                         onClick = { onCreateReferral(v.participantId, v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_create_referral_button"),
                                     ) {
                                         Icon(Icons.Outlined.LocalHospital, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -643,7 +644,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenParticipantFollowUpHistory(v.participantId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_followup_history_button"),
                                     ) {
                                         Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -663,7 +664,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenVisitCompletion(v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_open_completion_button"),
                                     ) {
                                         Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -682,7 +683,7 @@ fun VisitDetailScreen(
                                         onClick = { onOpenVisitSummary(v.visitId) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("visit_detail_open_summary_button"),
                                     ) {
                                         Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))

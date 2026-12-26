@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -7,12 +8,16 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,7 +25,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FilterList
@@ -28,6 +35,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -58,9 +66,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,7 +93,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun KetuaReportScreen(
     viewModel: KetuaReportViewModel,
@@ -139,11 +149,11 @@ fun KetuaReportScreen(
         if (snap != null) {
             AlertDialog(
                 onDismissRequest = viewModel::dismissExportPreview,
-                title = { Text("Pratinjau Ekspor ${fmt.label}") },
+                title = { Text("Konfirmasi Ekspor ${fmt.label}") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Pastikan filter laporan sudah sesuai sebelum menyimpan file:",
+                            text = "Pastikan ringkasan berikut sesuai sebelum memilih lokasi penyimpanan file:",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Surface(
@@ -168,6 +178,11 @@ fun KetuaReportScreen(
                                 )
                                 Text(
                                     text = "Jenis: ${snap.filter.activityType.label}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Text(
+                                    text = "Format: ${fmt.label}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 )
@@ -198,18 +213,18 @@ fun KetuaReportScreen(
                             }
                         },
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("report_confirm_export_button"),
                     ) {
                         Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Simpan File")
+                        Text("Pilih Lokasi & Simpan", maxLines = 2)
                     }
                 },
                 dismissButton = {
                     TextButton(
                         onClick = viewModel::dismissExportPreview,
-                        modifier = Modifier.height(48.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text("Batal")
                     }
@@ -256,6 +271,7 @@ fun KetuaReportScreen(
                 modifier = Modifier
                     .widthIn(max = 820.dp)
                     .fillMaxSize()
+                    .imePadding()
                     .testTag("ketua_report_list"),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -272,9 +288,9 @@ fun KetuaReportScreen(
                                     onClick = onOpenLogin,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp),
+                                        .heightIn(min = 48.dp),
                                 ) {
-                                    Text("Masuk Ketua Posyandu")
+                                    Text("Masuk Ketua Posyandu", maxLines = 2)
                                 }
                             },
                         )
@@ -287,13 +303,64 @@ fun KetuaReportScreen(
                 }
 
                 uiState.statusMessage?.let { msg ->
+                    val exportedName = uiState.lastExportedFileName
+                    val exportedLoc = uiState.lastExportedLocationLabel
+                    val exportedFmt = uiState.lastExportedFormat
+                    val detailText = buildString {
+                        append(msg)
+                        if (!exportedName.isNullOrBlank()) {
+                            append("\nFile: $exportedName")
+                        }
+                        if (!exportedLoc.isNullOrBlank()) {
+                            append("\nLokasi: $exportedLoc")
+                        }
+                    }
                     item {
                         PosMawarStatusNotice(
-                            title = "Berhasil",
-                            message = msg,
-                            icon = Icons.Outlined.Download,
+                            title = "Ekspor ${exportedFmt?.label.orEmpty()} Berhasil".trim(),
+                            message = detailText,
+                            icon = Icons.Outlined.CheckCircle,
                             tone = BadgeTone.SUCCESS,
                             modifier = Modifier.testTag("report_status_banner"),
+                            action = if (exportedFmt != null) {
+                                {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val shareIntent = viewModel.buildShareIntent(context)
+                                            if (shareIntent == null) {
+                                                viewModel.recordShareError("File hasil ekspor belum tersedia untuk dibagikan.")
+                                            } else {
+                                                runCatching {
+                                                    context.startActivity(
+                                                        Intent.createChooser(
+                                                            shareIntent,
+                                                            "Bagikan Laporan ${exportedFmt.label}",
+                                                        ),
+                                                    )
+                                                }.onFailure { err ->
+                                                    viewModel.recordShareError(
+                                                        err.message ?: "Tidak ditemukan aplikasi untuk membagikan file.",
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .testTag("report_share_export_button"),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Share,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Bagikan File", maxLines = 1)
+                                    }
+                                }
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
@@ -311,6 +378,9 @@ fun KetuaReportScreen(
                 }
 
                 val snap = uiState.snapshot
+                val rows = snap?.rows.orEmpty()
+                val uniqueCount = snap?.summary?.uniqueParticipantsServed ?: 0
+                val selectedFormat = uiState.selectedExportFormat
 
                 // Ringkasan Nyata dari Host DB
                 item {
@@ -323,79 +393,18 @@ fun KetuaReportScreen(
                     )
                 }
 
-                // Panel Ekspor Excel / CSV / PDF
-                if (canExportReports) {
-                    item {
-                        PosMawarCard(modifier = Modifier.testTag("report_export_card")) {
-                            Text(
-                                text = "Ekspor Laporan",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "Ekspor mengikuti filter aktif (${snap?.rows?.size ?: 0} baris dari database Host).",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Button(
-                                    onClick = { viewModel.requestExportPreview(ReportExportFormat.XLSX) },
-                                    enabled = snap != null && !uiState.isExporting,
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .testTag("report_export_xlsx_button"),
-                                ) {
-                                    Icon(Icons.Outlined.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Excel", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                OutlinedButton(
-                                    onClick = { viewModel.requestExportPreview(ReportExportFormat.CSV) },
-                                    enabled = snap != null && !uiState.isExporting,
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .testTag("report_export_csv_button"),
-                                ) {
-                                    Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("CSV", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                OutlinedButton(
-                                    onClick = { viewModel.requestExportPreview(ReportExportFormat.PDF) },
-                                    enabled = snap != null && !uiState.isExporting,
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .testTag("report_export_pdf_button"),
-                                ) {
-                                    Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("PDF", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Filter Tanggal, Sesi, Kader & Jenis Kegiatan
+                // Alur berurutan: 1. Periode -> 2. Filter Data -> 3. Format File -> 4. Ringkasan -> 5. Tombol Ekspor Laporan
                 item {
-                    PosMawarGroupTitle("Filter Laporan")
+                    PosMawarGroupTitle("Filter & Ekspor Laporan")
                 }
                 item {
                     PosMawarCard(modifier = Modifier.testTag("report_filter_card")) {
+                        // 1. Pilihan periode laporan
                         Text(
-                            text = "Periode Tanggal",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = "1. Periode Laporan",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Row(
                             modifier = Modifier
@@ -407,9 +416,9 @@ fun KetuaReportScreen(
                                 FilterChip(
                                     selected = uiState.filter.datePreset == preset,
                                     onClick = { viewModel.selectDatePreset(preset) },
-                                    label = { Text(preset.label) },
+                                    label = { Text(preset.label, maxLines = 1) },
                                     modifier = Modifier
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("report_date_chip_${preset.name.lowercase()}"),
                                 )
                             }
@@ -443,17 +452,21 @@ fun KetuaReportScreen(
                                 onClick = { viewModel.refresh(identityData) },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("report_apply_custom_date_button"),
                             ) {
-                                Text("Terapkan Rentang Tanggal")
+                                Text("Terapkan Rentang Tanggal", maxLines = 2, textAlign = TextAlign.Center)
                             }
                         }
 
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+
+                        // 2. Filter data yang akan diekspor
                         Text(
-                            text = "Jenis Kegiatan",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = "2. Filter Data",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Row(
                             modifier = Modifier
@@ -465,9 +478,9 @@ fun KetuaReportScreen(
                                 FilterChip(
                                     selected = uiState.filter.activityType == act,
                                     onClick = { viewModel.selectActivityType(act) },
-                                    label = { Text(act.label) },
+                                    label = { Text(act.label, maxLines = 1) },
                                     modifier = Modifier
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("report_type_chip_${act.name.lowercase()}"),
                                 )
                             }
@@ -506,7 +519,7 @@ fun KetuaReportScreen(
                             onClick = viewModel::resetFilters,
                             modifier = Modifier
                                 .align(Alignment.End)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("report_reset_filter_button"),
                         ) {
                             Text("Reset Filter (Semua Data)")
@@ -514,8 +527,120 @@ fun KetuaReportScreen(
                     }
                 }
 
+                // 3. Pilihan Format File -> 4. Ringkasan Data -> 5. Tombol Utama Ekspor Laporan
+                if (canExportReports) {
+                    item {
+                        PosMawarCard(modifier = Modifier.testTag("report_export_card")) {
+                            Text(
+                                text = "3. Pilih Format File",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                ReportFormatOptionCard(
+                                    label = "Excel (.xlsx)",
+                                    icon = Icons.Outlined.TableChart,
+                                    selected = selectedFormat == ReportExportFormat.XLSX,
+                                    enabled = !uiState.isExporting,
+                                    onClick = { viewModel.selectExportFormat(ReportExportFormat.XLSX) },
+                                    testTag = "report_export_xlsx_button",
+                                )
+                                ReportFormatOptionCard(
+                                    label = "CSV (.csv)",
+                                    icon = Icons.Outlined.Description,
+                                    selected = selectedFormat == ReportExportFormat.CSV,
+                                    enabled = !uiState.isExporting,
+                                    onClick = { viewModel.selectExportFormat(ReportExportFormat.CSV) },
+                                    testTag = "report_export_csv_button",
+                                )
+                                ReportFormatOptionCard(
+                                    label = "PDF (.pdf)",
+                                    icon = Icons.Outlined.PictureAsPdf,
+                                    selected = selectedFormat == ReportExportFormat.PDF,
+                                    enabled = !uiState.isExporting,
+                                    onClick = { viewModel.selectExportFormat(ReportExportFormat.PDF) },
+                                    testTag = "report_export_pdf_button",
+                                )
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+
+                            // 4. Ringkasan jumlah data yang akan diekspor
+                            Text(
+                                text = "4. Ringkasan Ekspor",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            val semantic = PosMawarThemeTokens.semantic
+                            val hasRows = rows.isNotEmpty()
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (hasRows) semantic.primaryContainer else semantic.warningContainer,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("report_export_summary_box"),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        text = if (hasRows) {
+                                            "${rows.size} baris data ($uniqueCount peserta unik) siap diekspor"
+                                        } else {
+                                            "Tidak ada data yang cocok dengan filter saat ini (0 baris)"
+                                        },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (hasRows) semantic.primaryText else semantic.onWarningContainer,
+                                    )
+                                    Text(
+                                        text = "Format: ${selectedFormat.label} • Periode: ${snap?.periodLabel ?: "-"} • Jenis: ${uiState.filter.activityType.label}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+
+                            // 5. Tombol utama Ekspor Laporan
+                            Button(
+                                onClick = { viewModel.requestExportPreview(selectedFormat) },
+                                enabled = snap != null && !uiState.isExporting && !uiState.isLoading,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .testTag("report_run_export_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (uiState.isExporting) {
+                                        "Menyimpan Laporan..."
+                                    } else {
+                                        "Ekspor Laporan — ${selectedFormat.label}"
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 2,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Riwayat Aktivitas
-                val rows = snap?.rows.orEmpty()
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -553,6 +678,53 @@ fun KetuaReportScreen(
 }
 
 @Composable
+private fun ReportFormatOptionCard(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    val semantic = PosMawarThemeTokens.semantic
+    val bgColor = if (selected) semantic.primaryContainer else MaterialTheme.colorScheme.surface
+    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    val contentColor = if (selected) semantic.primaryText else MaterialTheme.colorScheme.onSurface
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        color = bgColor,
+        contentColor = contentColor,
+        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .testTag(testTag),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = if (selected) Icons.Outlined.CheckCircle else icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = contentColor,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun ReportSummaryGrid(
     summary: ReportSummaryMetrics,
     periodLabel: String,
@@ -571,6 +743,7 @@ private fun ReportSummaryGrid(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            Spacer(modifier = Modifier.width(8.dp))
             PosMawarBadge(
                 text = "${summary.uniqueParticipantsServed} peserta unik",
                 tone = BadgeTone.PRIMARY,
@@ -622,7 +795,7 @@ private fun ReportStatCell(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -636,13 +809,16 @@ private fun ReportStatCell(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                softWrap = true,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReportActivityCard(
     row: ReportActivityRow,
@@ -664,10 +840,10 @@ private fun ReportActivityCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 PosMawarBadge(
                     text = row.activityType.label,
@@ -698,12 +874,13 @@ private fun ReportActivityCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
             ) {
                 Text(
                     text = "${row.dateIso} • ${row.kaderDisplayName}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -770,7 +947,7 @@ private fun ReportActivityDetailDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Tutup")
             }
         },

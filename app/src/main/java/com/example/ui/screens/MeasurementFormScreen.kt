@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -124,7 +126,7 @@ fun MeasurementFormScreen(
                 Button(
                     onClick = { viewModel.submitMeasurement(confirmExtremeValues = true, onSaved = onSaved) },
                     modifier = Modifier
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("measurement_confirm_extreme_button"),
                 ) {
                     Text("Angka Benar, Simpan")
@@ -133,7 +135,7 @@ fun MeasurementFormScreen(
             dismissButton = {
                 TextButton(
                     onClick = viewModel::dismissExtremeDialog,
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Periksa Lagi")
                 }
@@ -232,7 +234,7 @@ fun MeasurementFormScreen(
                         )
                     },
                     modifier = Modifier
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("measurement_review_confirm_button"),
                 ) {
                     Text("Konfirmasi & Simpan")
@@ -242,7 +244,7 @@ fun MeasurementFormScreen(
                 TextButton(
                     onClick = { showReviewDialog = false },
                     modifier = Modifier
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("measurement_review_cancel_button"),
                 ) {
                     Text("Batal / Ubah")
@@ -290,6 +292,7 @@ fun MeasurementFormScreen(
                 modifier = Modifier
                     .widthIn(max = 820.dp)
                     .fillMaxSize()
+                    .imePadding()
                     .testTag("measurement_form_list"),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -379,7 +382,7 @@ fun MeasurementFormScreen(
                                             onClick = { onOpenDetail(ctx.existingRecord.measurementGroupId) },
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("measurement_open_existing_detail_button"),
                                         ) {
                                             Text("Lihat Hasil Pengukuran Tersimpan")
@@ -460,7 +463,7 @@ fun MeasurementFormScreen(
                                                         onClick = { viewModel.selectHeightMethod(code) },
                                                         label = { Text(label) },
                                                         modifier = Modifier
-                                                            .height(48.dp)
+                                                            .heightIn(min = 48.dp)
                                                             .testTag("measurement_chip_method_${code.lowercase()}"),
                                                     )
                                                 }
@@ -490,7 +493,7 @@ fun MeasurementFormScreen(
                                                         onClick = { viewModel.toggleMeasurementPosition(code) },
                                                         label = { Text(label) },
                                                         modifier = Modifier
-                                                            .height(48.dp)
+                                                            .heightIn(min = 48.dp)
                                                             .testTag("measurement_chip_pos_${code.lowercase()}"),
                                                     )
                                                 }
@@ -614,7 +617,7 @@ fun MeasurementFormScreen(
                                 enabled = !uiState.isSubmitting,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .testTag("measurement_submit_button"),
                             ) {
                                 Icon(
@@ -754,7 +757,7 @@ private fun MeasurementContextSummaryCard(
                     onClick = onOpenHistory,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .padding(top = 4.dp)
                         .testTag("measurement_form_open_history_button"),
                 ) {
@@ -980,7 +983,7 @@ private fun ElderlyOptionalChecksCard(
                             onClick = { onGlucoseTypeSelect(code) },
                             label = { Text(label) },
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("measurement_chip_glucose_${code.lowercase()}"),
                         )
                     }

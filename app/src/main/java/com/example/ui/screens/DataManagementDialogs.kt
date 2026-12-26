@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -169,7 +170,7 @@ fun DuplicateReviewDialog(
                 onClick = onConfirmUpdate,
                 enabled = explicitConfirmed,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("confirm_duplicate_update_button"),
             ) {
                 Text("Perbarui Data Lama")
@@ -179,13 +180,13 @@ fun DuplicateReviewDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TextButton(
                     onClick = onSkip,
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Lewati")
                 }
                 OutlinedButton(
                     onClick = onDismiss,
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Tutup")
                 }
@@ -265,7 +266,7 @@ fun PrivacyExportWarningDialog(
             Button(
                 onClick = onProceedExport,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("confirm_privacy_export_button"),
             ) {
                 Text("Saya Mengerti & Lanjutkan")
@@ -274,7 +275,7 @@ fun PrivacyExportWarningDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Batal")
             }

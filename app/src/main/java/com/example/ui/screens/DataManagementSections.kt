@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.core.datatransfer.DataFileFormat
 import com.example.core.datatransfer.DuplicateCandidate
@@ -109,7 +112,7 @@ fun TemplateSectionContent(
                         onClick = { onDownloadTemplate(DataFileFormat.XLSX) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("download_template_xlsx_button"),
                     ) {
                         Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -120,7 +123,7 @@ fun TemplateSectionContent(
                         onClick = { onDownloadTemplate(DataFileFormat.CSV) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("download_template_csv_button"),
                     ) {
                         Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -229,7 +232,7 @@ fun ImportSectionContent(
                     enabled = !isBusy,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("pick_import_file_button"),
                 ) {
                     Icon(Icons.Outlined.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -334,7 +337,7 @@ private fun ImportPreviewCard(
                     onClick = onCancelImport,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .heightIn(min = 48.dp),
                 ) {
                     Text("Tutup Pratinjau")
                 }
@@ -439,7 +442,7 @@ private fun ImportPreviewCard(
                                     onClick = { onSkipDuplicate(candidate.rowNumber) },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("skip_duplicate_${candidate.rowNumber}"),
                                 ) {
                                     Text("Lewati")
@@ -448,7 +451,7 @@ private fun ImportPreviewCard(
                                     onClick = { onReviewDuplicate(candidate) },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("review_duplicate_${candidate.rowNumber}"),
                                 ) {
                                     Text("Tinjau / Perbarui")
@@ -528,7 +531,7 @@ private fun ImportPreviewCard(
                     enabled = !isBusy,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("cancel_import_button"),
                 ) {
                     Text("Batalkan")
@@ -538,7 +541,7 @@ private fun ImportPreviewCard(
                     enabled = !isBusy && pendingDuplicatesCount == 0 && (readyToWriteCount > 0 || preview.duplicateCandidates.isNotEmpty()),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("confirm_save_import_button"),
                 ) {
                     Text("Simpan ($readyToWriteCount Data)")
@@ -845,14 +848,19 @@ fun ExportSectionContent(
                 Button(
                     onClick = onRequestExport,
                     enabled = !isBusy && (selectedScope != ExportScope.BY_FAMILY || selectedFamily != null),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("export_start_button"),
                 ) {
                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Simpan File Export (${selectedFormat.label})")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Simpan File Export (${selectedFormat.label})",
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                    )
                 }
 
                 if (lastExportSummary != null) {
