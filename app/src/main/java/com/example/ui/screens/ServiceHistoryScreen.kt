@@ -71,7 +71,7 @@ fun ServiceHistoryScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Riwayat Layanan Peserta",
+                        text = "Riwayat Pelayanan Peserta",
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -135,7 +135,7 @@ fun ServiceHistoryScreen(
                     item {
                         SessionAccessRequiredCard(
                             title = "Masuk Akun Diperlukan",
-                            description = "Silakan masuk untuk melihat riwayat layanan Posyandu peserta.",
+                            description = "Silakan masuk untuk melihat riwayat pelayanan Posyandu peserta.",
                             actionLabel = "Masuk Akun",
                             onActionClick = onOpenUserLogin,
                         )
@@ -152,7 +152,7 @@ fun ServiceHistoryScreen(
                 } else if (bundle == null) {
                     item {
                         SessionEmptyStateCard(
-                            title = "Riwayat Layanan Tidak Tersedia",
+                            title = "Riwayat Pelayanan Tidak Tersedia",
                             description = "Sedang memuat riwayat layanan peserta dari Host.",
                         )
                     }
@@ -244,8 +244,8 @@ fun ServiceHistoryScreen(
                     if (bundle.records.isEmpty()) {
                         item {
                             SessionEmptyStateCard(
-                                title = "Belum Ada Riwayat Layanan",
-                                description = "Peserta belum memiliki catatan layanan Posyandu pada rentang tanggal yang dipilih.",
+                                title = "Belum Ada Riwayat Pelayanan",
+                                description = "Peserta belum memiliki catatan pelayanan Posyandu pada rentang tanggal yang dipilih.",
                             )
                         }
                     } else {

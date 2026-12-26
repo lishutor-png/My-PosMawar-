@@ -606,6 +606,15 @@ fun KetuaReportScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
+                                    if (selectedFormat == ReportExportFormat.XLSX && snap != null) {
+                                        Text(
+                                            text = "Sheet Excel terpisah: PENGUKURAN (${snap.measurementExportRows.size}) • PELAYANAN (${snap.serviceExportRows.size}) • KUNJUNGAN (${snap.visitExportRows.size})",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.testTag("report_xlsx_sheet_breakdown"),
+                                        )
+                                    }
                                 }
                             }
 

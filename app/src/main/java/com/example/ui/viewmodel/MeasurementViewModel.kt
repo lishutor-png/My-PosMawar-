@@ -18,10 +18,16 @@ import com.example.core.measurement.MeasurementRemoteOutcome
 import com.example.core.measurement.MeasurementValidationEngine
 import com.example.core.measurement.MeasurementValidationException
 import com.example.core.measurement.ParticipantMeasurementHistoryBundle
+import com.example.core.measurement.SingleMetricRecordSummary
 import com.example.core.measurement.TechnicalPlausibilityWarning
 import com.example.core.model.DeviceMode
 import com.example.core.visit.VisitDetailBundle
 import com.example.data.local.common.DatabaseConstants
+import com.example.ui.components.measurement.HeadCircumferenceMeasurementSpec
+import com.example.ui.components.measurement.HeightMeasurementSpec
+import com.example.ui.components.measurement.SingleMeasurementHistoryItem
+import com.example.ui.components.measurement.SingleMeasurementValidation
+import com.example.ui.components.measurement.WeightMeasurementSpec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,6 +74,12 @@ data class MeasurementUiState(
     val historyPreset: MeasurementHistoryRangePreset = MeasurementHistoryRangePreset.SEMUA,
     val historyFromDateInput: String = "",
     val historyToDateInput: String = "",
+    // Riwayat & status simpan terpisah per jenis pengukuran modular
+    val heightHistory: List<SingleMeasurementHistoryItem> = emptyList(),
+    val weightHistory: List<SingleMeasurementHistoryItem> = emptyList(),
+    val headCircHistory: List<SingleMeasurementHistoryItem> = emptyList(),
+    val savingMetricType: String? = null,
+    val metricSuccessMessages: Map<String, String> = emptyMap(),
     // Feedback
     val statusMessage: String? = null,
     val errorMessage: String? = null,
@@ -243,6 +255,7 @@ class MeasurementViewModel(
                 )
             }
         }
+        loadSingleMeasurementHistories(ctx.participantId)
     }
 
     private fun defaultHeightMethodFor(ctx: MeasurementFormContext): String? {
@@ -265,6 +278,7 @@ class MeasurementViewModel(
             it.copy(
                 weightInput = value,
                 fieldErrors = it.fieldErrors - MeasurementValidationEngine.FIELD_WEIGHT,
+                metricSuccessMessages = it.metricSuccessMessages - DatabaseConstants.MeasurementType.WEIGHT_KG,
             )
         }
     }
@@ -274,6 +288,7 @@ class MeasurementViewModel(
             it.copy(
                 heightOrLengthInput = value,
                 fieldErrors = it.fieldErrors - MeasurementValidationEngine.FIELD_HEIGHT,
+                metricSuccessMessages = it.metricSuccessMessages - DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM,
             )
         }
     }
@@ -283,9 +298,293 @@ class MeasurementViewModel(
             it.copy(
                 headCircumferenceInput = value,
                 fieldErrors = it.fieldErrors - MeasurementValidationEngine.FIELD_HEAD_CIRC,
+                metricSuccessMessages = it.metricSuccessMessages - DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM,
             )
         }
     }
+
+    fun loadSingleMeasurementHistories(participantId: String) {
+        val state = _uiState.value
+        val token = state.activeUserSession?.sessionToken ?: return
+        viewModelScope.launch {
+            if (state.currentDeviceMode == DeviceMode.CLIENT) {
+                val res = clientMeasurementRepository.getParticipantMeasurementHistory(participantId)
+                if (res is MeasurementRemoteOutcome.Success) {
+                    val records = res.data.records
+                    _uiState.update {
+                        it.copy(
+                            heightHistory = records.mapNotNull { rec ->
+                                rec.lengthOrHeightCm?.let { v ->
+                                    SingleMeasurementHistoryItem(
+                                        measurementId = "${rec.measurementGroupId}_h",
+                                        visitId = rec.visitId,
+                                        sessionCode = rec.sessionCode,
+                                        sessionTitle = rec.sessionTitle,
+                                        measuredAtEpochMs = rec.measuredAt,
+                                        valueNumeric = v,
+                                        unit = "cm",
+                                        recordedByName = rec.recordedByName,
+                                        notes = rec.notes,
+                                        statusLabel = rec.recordStatusLabel,
+                                    )
+                                }
+                            },
+                            weightHistory = records.mapNotNull { rec ->
+                                rec.weightKg?.let { v ->
+                                    SingleMeasurementHistoryItem(
+                                        measurementId = "${rec.measurementGroupId}_w",
+                                        visitId = rec.visitId,
+                                        sessionCode = rec.sessionCode,
+                                        sessionTitle = rec.sessionTitle,
+                                        measuredAtEpochMs = rec.measuredAt,
+                                        valueNumeric = v,
+                                        unit = "kg",
+                                        recordedByName = rec.recordedByName,
+                                        notes = rec.notes,
+                                        statusLabel = rec.recordStatusLabel,
+                                    )
+                                }
+                            },
+                            headCircHistory = records.mapNotNull { rec ->
+                                rec.headCircumferenceCm?.let { v ->
+                                    SingleMeasurementHistoryItem(
+                                        measurementId = "${rec.measurementGroupId}_hc",
+                                        visitId = rec.visitId,
+                                        sessionCode = rec.sessionCode,
+                                        sessionTitle = rec.sessionTitle,
+                                        measuredAtEpochMs = rec.measuredAt,
+                                        valueNumeric = v,
+                                        unit = "cm",
+                                        recordedByName = rec.recordedByName,
+                                        notes = rec.notes,
+                                        statusLabel = rec.recordStatusLabel,
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+            } else {
+                runCatching {
+                    hostMeasurementManager.getParticipantSingleMeasurementHistories(token, participantId)
+                }.onSuccess { bundle ->
+                    _uiState.update {
+                        it.copy(
+                            heightHistory = bundle.heightHistory.map { item -> item.toUiHistoryItem() },
+                            weightHistory = bundle.weightHistory.map { item -> item.toUiHistoryItem() },
+                            headCircHistory = bundle.headCircumferenceHistory.map { item -> item.toUiHistoryItem() },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun saveHeightMeasurement() {
+        val state = _uiState.value
+        val ctx = state.formContext ?: return
+        val validation = HeightMeasurementSpec.validate(state.heightOrLengthInput)
+        if (validation is SingleMeasurementValidation.Invalid) {
+            _uiState.update {
+                it.copy(
+                    fieldErrors = it.fieldErrors + (MeasurementValidationEngine.FIELD_HEIGHT to validation.message),
+                    metricSuccessMessages = it.metricSuccessMessages - DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM,
+                )
+            }
+            return
+        }
+        val numeric = (validation as SingleMeasurementValidation.Valid).value
+        val extraText = buildMap {
+            state.heightMethod?.takeIf { it.isNotBlank() }?.let {
+                put(DatabaseConstants.MeasurementType.HEIGHT_METHOD, it)
+            }
+            state.measurementPosition?.takeIf { it.isNotBlank() }?.let {
+                put(DatabaseConstants.MeasurementType.MEASUREMENT_POSITION, it)
+            }
+        }
+        saveSingleMetricInternal(
+            visitId = ctx.visitId,
+            participantId = ctx.participantId,
+            measurementType = DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM,
+            fieldKey = MeasurementValidationEngine.FIELD_HEIGHT,
+            label = HeightMeasurementSpec.LABEL,
+            value = numeric,
+            unit = HeightMeasurementSpec.UNIT,
+            extraTextMetrics = extraText,
+        )
+    }
+
+    fun saveWeightMeasurement() {
+        val state = _uiState.value
+        val ctx = state.formContext ?: return
+        val validation = WeightMeasurementSpec.validate(state.weightInput)
+        if (validation is SingleMeasurementValidation.Invalid) {
+            _uiState.update {
+                it.copy(
+                    fieldErrors = it.fieldErrors + (MeasurementValidationEngine.FIELD_WEIGHT to validation.message),
+                    metricSuccessMessages = it.metricSuccessMessages - DatabaseConstants.MeasurementType.WEIGHT_KG,
+                )
+            }
+            return
+        }
+        val numeric = (validation as SingleMeasurementValidation.Valid).value
+        saveSingleMetricInternal(
+            visitId = ctx.visitId,
+            participantId = ctx.participantId,
+            measurementType = DatabaseConstants.MeasurementType.WEIGHT_KG,
+            fieldKey = MeasurementValidationEngine.FIELD_WEIGHT,
+            label = WeightMeasurementSpec.LABEL,
+            value = numeric,
+            unit = WeightMeasurementSpec.UNIT,
+        )
+    }
+
+    fun saveHeadCircumferenceMeasurement() {
+        val state = _uiState.value
+        val ctx = state.formContext ?: return
+        val validation = HeadCircumferenceMeasurementSpec.validate(state.headCircumferenceInput)
+        if (validation is SingleMeasurementValidation.Invalid) {
+            _uiState.update {
+                it.copy(
+                    fieldErrors = it.fieldErrors + (MeasurementValidationEngine.FIELD_HEAD_CIRC to validation.message),
+                    metricSuccessMessages = it.metricSuccessMessages - DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM,
+                )
+            }
+            return
+        }
+        val numeric = (validation as SingleMeasurementValidation.Valid).value
+        saveSingleMetricInternal(
+            visitId = ctx.visitId,
+            participantId = ctx.participantId,
+            measurementType = DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM,
+            fieldKey = MeasurementValidationEngine.FIELD_HEAD_CIRC,
+            label = HeadCircumferenceMeasurementSpec.LABEL,
+            value = numeric,
+            unit = HeadCircumferenceMeasurementSpec.UNIT,
+        )
+    }
+
+    private fun saveSingleMetricInternal(
+        visitId: String,
+        participantId: String,
+        measurementType: String,
+        fieldKey: String,
+        label: String,
+        value: Double,
+        unit: String,
+        extraTextMetrics: Map<String, String> = emptyMap(),
+    ) {
+        val state = _uiState.value
+        val token = state.activeUserSession?.sessionToken ?: run {
+            _uiState.update { it.copy(errorMessage = "Sesi login kader diperlukan.") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    savingMetricType = measurementType,
+                    errorMessage = null,
+                    fieldErrors = it.fieldErrors - fieldKey,
+                    metricSuccessMessages = it.metricSuccessMessages - measurementType,
+                )
+            }
+
+            if (state.currentDeviceMode == DeviceMode.CLIENT) {
+                val existingId = state.editingMeasurementGroupId ?: state.formContext?.existingRecord?.measurementGroupId
+                val existing = state.formContext?.existingRecord
+                if (existingId != null && existing != null) {
+                    val mergedPayload = buildInputPayload(state, confirmExtremeValues = false).copy(
+                        weightInput = if (measurementType == DatabaseConstants.MeasurementType.WEIGHT_KG) {
+                            state.weightInput
+                        } else {
+                            MeasurementValidationEngine.formatInputEditableDecimal(existing.weightKg)
+                        },
+                        heightOrLengthInput = if (measurementType == DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM) {
+                            state.heightOrLengthInput
+                        } else {
+                            MeasurementValidationEngine.formatInputEditableDecimal(existing.lengthOrHeightCm)
+                        },
+                        headCircumferenceInput = if (measurementType == DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM) {
+                            state.headCircumferenceInput
+                        } else {
+                            MeasurementValidationEngine.formatInputEditableDecimal(existing.headCircumferenceCm)
+                        },
+                    )
+                    val reason = state.correctionReasonInput.trim().ifBlank { "Pembaruan modular $label" }
+                    when (val res = clientMeasurementRepository.updateMeasurement(existingId, mergedPayload, reason)) {
+                        is MeasurementRemoteOutcome.Success -> {
+                            _uiState.update {
+                                it.copy(
+                                    savingMetricType = null,
+                                    formContext = it.formContext?.copy(existingRecord = res.data),
+                                    metricSuccessMessages = it.metricSuccessMessages + (measurementType to "$label berhasil diperbarui di Host."),
+                                )
+                            }
+                            loadSingleMeasurementHistories(participantId)
+                        }
+                        is MeasurementRemoteOutcome.Error -> _uiState.update {
+                            it.copy(
+                                savingMetricType = null,
+                                fieldErrors = it.fieldErrors + (fieldKey to res.message),
+                                errorMessage = res.message,
+                            )
+                        }
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            savingMetricType = null,
+                            errorMessage = "Untuk perangkat Client, lengkapi data wajib kunjungan lalu ketuk 'Simpan & Lanjut ke Pemeriksaan' agar tersinkron ke Host.",
+                        )
+                    }
+                }
+            } else {
+                try {
+                    val saved = hostMeasurementManager.saveSingleMeasurement(
+                        actorSessionToken = token,
+                        visitId = visitId,
+                        measurementType = measurementType,
+                        valueNumeric = value,
+                        unit = unit,
+                        notes = state.notesInput.takeIf { it.isNotBlank() },
+                        extraTextMetrics = extraTextMetrics,
+                    )
+                    _uiState.update {
+                        it.copy(
+                            savingMetricType = null,
+                            metricSuccessMessages = it.metricSuccessMessages + (
+                                measurementType to "$label (${saved.valueNumeric} ${saved.unit}) berhasil disimpan."
+                                ),
+                        )
+                    }
+                    loadSingleMeasurementHistories(participantId)
+                } catch (ex: Exception) {
+                    _uiState.update {
+                        it.copy(
+                            savingMetricType = null,
+                            fieldErrors = it.fieldErrors + (fieldKey to (ex.message ?: "Gagal menyimpan $label.")),
+                            errorMessage = ex.message ?: "Gagal menyimpan $label.",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun SingleMetricRecordSummary.toUiHistoryItem(): SingleMeasurementHistoryItem =
+        SingleMeasurementHistoryItem(
+            measurementId = measurementId,
+            visitId = visitId,
+            sessionCode = sessionCode,
+            sessionTitle = sessionTitle,
+            measuredAtEpochMs = measuredAtEpochMs,
+            valueNumeric = valueNumeric,
+            unit = unit,
+            recordedByName = recordedByName,
+            notes = notes,
+            statusLabel = statusLabel,
+        )
 
     fun selectHeightMethod(method: String) {
         _uiState.update {

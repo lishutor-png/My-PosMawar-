@@ -70,7 +70,7 @@ fun ServiceSummaryScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Ringkasan Layanan Sesi",
+                        text = "Ringkasan Pelayanan Sesi",
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -134,7 +134,7 @@ fun ServiceSummaryScreen(
                     item {
                         SessionAccessRequiredCard(
                             title = "Masuk Akun Diperlukan",
-                            description = "Silakan masuk untuk melihat ringkasan Meja Layanan sesi ini.",
+                            description = "Silakan masuk untuk melihat ringkasan Meja Pelayanan sesi ini.",
                             actionLabel = "Masuk Akun",
                             onActionClick = onOpenUserLogin,
                         )
@@ -152,7 +152,7 @@ fun ServiceSummaryScreen(
                     item {
                         SessionEmptyStateCard(
                             title = "Ringkasan Sesi Tidak Tersedia",
-                            description = "Sedang memuat ringkasan Meja Layanan dari Host.",
+                            description = "Sedang memuat ringkasan Meja Pelayanan dari Host.",
                         )
                     }
                 } else {
@@ -254,14 +254,14 @@ fun ServiceSummaryScreen(
                     if (summary.records.isEmpty()) {
                         item {
                             SessionEmptyStateCard(
-                                title = "Belum Ada Layanan Tercatat",
-                                description = "Belum ada catatan Meja Layanan pada sesi kegiatan ini.",
+                                title = "Belum Ada Pelayanan Tercatat",
+                                description = "Belum ada catatan Meja Pelayanan pada sesi kegiatan ini.",
                             )
                         }
                     } else {
                         item {
                             Text(
-                                text = "Daftar Layanan Tercatat (${summary.records.size})",
+                                text = "Daftar Pelayanan Tercatat (${summary.records.size})",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )

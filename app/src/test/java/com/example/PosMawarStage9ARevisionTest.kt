@@ -615,6 +615,7 @@ class PosMawarStage9ARevisionTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("kader_tab_kunjungan").performClick()
         composeRule.onNodeWithTag("kader_hub_list")
             .performScrollToNode(hasTestTag("kader_role_card_pendaftaran"))
         composeRule.onNodeWithTag("kader_role_card_pendaftaran").performClick()

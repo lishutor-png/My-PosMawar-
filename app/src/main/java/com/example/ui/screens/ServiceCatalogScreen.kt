@@ -114,7 +114,7 @@ fun ServiceCatalogScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Katalog Layanan Posyandu",
+                        text = "Katalog Pelayanan Posyandu",
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -385,14 +385,14 @@ private fun CatalogItemUpsertDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(if (existing == null) "Tambah Layanan Katalog" else "Ubah Layanan Katalog")
+            Text(if (existing == null) "Tambah Pelayanan Katalog" else "Ubah Pelayanan Katalog")
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = code,
                     onValueChange = { code = it },
-                    label = { Text("Kode Layanan *") },
+                    label = { Text("Kode Pelayanan *") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -401,7 +401,7 @@ private fun CatalogItemUpsertDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Nama Layanan *") },
+                    label = { Text("Nama Pelayanan *") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()

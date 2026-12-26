@@ -65,10 +65,23 @@ import com.example.core.measurement.MeasurementRecordSummary
 import com.example.core.measurement.MeasurementValidationEngine
 import com.example.core.visit.VisitDetailBundle
 import com.example.data.local.common.DatabaseConstants
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
+import com.example.ui.components.measurement.HeadCircumferenceMeasurementSection
+import com.example.ui.components.measurement.HeightMeasurementSection
+import com.example.ui.components.measurement.SingleMeasurementModuleState
+import com.example.ui.components.measurement.WeightMeasurementSection
 import com.example.ui.viewmodel.MeasurementViewModel
 import com.example.ui.theme.PosMawarThemeTokens
+
+enum class MeasurementFormTab(val label: String, val testTag: String) {
+    SEMUA("Semua", "measurement_tab_all"),
+    TINGGI_BADAN("Tinggi Badan", "measurement_tab_height"),
+    BERAT_BADAN("Berat Badan", "measurement_tab_weight"),
+    LINGKAR_KEPALA("Lingkar Kepala", "measurement_tab_head_circ"),
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +98,7 @@ fun MeasurementFormScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showReviewDialog by remember { mutableStateOf(false) }
+    var selectedModuleTab by remember { mutableStateOf(MeasurementFormTab.SEMUA) }
 
     LaunchedEffect(visitId, editMeasurementId, uiState.activeUserSession?.sessionToken) {
         viewModel.loadForm(visitId, editMeasurementId)
@@ -397,154 +411,218 @@ fun MeasurementFormScreen(
                             GroupFormGuidanceCard(context = ctx)
                         }
 
-                        // 4. Input Berat Badan (wajib untuk seluruh 4 kelompok)
+                        // 3b. Pemilih tab modul pengukuran mandiri (Semua / Tinggi Badan / Berat Badan / Lingkar Kepala)
                         item {
-                            Card(
-                                shape = MaterialTheme.shapes.large,
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
-                                modifier = Modifier.fillMaxWidth(),
+                            val availableTabs = buildList {
+                                add(MeasurementFormTab.SEMUA)
+                                if (ctx.formGroup == MeasurementFormGroup.BAYI_BALITA || ctx.formGroup == MeasurementFormGroup.LANSIA) {
+                                    add(MeasurementFormTab.TINGGI_BADAN)
+                                }
+                                add(MeasurementFormTab.BERAT_BADAN)
+                                if (ctx.formGroup == MeasurementFormGroup.BAYI_BALITA) {
+                                    add(MeasurementFormTab.LINGKAR_KEPALA)
+                                }
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .testTag("measurement_module_tab_row"),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                availableTabs.forEach { tab ->
+                                    FilterChip(
+                                        selected = selectedModuleTab == tab,
+                                        onClick = { selectedModuleTab = tab },
+                                        label = { Text(tab.label, maxLines = 1) },
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag(tab.testTag),
+                                    )
+                                }
+                            }
+                        }
+
+                        val showHeightModule = (ctx.formGroup == MeasurementFormGroup.BAYI_BALITA || ctx.formGroup == MeasurementFormGroup.LANSIA) &&
+                            (selectedModuleTab == MeasurementFormTab.SEMUA || selectedModuleTab == MeasurementFormTab.TINGGI_BADAN)
+                        val showWeightModule = selectedModuleTab == MeasurementFormTab.SEMUA || selectedModuleTab == MeasurementFormTab.BERAT_BADAN
+                        val showHeadCircModule = ctx.formGroup == MeasurementFormGroup.BAYI_BALITA &&
+                            (selectedModuleTab == MeasurementFormTab.SEMUA || selectedModuleTab == MeasurementFormTab.LINGKAR_KEPALA)
+
+                        // 4A. Modul Pengukuran Tinggi Badan (cm) — komponen berdiri sendiri (pola dasar)
+                        if (showHeightModule) {
+                            item {
+                                HeightMeasurementSection(
+                                    state = SingleMeasurementModuleState(
+                                        input = uiState.heightOrLengthInput,
+                                        errorText = uiState.fieldErrors[MeasurementValidationEngine.FIELD_HEIGHT],
+                                        successText = uiState.metricSuccessMessages[DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM],
+                                        isSaving = uiState.savingMetricType == DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM,
+                                        history = uiState.heightHistory,
+                                    ),
+                                    onInputChange = viewModel::updateHeightOrLengthInput,
+                                    onSaveClick = viewModel::saveHeightMeasurement,
+                                    saveEnabled = !uiState.isSubmitting,
+                                    label = if (ctx.formGroup == MeasurementFormGroup.LANSIA) {
+                                        "Tinggi Badan (cm) *Wajib"
+                                    } else {
+                                        "Panjang / Tinggi Badan (cm) *Wajib"
+                                    },
+                                    extraContent = if (ctx.formGroup == MeasurementFormGroup.BAYI_BALITA) {
+                                        {
+                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Text(
+                                                    text = "Metode Pengukuran Tinggi *Wajib",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .horizontalScroll(rememberScrollState()),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    listOf(
+                                                        DatabaseConstants.MeasurementHeightMethod.PANJANG_BADAN to "Panjang Badan (PB)",
+                                                        DatabaseConstants.MeasurementHeightMethod.TINGGI_BADAN to "Tinggi Badan (TB)",
+                                                    ).forEach { (code, label) ->
+                                                        FilterChip(
+                                                            selected = uiState.heightMethod == code,
+                                                            onClick = { viewModel.selectHeightMethod(code) },
+                                                            label = { Text(label) },
+                                                            modifier = Modifier
+                                                                .heightIn(min = 48.dp)
+                                                                .testTag("measurement_chip_method_${code.lowercase()}"),
+                                                        )
+                                                    }
+                                                }
+                                                uiState.fieldErrors[MeasurementValidationEngine.FIELD_HEIGHT_METHOD]?.let { err ->
+                                                    Text(
+                                                        text = err,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.error,
+                                                    )
+                                                }
+
+                                                Text(
+                                                    text = "Posisi Pengukuran (Opsional)",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                )
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .horizontalScroll(rememberScrollState()),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    listOf(
+                                                        DatabaseConstants.MeasurementPosition.TERLENTANG to "Terlentang",
+                                                        DatabaseConstants.MeasurementPosition.BERDIRI to "Berdiri",
+                                                    ).forEach { (code, label) ->
+                                                        FilterChip(
+                                                            selected = uiState.measurementPosition == code,
+                                                            onClick = { viewModel.toggleMeasurementPosition(code) },
+                                                            label = { Text(label) },
+                                                            modifier = Modifier
+                                                                .heightIn(min = 48.dp)
+                                                                .testTag("measurement_chip_pos_${code.lowercase()}"),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                )
+                            }
+                        }
+
+                        // 4B. Modul Pengukuran Berat Badan (kg) — komponen berdiri sendiri
+                        if (showWeightModule) {
+                            item {
+                                WeightMeasurementSection(
+                                    state = SingleMeasurementModuleState(
+                                        input = uiState.weightInput,
+                                        errorText = uiState.fieldErrors[MeasurementValidationEngine.FIELD_WEIGHT],
+                                        successText = uiState.metricSuccessMessages[DatabaseConstants.MeasurementType.WEIGHT_KG],
+                                        isSaving = uiState.savingMetricType == DatabaseConstants.MeasurementType.WEIGHT_KG,
+                                        history = uiState.weightHistory,
+                                    ),
+                                    onInputChange = viewModel::updateWeightInput,
+                                    onSaveClick = viewModel::saveWeightMeasurement,
+                                    saveEnabled = !uiState.isSubmitting,
+                                    placeholder = if (ctx.formGroup == MeasurementFormGroup.BAYI_BALITA) "Contoh: 8,4" else "Contoh: 54,5",
+                                )
+                            }
+                        }
+
+                        // 4C. Modul Pengukuran Lingkar Kepala (cm) — komponen berdiri sendiri (Bayi & Balita)
+                        if (showHeadCircModule) {
+                            item {
+                                HeadCircumferenceMeasurementSection(
+                                    state = SingleMeasurementModuleState(
+                                        input = uiState.headCircumferenceInput,
+                                        errorText = uiState.fieldErrors[MeasurementValidationEngine.FIELD_HEAD_CIRC],
+                                        successText = uiState.metricSuccessMessages[DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM],
+                                        isSaving = uiState.savingMetricType == DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM,
+                                        history = uiState.headCircHistory,
+                                    ),
+                                    onInputChange = viewModel::updateHeadCircumferenceInput,
+                                    onSaveClick = viewModel::saveHeadCircumferenceMeasurement,
+                                    saveEnabled = !uiState.isSubmitting,
+                                )
+                            }
+                        }
+
+                        // 4D. Pengukuran tambahan spesifik kelompok (LiLA Ibu Hamil / catatan Ibu Nifas)
+                        if (selectedModuleTab == MeasurementFormTab.SEMUA && ctx.formGroup == MeasurementFormGroup.IBU_HAMIL) {
+                            item {
+                                Card(
+                                    shape = MaterialTheme.shapes.large,
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.MonitorWeight,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                        )
                                         Text(
-                                            text = "Data Pengukuran Utama (${ctx.formGroup.displayLabel})",
+                                            text = "Lingkar Lengan Atas (LiLA)",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                         )
+                                        MeasurementDecimalField(
+                                            value = uiState.lilaInput,
+                                            onValueChange = viewModel::updateLilaInput,
+                                            label = "Lingkar Lengan Atas / LiLA (cm) *Wajib",
+                                            placeholder = "Contoh: 24,5",
+                                            errorText = uiState.fieldErrors[MeasurementValidationEngine.FIELD_LILA],
+                                            testTag = "measurement_input_lila",
+                                        )
                                     }
-
-                                    MeasurementDecimalField(
-                                        value = uiState.weightInput,
-                                        onValueChange = viewModel::updateWeightInput,
-                                        label = "Berat Badan (kg) *Wajib",
-                                        placeholder = if (ctx.formGroup == MeasurementFormGroup.BAYI_BALITA) "Contoh: 8,4" else "Contoh: 54,5",
-                                        errorText = uiState.fieldErrors[MeasurementValidationEngine.FIELD_WEIGHT],
-                                        testTag = "measurement_input_weight",
+                                }
+                            }
+                        } else if (selectedModuleTab == MeasurementFormTab.SEMUA && ctx.formGroup == MeasurementFormGroup.IBU_NIFAS_MENYUSUI) {
+                            item {
+                                Card(
+                                    shape = MaterialTheme.shapes.large,
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = "Pengukuran Ibu Nifas / Menyusui hanya mencatat berat badan serta catatan pendukung, terpisah dari catatan kehamilan sebelumnya.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(16.dp),
                                     )
-
-                                    when (ctx.formGroup) {
-                                        MeasurementFormGroup.BAYI_BALITA -> {
-                                            MeasurementDecimalField(
-                                                value = uiState.heightOrLengthInput,
-                                                onValueChange = viewModel::updateHeightOrLengthInput,
-                                                label = "Panjang / Tinggi Badan (cm) *Wajib",
-                                                placeholder = "Contoh: 72,5",
-                                                errorText = uiState.fieldErrors[MeasurementValidationEngine.FIELD_HEIGHT],
-                                                testTag = "measurement_input_height",
-                                            )
-
-                                            Text(
-                                                text = "Metode Pengukuran Tinggi *Wajib",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
-                                                listOf(
-                                                    DatabaseConstants.MeasurementHeightMethod.PANJANG_BADAN to "Panjang Badan (PB)",
-                                                    DatabaseConstants.MeasurementHeightMethod.TINGGI_BADAN to "Tinggi Badan (TB)",
-                                                ).forEach { (code, label) ->
-                                                    FilterChip(
-                                                        selected = uiState.heightMethod == code,
-                                                        onClick = { viewModel.selectHeightMethod(code) },
-                                                        label = { Text(label) },
-                                                        modifier = Modifier
-                                                            .heightIn(min = 48.dp)
-                                                            .testTag("measurement_chip_method_${code.lowercase()}"),
-                                                    )
-                                                }
-                                            }
-                                            uiState.fieldErrors[MeasurementValidationEngine.FIELD_HEIGHT_METHOD]?.let { err ->
-                                                Text(
-                                                    text = err,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.error,
-                                                )
-                                            }
-
-                                            Text(
-                                                text = "Posisi Pengukuran (Opsional)",
-                                                style = MaterialTheme.typography.labelMedium,
-                                            )
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
-                                                listOf(
-                                                    DatabaseConstants.MeasurementPosition.TERLENTANG to "Terlentang",
-                                                    DatabaseConstants.MeasurementPosition.BERDIRI to "Berdiri",
-                                                ).forEach { (code, label) ->
-                                                    FilterChip(
-                                                        selected = uiState.measurementPosition == code,
-                                                        onClick = { viewModel.toggleMeasurementPosition(code) },
-                                                        label = { Text(label) },
-                                                        modifier = Modifier
-                                                            .heightIn(min = 48.dp)
-                                                            .testTag("measurement_chip_pos_${code.lowercase()}"),
-                                                    )
-                                                }
-                                            }
-
-                                            MeasurementDecimalField(
-                                                value = uiState.headCircumferenceInput,
-                                                onValueChange = viewModel::updateHeadCircumferenceInput,
-                                                label = "Lingkar Kepala (cm) *Wajib",
-                                                placeholder = "Contoh: 44,2",
-                                                errorText = uiState.fieldErrors[MeasurementValidationEngine.FIELD_HEAD_CIRC],
-                                                testTag = "measurement_input_head_circ",
-                                            )
-                                        }
-
-                                        MeasurementFormGroup.IBU_HAMIL -> {
-                                            MeasurementDecimalField(
-                                                value = uiState.lilaInput,
-                                                onValueChange = viewModel::updateLilaInput,
-                                                label = "Lingkar Lengan Atas / LiLA (cm) *Wajib",
-                                                placeholder = "Contoh: 24,5",
-                                                errorText = uiState.fieldErrors[MeasurementValidationEngine.FIELD_LILA],
-                                                testTag = "measurement_input_lila",
-                                            )
-                                        }
-
-                                        MeasurementFormGroup.IBU_NIFAS_MENYUSUI -> {
-                                            Text(
-                                                text = "Pengukuran Ibu Nifas / Menyusui hanya mencatat berat badan serta catatan pendukung, terpisah dari catatan kehamilan sebelumnya.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-
-                                        MeasurementFormGroup.LANSIA -> {
-                                            MeasurementDecimalField(
-                                                value = uiState.heightOrLengthInput,
-                                                onValueChange = viewModel::updateHeightOrLengthInput,
-                                                label = "Tinggi Badan (cm) *Wajib",
-                                                placeholder = "Contoh: 158,0",
-                                                errorText = uiState.fieldErrors[MeasurementValidationEngine.FIELD_HEIGHT],
-                                                testTag = "measurement_input_height",
-                                            )
-                                        }
-                                    }
                                 }
                             }
                         }
 
                         // 5. Kartu Pemeriksaan Opsional khusus Lansia (TEKANAN DARAH & GULA DARAH)
-                        if (ctx.formGroup == MeasurementFormGroup.LANSIA) {
+                        if (selectedModuleTab == MeasurementFormTab.SEMUA && ctx.formGroup == MeasurementFormGroup.LANSIA) {
                             item {
                                 ElderlyOptionalChecksCard(
                                     bpEnabled = uiState.optionalBpEnabled,

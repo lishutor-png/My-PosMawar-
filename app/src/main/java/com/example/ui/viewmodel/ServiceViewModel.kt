@@ -152,7 +152,7 @@ class ServiceViewModel(
                 it.copy(
                     isLoadingForm = false,
                     formContext = null,
-                    errorMessage = "Silakan masuk akun kader terlebih dahulu untuk membuka Meja Layanan.",
+                    errorMessage = "Silakan masuk akun kader terlebih dahulu untuk membuka Meja Pelayanan.",
                 )
             }
             return
@@ -186,7 +186,7 @@ class ServiceViewModel(
                     _uiState.update {
                         it.copy(
                             isLoadingForm = false,
-                            errorMessage = ex.message ?: "Gagal memuat konteks Meja Layanan.",
+                            errorMessage = ex.message ?: "Gagal memuat konteks Meja Pelayanan.",
                         )
                     }
                 }
@@ -446,7 +446,7 @@ class ServiceViewModel(
                                 it.copy(
                                     isSubmitting = false,
                                     detailRecord = res.data,
-                                    statusMessage = "Layanan '${res.data.serviceName}' berhasil dicatat.",
+                                    statusMessage = "Pelayanan '${res.data.serviceName}' berhasil dicatat.",
                                 )
                             }
                             loadForm(ctx.visitId, null)
@@ -467,7 +467,7 @@ class ServiceViewModel(
                             it.copy(
                                 isSubmitting = false,
                                 detailRecord = saved,
-                                statusMessage = "Layanan '${saved.serviceName}' berhasil dicatat.",
+                                statusMessage = "Pelayanan '${saved.serviceName}' berhasil dicatat.",
                             )
                         }
                         loadForm(ctx.visitId, null)
@@ -488,7 +488,7 @@ class ServiceViewModel(
         val state = _uiState.value
         val token = state.activeUserSession?.sessionToken
         if (token.isNullOrBlank()) {
-            _uiState.update { it.copy(errorMessage = "Sesi kader diperlukan untuk menyelesaikan Meja Layanan.") }
+            _uiState.update { it.copy(errorMessage = "Sesi kader diperlukan untuk menyelesaikan Meja Pelayanan.") }
             return
         }
         viewModelScope.launch {
@@ -500,7 +500,7 @@ class ServiceViewModel(
                             it.copy(
                                 isSubmitting = false,
                                 detailRecord = res.data.record,
-                                statusMessage = "Tahap Meja Layanan selesai. Kunjungan peserta kini berstatus Selesai.",
+                                statusMessage = "Tahap Meja Pelayanan selesai. Kunjungan peserta kini berstatus Selesai.",
                             )
                         }
                         onCompleted(res.data)
@@ -518,7 +518,7 @@ class ServiceViewModel(
                         it.copy(
                             isSubmitting = false,
                             detailRecord = outcome.record,
-                            statusMessage = "Tahap Meja Layanan selesai. Kunjungan peserta kini berstatus Selesai.",
+                            statusMessage = "Tahap Meja Pelayanan selesai. Kunjungan peserta kini berstatus Selesai.",
                         )
                     }
                     onCompleted(outcome)

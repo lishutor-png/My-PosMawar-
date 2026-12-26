@@ -92,7 +92,7 @@ fun ServiceDetailScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Detail Layanan Posyandu",
+                        text = "Detail Pelayanan Posyandu",
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -166,7 +166,7 @@ fun ServiceDetailScreen(
                     item {
                         SessionAccessRequiredCard(
                             title = "Masuk Akun Diperlukan",
-                            description = "Silakan masuk akun kader untuk melihat detail layanan Posyandu.",
+                            description = "Silakan masuk akun kader untuk melihat detail pelayanan Posyandu.",
                             actionLabel = "Masuk Akun",
                             onActionClick = onOpenUserLogin,
                         )
@@ -183,7 +183,7 @@ fun ServiceDetailScreen(
                 } else if (record == null) {
                     item {
                         SessionEmptyStateCard(
-                            title = "Catatan Layanan Tidak Ditemukan",
+                            title = "Catatan Pelayanan Tidak Ditemukan",
                             description = "Data layanan sedang dimuat atau belum tercatat pada kunjungan ini.",
                         )
                     }
@@ -192,7 +192,7 @@ fun ServiceDetailScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = "Layanan Lain pada Kunjungan Ini (${uiState.visitServices.size}):",
+                                    text = "Pelayanan Lain pada Kunjungan Ini (${uiState.visitServices.size}):",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -250,7 +250,7 @@ fun ServiceDetailScreen(
                                 ) {
                                     Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Selesaikan Tahap Meja Layanan")
+                                    Text("Selesaikan Tahap Meja Pelayanan")
                                 }
                             }
 
@@ -264,7 +264,7 @@ fun ServiceDetailScreen(
                                 ) {
                                     Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Koreksi Catatan Layanan")
+                                    Text("Koreksi Catatan Pelayanan")
                                 }
                             }
 
@@ -278,7 +278,7 @@ fun ServiceDetailScreen(
                                 ) {
                                     Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Lihat Riwayat Layanan Peserta")
+                                    Text("Lihat Riwayat Pelayanan Peserta")
                                 }
                             }
 
@@ -382,7 +382,7 @@ private fun ServiceDetailMainCard(record: ServiceRecordSummary) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            ExamPairRow("Kode Layanan", record.serviceCode)
+            ExamPairRow("Kode Pelayanan", record.serviceCode)
             ExamPairRow("Jenis Pencatatan", record.recordingKindLabel)
             ExamPairRow("Deskripsi", record.serviceDescription ?: "-")
             record.details.forEach { d ->
@@ -391,7 +391,7 @@ private fun ServiceDetailMainCard(record: ServiceRecordSummary) {
             }
             record.notProvidedReason?.let { ExamPairRow("Alasan Tidak Diberikan", it) }
             record.deferralReason?.let { ExamPairRow("Alasan Ditunda", it) }
-            ExamPairRow("Catatan Layanan", record.notes ?: "-")
+            ExamPairRow("Catatan Pelayanan", record.notes ?: "-")
         }
     }
 }
@@ -476,7 +476,7 @@ private fun ServiceDetailAuditCard(record: ServiceRecordSummary) {
             ExamPairRow("Perangkat", record.deviceName ?: record.deviceId ?: "-")
             ExamPairRow("Status & Versi", "${record.recordStatusLabel} (v${record.version})")
             record.completedAt?.let {
-                ExamPairRow("Tahap Layanan Selesai", "${record.completedByName ?: "-"} (${formatVisitDateTime(it)})")
+                ExamPairRow("Tahap Pelayanan Selesai", "${record.completedByName ?: "-"} (${formatVisitDateTime(it)})")
             }
             if (record.correctedAt != null) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))

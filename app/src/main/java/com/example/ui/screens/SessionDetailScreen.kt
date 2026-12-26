@@ -861,7 +861,7 @@ private fun SessionVisitQueueActionsCard(
                         ) {
                             Icon(Icons.Outlined.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Ringkasan Layanan")
+                            Text("Ringkasan Pelayanan")
                         }
                     }
                     if (canManageServiceCatalog) {
@@ -874,7 +874,7 @@ private fun SessionVisitQueueActionsCard(
                         ) {
                             Icon(Icons.Outlined.Category, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Katalog Layanan")
+                            Text("Katalog Pelayanan")
                         }
                     }
                 }

@@ -522,7 +522,7 @@ fun ParticipantDetailScreen(
                                         .heightIn(min = 48.dp)
                                         .testTag("participant_open_service_history_button"),
                                 ) {
-                                    Text("Lihat Riwayat Layanan Lengkap")
+                                    Text("Lihat Riwayat Pelayanan Lengkap")
                                 }
                             }
                         }

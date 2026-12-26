@@ -21,27 +21,39 @@ import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.GppBad
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.MonitorWeight
+import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.auth.AllowedKaderRoleOption
 import com.example.core.auth.KaderWorkModule
@@ -62,12 +74,25 @@ import com.example.ui.theme.PosMawarThemeTokens
 import com.example.ui.viewmodel.UserAuthUiState
 
 /**
- * Area Kader Posyandu (Revisi Tahap 9A):
+ * Tiga tab menu utama Kader Posyandu:
+ * 1. Pengukuran (Tinggi Badan, Berat Badan, Lingkar Kepala, serta antrean pengukuran & pemeriksaan)
+ * 2. Pelayanan (Pelayanan Posyandu, katalog pelayanan, tindak lanjut)
+ * 3. Kunjungan (Pendaftaran kunjungan, pindai QR peserta, daftar peserta, data keluarga)
+ */
+enum class KaderHubTab(val label: String, val testTag: String) {
+    PENGUKURAN("Pengukuran", "kader_tab_pengukuran"),
+    PELAYANAN("Pelayanan", "kader_tab_pelayanan"),
+    KUNJUNGAN("Kunjungan", "kader_tab_kunjungan"),
+}
+
+/**
+ * Area Kader Posyandu dengan pemisahan 3 tab utama (Pengukuran, Pelayanan, Kunjungan):
  * - Bila perangkat belum terpairing/dipercaya Host: arahkan ke Pairing QR Host.
- * - Bila perangkat sudah dipercaya Host: langsung tampilkan pilihan peran bertugas
- *   (tanpa login username/password berulang), hanya menampilkan peran yang diizinkan Host.
+ * - Bila perangkat sudah dipercaya Host: tampilkan 3 tab terpisah dengan hanya menampilkan
+ *   modul/peran yang diizinkan Host (RBAC default-deny tetap terjaga).
  * - Memilih peran langsung membuka modul kerja terkait melalui sesi Host yang tervalidasi.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KaderHubScreen(
     identityData: PosyanduIdentityData,
@@ -91,6 +116,7 @@ fun KaderHubScreen(
     modifier: Modifier = Modifier,
     onRefreshRoles: () -> Unit = {},
     onSelectRoleModule: ((String) -> Unit)? = null,
+    initialTab: KaderHubTab? = null,
 ) {
     val isPaired = pairingState.isPaired
     val activeSession = authState.activeSession
@@ -116,6 +142,47 @@ fun KaderHubScreen(
         else -> emptyList()
     }
 
+    val measurementRoles = displayedRoles.filter {
+        val m = KaderWorkModule.fromKey(it.moduleKey)
+        m == KaderWorkModule.PENGUKURAN || m == KaderWorkModule.PEMERIKSAAN
+    }
+    val serviceRoles = displayedRoles.filter {
+        val m = KaderWorkModule.fromKey(it.moduleKey)
+        m == KaderWorkModule.PELAYANAN || m == KaderWorkModule.TINDAK_LANJUT
+    }
+    val visitRoles = displayedRoles.filter {
+        KaderWorkModule.fromKey(it.moduleKey) == KaderWorkModule.PENDAFTARAN
+    }
+
+    val computedDefaultTab = when {
+        initialTab != null -> initialTab
+        measurementRoles.isNotEmpty() -> KaderHubTab.PENGUKURAN
+        serviceRoles.isNotEmpty() -> KaderHubTab.PELAYANAN
+        visitRoles.isNotEmpty() -> KaderHubTab.KUNJUNGAN
+        else -> KaderHubTab.PENGUKURAN
+    }
+
+    var selectedTab by rememberSaveable { mutableStateOf(computedDefaultTab) }
+    var userChangedTab by rememberSaveable { mutableStateOf(false) }
+
+    // Jika peran dari Host baru selesai dimuat dan pengguna belum memilih tab manual,
+    // arahkan ke tab pertama yang memiliki peran diizinkan agar tidak mendarat di tab kosong.
+    LaunchedEffect(
+        measurementRoles.size,
+        serviceRoles.size,
+        visitRoles.size,
+        initialTab,
+    ) {
+        if (!userChangedTab && initialTab == null) {
+            selectedTab = when {
+                measurementRoles.isNotEmpty() -> KaderHubTab.PENGUKURAN
+                serviceRoles.isNotEmpty() -> KaderHubTab.PELAYANAN
+                visitRoles.isNotEmpty() -> KaderHubTab.KUNJUNGAN
+                else -> KaderHubTab.PENGUKURAN
+            }
+        }
+    }
+
     fun directOpenForModule(moduleKey: String) {
         if (onSelectRoleModule != null) {
             onSelectRoleModule(moduleKey)
@@ -131,15 +198,58 @@ fun KaderHubScreen(
         }
     }
 
+    val canRegisterVisit = isLoggedIn && authState.hasPermission(PosMawarPermission.VISITS_REGISTER)
+    val canViewParticipants = isLoggedIn && authState.hasPermission(PosMawarPermission.PARTICIPANTS_VIEW)
+    val canViewFamilies = isLoggedIn && authState.hasPermission(PosMawarPermission.FAMILIES_VIEW)
+    val canManageServiceCatalog = isLoggedIn && authState.hasPermission(PosMawarPermission.SERVICES_VIEW)
+    val canViewFollowUps = isLoggedIn && authState.hasPermission(PosMawarPermission.FOLLOWUPS_VIEW)
+    val canOpenMeasurementQueue = measurementRoles.any {
+        KaderWorkModule.fromKey(it.moduleKey) == KaderWorkModule.PENGUKURAN
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PosMawarHeaderBar(
-                title = if (isPaired) "Pilih Peran Bertugas" else "Kader Posyandu",
-                subtitle = identityData.namaPosyandu,
-                onBack = onBackToHome,
-                backTestTag = "kader_hub_back_button",
-            )
+            Column {
+                PosMawarHeaderBar(
+                    title = if (isPaired) "Menu Kader Posyandu" else "Kader Posyandu",
+                    subtitle = identityData.namaPosyandu,
+                    onBack = onBackToHome,
+                    backTestTag = "kader_hub_back_button",
+                )
+                if (isPaired) {
+                    PrimaryTabRow(
+                        selectedTabIndex = selectedTab.ordinal,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = PosMawarThemeTokens.semantic.primaryText,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("kader_hub_tab_row"),
+                    ) {
+                        KaderHubTab.entries.forEach { tab ->
+                            Tab(
+                                selected = selectedTab == tab,
+                                onClick = {
+                                    userChangedTab = true
+                                    selectedTab = tab
+                                },
+                                text = {
+                                    Text(
+                                        text = tab.label,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag(tab.testTag),
+                            )
+                        }
+                    }
+                }
+            }
         },
         modifier = modifier.testTag("kader_hub_screen"),
     ) { innerPadding ->
@@ -200,6 +310,7 @@ fun KaderHubScreen(
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
                             )
                             PosMawarBadge(
                                 text = when (connState) {
@@ -296,23 +407,6 @@ fun KaderHubScreen(
                         }
                     }
 
-                    // Judul bagian pemilihan peran
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "Pilih peran Anda hari ini",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "Hanya peran yang diizinkan oleh Host yang ditampilkan di sini.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-
                     if (authState.isLoadingKaderRoles || authState.isLoading) {
                         item {
                             PosMawarCard {
@@ -376,38 +470,268 @@ fun KaderHubScreen(
                         }
                     }
 
-                    if (displayedRoles.isNotEmpty()) {
-                        items(displayedRoles, key = { it.moduleKey }) { roleOption ->
-                            val isSelected = authState.selectedKaderModuleKey == roleOption.moduleKey
-                            PosMawarRoleCard(
-                                title = roleOption.title,
-                                description = roleOption.subtitle,
-                                icon = iconForKaderModule(roleOption.moduleKey),
-                                onClick = { directOpenForModule(roleOption.moduleKey) },
-                                highlighted = isSelected,
-                                testTag = "kader_role_card_${roleOption.moduleKey.lowercase()}",
-                            )
+                    // Konten terpisah untuk setiap tab: Pengukuran / Pelayanan / Kunjungan
+                    when (selectedTab) {
+                        KaderHubTab.PENGUKURAN -> {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "Pengukuran",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.testTag("kader_section_title_pengukuran"),
+                                    )
+                                    Text(
+                                        text = "Catat tinggi badan, berat badan, lingkar kepala, dan kelola antrean pengukuran peserta.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            if (measurementRoles.isNotEmpty()) {
+                                items(measurementRoles, key = { it.moduleKey }) { roleOption ->
+                                    val isSelected = authState.selectedKaderModuleKey == roleOption.moduleKey
+                                    PosMawarRoleCard(
+                                        title = roleOption.title,
+                                        description = roleOption.subtitle,
+                                        icon = iconForKaderModule(roleOption.moduleKey),
+                                        onClick = { directOpenForModule(roleOption.moduleKey) },
+                                        highlighted = isSelected,
+                                        testTag = "kader_role_card_${roleOption.moduleKey.lowercase()}",
+                                    )
+                                }
+                            } else if (!authState.isLoadingKaderRoles) {
+                                item {
+                                    PosMawarStatusNotice(
+                                        title = "Akses Pengukuran Belum Aktif",
+                                        message = "Peran Pengukuran belum diizinkan untuk perangkat atau akun ini. Hubungi Ketua Posyandu atau periksa tab lain.",
+                                        icon = Icons.Outlined.Lock,
+                                        tone = BadgeTone.NEUTRAL,
+                                        modifier = Modifier.testTag("kader_empty_roles_notice"),
+                                        action = {
+                                            Button(
+                                                onClick = onRefreshRoles,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("kader_retry_load_roles_button"),
+                                            ) {
+                                                Text("Muat Ulang Peran dari Host")
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+
+                            if (canOpenMeasurementQueue) {
+                                item {
+                                    PosMawarGroupTitle("Formulir Pengukuran Terpisah")
+                                }
+                                item {
+                                    PosMawarMenuRow(
+                                        title = "Pengukuran Tinggi Badan (cm)",
+                                        subtitle = "Pilih peserta dari antrean pengukuran untuk mencatat tinggi badan.",
+                                        icon = Icons.Outlined.Straighten,
+                                        onClick = { directOpenForModule(KaderWorkModule.PENGUKURAN.moduleKey) },
+                                        testTag = "kader_quick_height_measurement",
+                                    )
+                                }
+                                item {
+                                    PosMawarMenuRow(
+                                        title = "Pengukuran Berat Badan (kg)",
+                                        subtitle = "Pilih peserta dari antrean pengukuran untuk mencatat berat badan.",
+                                        icon = Icons.Outlined.MonitorWeight,
+                                        onClick = { directOpenForModule(KaderWorkModule.PENGUKURAN.moduleKey) },
+                                        testTag = "kader_quick_weight_measurement",
+                                    )
+                                }
+                                item {
+                                    PosMawarMenuRow(
+                                        title = "Pengukuran Lingkar Kepala (cm)",
+                                        subtitle = "Pilih peserta bayi/balita dari antrean untuk mencatat lingkar kepala.",
+                                        icon = Icons.Outlined.HealthAndSafety,
+                                        onClick = { directOpenForModule(KaderWorkModule.PENGUKURAN.moduleKey) },
+                                        testTag = "kader_quick_head_circ_measurement",
+                                    )
+                                }
+                            }
                         }
-                    } else if (!authState.isLoadingKaderRoles) {
-                        item {
-                            PosMawarStatusNotice(
-                                title = "Belum Ada Peran Tersedia",
-                                message = "Pastikan perangkat ini aktif dan diizinkan oleh Ketua Posyandu di Host, lalu muat ulang.",
-                                icon = Icons.Outlined.Lock,
-                                tone = BadgeTone.NEUTRAL,
-                                modifier = Modifier.testTag("kader_empty_roles_notice"),
-                                action = {
-                                    Button(
-                                        onClick = onRefreshRoles,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                            .testTag("kader_retry_load_roles_button"),
-                                    ) {
-                                        Text("Muat Ulang Peran dari Host")
-                                    }
-                                },
-                            )
+
+                        KaderHubTab.PELAYANAN -> {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "Pelayanan",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.testTag("kader_section_title_pelayanan"),
+                                    )
+                                    Text(
+                                        text = "Kelola pencatatan pelayanan Posyandu, katalog pelayanan, serta tindak lanjut peserta.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            if (serviceRoles.isNotEmpty()) {
+                                items(serviceRoles, key = { it.moduleKey }) { roleOption ->
+                                    val isSelected = authState.selectedKaderModuleKey == roleOption.moduleKey
+                                    PosMawarRoleCard(
+                                        title = roleOption.title,
+                                        description = roleOption.subtitle,
+                                        icon = iconForKaderModule(roleOption.moduleKey),
+                                        onClick = { directOpenForModule(roleOption.moduleKey) },
+                                        highlighted = isSelected,
+                                        testTag = "kader_role_card_${roleOption.moduleKey.lowercase()}",
+                                    )
+                                }
+                            } else if (!authState.isLoadingKaderRoles) {
+                                item {
+                                    PosMawarStatusNotice(
+                                        title = "Akses Pelayanan Belum Aktif",
+                                        message = "Peran Pelayanan belum diizinkan untuk perangkat atau akun ini. Hubungi Ketua Posyandu atau periksa tab lain.",
+                                        icon = Icons.Outlined.Lock,
+                                        tone = BadgeTone.NEUTRAL,
+                                        modifier = Modifier.testTag("kader_empty_service_roles_notice"),
+                                        action = {
+                                            Button(
+                                                onClick = onRefreshRoles,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("kader_retry_load_roles_button"),
+                                            ) {
+                                                Text("Muat Ulang Peran dari Host")
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+
+                            if (canManageServiceCatalog || canViewFollowUps) {
+                                item {
+                                    PosMawarGroupTitle("Pengelolaan Pelayanan")
+                                }
+                            }
+                            if (canManageServiceCatalog) {
+                                item {
+                                    PosMawarMenuRow(
+                                        title = "Katalog Pelayanan Posyandu",
+                                        subtitle = "Lihat daftar jenis pelayanan, edukasi, dan produk/PMT.",
+                                        icon = Icons.Outlined.MedicalServices,
+                                        onClick = onOpenServiceCatalog,
+                                        testTag = "kader_menu_service_catalog",
+                                    )
+                                }
+                            }
+                            if (canViewFollowUps) {
+                                item {
+                                    PosMawarMenuRow(
+                                        title = "Daftar Tindak Lanjut",
+                                        subtitle = "Pantau kunjungan rumah, jadwal ulang, dan rujukan.",
+                                        icon = Icons.AutoMirrored.Outlined.Assignment,
+                                        onClick = onOpenFollowUpDashboard,
+                                        testTag = "kader_menu_followups",
+                                    )
+                                }
+                            }
+                        }
+
+                        KaderHubTab.KUNJUNGAN -> {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "Kunjungan",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.testTag("kader_section_title_kunjungan"),
+                                    )
+                                    Text(
+                                        text = "Kelola pendaftaran kunjungan sesi aktif, pindai QR peserta, dan data peserta/keluarga.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            if (visitRoles.isNotEmpty()) {
+                                items(visitRoles, key = { it.moduleKey }) { roleOption ->
+                                    val isSelected = authState.selectedKaderModuleKey == roleOption.moduleKey
+                                    PosMawarRoleCard(
+                                        title = roleOption.title,
+                                        description = roleOption.subtitle,
+                                        icon = iconForKaderModule(roleOption.moduleKey),
+                                        onClick = { directOpenForModule(roleOption.moduleKey) },
+                                        highlighted = isSelected,
+                                        testTag = "kader_role_card_${roleOption.moduleKey.lowercase()}",
+                                    )
+                                }
+                            } else if (!authState.isLoadingKaderRoles) {
+                                item {
+                                    PosMawarStatusNotice(
+                                        title = "Akses Kunjungan Belum Aktif",
+                                        message = "Peran Pendaftaran Kunjungan belum diizinkan untuk perangkat atau akun ini. Hubungi Ketua Posyandu atau periksa tab lain.",
+                                        icon = Icons.Outlined.Lock,
+                                        tone = BadgeTone.NEUTRAL,
+                                        modifier = Modifier.testTag("kader_empty_visit_roles_notice"),
+                                        action = {
+                                            Button(
+                                                onClick = onRefreshRoles,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("kader_retry_load_roles_button"),
+                                            ) {
+                                                Text("Muat Ulang Peran dari Host")
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+
+                            if (canRegisterVisit || canViewParticipants || canViewFamilies) {
+                                item {
+                                    PosMawarGroupTitle("Pengelolaan Kunjungan & Peserta")
+                                }
+                            }
+                            if (canRegisterVisit) {
+                                item {
+                                    PosMawarMenuRow(
+                                        title = "Pindai QR Peserta",
+                                        subtitle = "Temukan peserta cepat dan daftarkan kunjungan sesi aktif.",
+                                        icon = Icons.Outlined.QrCodeScanner,
+                                        onClick = onOpenQrScanner,
+                                        testTag = "kader_menu_qr_scanner",
+                                    )
+                                }
+                            }
+                            if (canViewParticipants) {
+                                item {
+                                    PosMawarMenuRow(
+                                        title = "Daftar Peserta Posyandu",
+                                        subtitle = "Cari data peserta dan riwayat kunjungannya.",
+                                        icon = Icons.Outlined.PeopleOutline,
+                                        onClick = onOpenParticipants,
+                                        testTag = "kader_menu_participants",
+                                    )
+                                }
+                            }
+                            if (canViewFamilies) {
+                                item {
+                                    PosMawarMenuRow(
+                                        title = "Data Keluarga",
+                                        subtitle = "Lihat daftar keluarga binaan Posyandu.",
+                                        icon = Icons.Outlined.Groups,
+                                        onClick = onOpenFamilies,
+                                        testTag = "kader_menu_families",
+                                    )
+                                }
+                            }
                         }
                     }
 

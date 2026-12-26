@@ -323,7 +323,7 @@ fun VisitSummaryScreen(
 
                     item {
                         Text(
-                            text = "Layanan Diberikan (${summary.servicesProvided.size})",
+                            text = "Pelayanan Diberikan (${summary.servicesProvided.size})",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(top = 4.dp),
@@ -341,7 +341,7 @@ fun VisitSummaryScreen(
                     if (summary.servicesNotProvidedOrDeferred.isNotEmpty()) {
                         item {
                             Text(
-                                text = "Layanan Ditunda / Tidak Diberikan (${summary.servicesNotProvidedOrDeferred.size})",
+                                text = "Pelayanan Ditunda / Tidak Diberikan (${summary.servicesNotProvidedOrDeferred.size})",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(top = 4.dp),

@@ -391,7 +391,7 @@ fun QueueScreen(
                                                         modifier = Modifier.size(18.dp),
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
-                                                    Text("Ringkasan Layanan")
+                                                    Text("Ringkasan Pelayanan")
                                                 }
                                             }
                                             if (canManageServiceCatalog) {
@@ -408,7 +408,7 @@ fun QueueScreen(
                                                         modifier = Modifier.size(18.dp),
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
-                                                    Text("Katalog Layanan")
+                                                    Text("Katalog Pelayanan")
                                                 }
                                             }
                                         }
@@ -859,7 +859,7 @@ private fun StationQueueItemCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Isi Layanan Posyandu")
+                    Text("Isi Pelayanan Posyandu")
                 }
             }
 
@@ -880,7 +880,7 @@ private fun StationQueueItemCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Lihat Layanan Kunjungan")
+                    Text("Lihat Pelayanan Kunjungan")
                 }
             }
         }

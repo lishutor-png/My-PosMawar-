@@ -110,6 +110,89 @@ class PosMawarReportRepository(
                 )
             }
 
+        // Bangun 3 kumpulan baris terpisah untuk ekspor Excel (.xlsx): PENGUKURAN, PELAYANAN, KUNJUNGAN
+        // Seluruh nilai yang tidak tersedia dibiarkan kosong "" (tidak pernah mengarang data).
+        fun matchesCommonFilters(
+            dateIso: String,
+            sessionId: String?,
+            kaderUserId: String?,
+            searchableFields: List<String>,
+        ): Boolean {
+            val matchDate = (fromBound == null || dateIso >= fromBound) &&
+                (toBound == null || dateIso <= toBound)
+            val matchSession = filter.sessionId.isNullOrBlank() || sessionId == filter.sessionId
+            val matchKader = filter.kaderUserId.isNullOrBlank() || kaderUserId == filter.kaderUserId
+            val matchSearch = trimmedQuery.isEmpty() || searchableFields.any {
+                it.lowercase(Locale.ROOT).contains(trimmedQuery)
+            }
+            return matchDate && matchSession && matchKader && matchSearch
+        }
+
+        val measurementExportRows = buildMeasurementExportRows(
+            items = measurements,
+            participants = participantsById,
+            sessions = sessionsById,
+            users = usersById,
+        ).filter { (row, sessionId, kaderId) ->
+            matchesCommonFilters(
+                dateIso = row.measurementDate,
+                sessionId = sessionId,
+                kaderUserId = kaderId,
+                searchableFields = listOf(
+                    row.participantName,
+                    row.participantCode,
+                    row.kaderDisplayName,
+                    row.sessionLabel,
+                    row.notes,
+                    row.otherMeasurements,
+                ),
+            )
+        }.map { it.first }
+
+        val serviceExportRows = buildServiceExportRows(
+            items = services,
+            participants = participantsById,
+            sessions = sessionsById,
+            users = usersById,
+        ).filter { (row, sessionId, kaderId) ->
+            matchesCommonFilters(
+                dateIso = row.serviceDate,
+                sessionId = sessionId,
+                kaderUserId = kaderId,
+                searchableFields = listOf(
+                    row.participantName,
+                    row.participantCode,
+                    row.kaderDisplayName,
+                    row.sessionLabel,
+                    row.serviceType,
+                    row.serviceDetail,
+                    row.notes,
+                ),
+            )
+        }.map { it.first }
+
+        val visitExportRows = buildVisitExportRows(
+            items = visits,
+            participants = participantsById,
+            sessions = sessionsById,
+            users = usersById,
+        ).filter { (row, sessionId, kaderId) ->
+            matchesCommonFilters(
+                dateIso = row.visitDate,
+                sessionId = sessionId,
+                kaderUserId = kaderId,
+                searchableFields = listOf(
+                    row.participantName,
+                    row.participantCode,
+                    row.kaderDisplayName,
+                    row.sessionLabel,
+                    row.visitType,
+                    row.resultOrNotes,
+                    row.extraNotes,
+                ),
+            )
+        }.map { it.first }
+
         ReportSnapshot(
             posyanduName = identity.namaPosyandu.ifBlank { "PosMawar Posyandu" },
             posyanduAddress = identity.fullAddressSummary.ifBlank { identity.regionSummary },
@@ -120,6 +203,9 @@ class PosMawarReportRepository(
             rows = finalRows,
             sessionOptions = sessionOptions,
             kaderOptions = kaderOptions,
+            measurementExportRows = measurementExportRows,
+            serviceExportRows = serviceExportRows,
+            visitExportRows = visitExportRows,
         )
     }
 
@@ -284,7 +370,7 @@ class PosMawarReportRepository(
             d.detailKey.replace('_', ' ') to "${d.detailValue}$unitSuffix"
         }
         val details = buildList {
-            if (!svc.serviceName.isNullOrBlank()) add("Layanan" to svc.serviceName)
+            if (!svc.serviceName.isNullOrBlank()) add("Pelayanan" to svc.serviceName)
             if (!svc.serviceDescription.isNullOrBlank()) add("Deskripsi" to svc.serviceDescription)
             if (!svc.productName.isNullOrBlank()) {
                 val qty = svc.productQuantity?.let { " (${trimNumber(it)} ${svc.productUnit.orEmpty()})".trim() }.orEmpty()
@@ -439,6 +525,200 @@ class PosMawarReportRepository(
         }
     }
 
+    private fun buildMeasurementExportRows(
+        items: List<MeasurementEntity>,
+        participants: Map<String, ParticipantEntity>,
+        sessions: Map<String, PosyanduSessionEntity>,
+        users: Map<String, UserEntity>,
+    ): List<Triple<MeasurementExportRow, String?, String?>> {
+        val grouped = items.groupBy { it.measurementGroupId?.takeIf { id -> id.isNotBlank() } ?: it.measurementId }
+        return grouped.values
+            .sortedByDescending { rows -> rows.maxOfOrNull { it.measuredAt.takeIf { ts -> ts > 0L } ?: it.recordedAt } ?: 0L }
+            .map { rows ->
+                val head = rows.maxByOrNull { it.measuredAt.takeIf { ts -> ts > 0L } ?: it.recordedAt } ?: rows.first()
+                val p = participants[head.participantId]
+                val s = head.sessionId?.let { sessions[it] }
+                val kaderId = head.recordedByUserId ?: head.createdByUserId
+                val occurredAt = head.measuredAt.takeIf { it > 0L } ?: head.recordedAt
+
+                fun findNumeric(vararg types: String): String {
+                    val m = rows.firstOrNull { r -> types.any { t -> r.measurementType.equals(t, ignoreCase = true) } }
+                    return m?.valueNumeric?.let { trimNumber(it) }.orEmpty()
+                }
+
+                val heightCm = findNumeric(
+                    DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM,
+                    "HEIGHT",
+                    "TINGGI_BADAN",
+                    "LENGTH",
+                    "PANJANG_BADAN",
+                )
+                val weightKg = findNumeric(
+                    DatabaseConstants.MeasurementType.WEIGHT_KG,
+                    "WEIGHT",
+                    "BERAT_BADAN",
+                )
+                val headCircCm = findNumeric(
+                    DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM,
+                    "HEAD_CIRCUMFERENCE",
+                    "LINGKAR_KEPALA",
+                )
+                val lilaCm = findNumeric(
+                    DatabaseConstants.MeasurementType.LILA_CM,
+                    "LILA",
+                )
+                val bpSys = findNumeric(
+                    DatabaseConstants.MeasurementType.BP_SYSTOLIC_MMHG,
+                    "BP_SYSTOLIC",
+                    "TEKANAN_DARAH_SISTOLIK",
+                )
+                val bpDia = findNumeric(
+                    DatabaseConstants.MeasurementType.BP_DIASTOLIC_MMHG,
+                    "BP_DIASTOLIC",
+                    "TEKANAN_DARAH_DIASTOLIK",
+                )
+                val bpText = when {
+                    bpSys.isNotEmpty() && bpDia.isNotEmpty() -> "$bpSys/$bpDia"
+                    bpSys.isNotEmpty() -> bpSys
+                    bpDia.isNotEmpty() -> bpDia
+                    else -> ""
+                }
+                val glucose = findNumeric(
+                    DatabaseConstants.MeasurementType.BLOOD_GLUCOSE_MG_DL,
+                    "BLOOD_GLUCOSE",
+                    "GULA_DARAH",
+                )
+
+                val knownTypes = setOf(
+                    DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM, "HEIGHT", "TINGGI_BADAN", "LENGTH", "PANJANG_BADAN",
+                    DatabaseConstants.MeasurementType.WEIGHT_KG, "WEIGHT", "BERAT_BADAN",
+                    DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM, "HEAD_CIRCUMFERENCE", "LINGKAR_KEPALA",
+                    DatabaseConstants.MeasurementType.LILA_CM, "LILA",
+                    DatabaseConstants.MeasurementType.BP_SYSTOLIC_MMHG, "BP_SYSTOLIC", "TEKANAN_DARAH_SISTOLIK",
+                    DatabaseConstants.MeasurementType.BP_DIASTOLIC_MMHG, "BP_DIASTOLIC", "TEKANAN_DARAH_DIASTOLIK",
+                    DatabaseConstants.MeasurementType.BLOOD_GLUCOSE_MG_DL, "BLOOD_GLUCOSE", "GULA_DARAH",
+                )
+                val otherParts = rows
+                    .filter { r -> !knownTypes.any { t -> r.measurementType.equals(t, ignoreCase = true) } }
+                    .mapNotNull { r ->
+                        val valText = r.valueNumeric?.let { "${trimNumber(it)} ${r.unit}".trim() }
+                            ?: r.valueText?.trim().orEmpty()
+                        if (valText.isEmpty()) null else "${measurementTypeLabel(r.measurementType)}: $valText"
+                    }
+                val notes = rows.mapNotNull { it.notes?.trim()?.takeIf(String::isNotEmpty) }.distinct().joinToString("; ")
+                val incomplete = rows.any { it.valueNumeric == null && it.valueText.isNullOrBlank() }
+
+                Triple(
+                    MeasurementExportRow(
+                        measurementDate = formatIsoDate(occurredAt),
+                        sessionLabel = formatSessionLabel(s),
+                        participantCode = p?.participantCode.orEmpty(),
+                        participantName = p?.fullName.orEmpty(),
+                        participantCategoryLabel = p?.primaryCategory?.let { formatCategoryLabel(it).takeIf { lbl -> lbl != "-" } }.orEmpty(),
+                        heightCm = heightCm,
+                        weightKg = weightKg,
+                        headCircumferenceCm = headCircCm,
+                        lilaCm = lilaCm,
+                        bloodPressure = bpText,
+                        bloodGlucose = glucose,
+                        otherMeasurements = otherParts.joinToString("; "),
+                        kaderDisplayName = kaderId?.let { users[it]?.fullName }.orEmpty(),
+                        statusLabel = if (incomplete) "Belum Lengkap" else statusDisplayLabel(head.recordStatus),
+                        notes = notes,
+                    ),
+                    head.sessionId,
+                    kaderId,
+                )
+            }
+    }
+
+    private fun buildServiceExportRows(
+        items: List<ServiceWithDetails>,
+        participants: Map<String, ParticipantEntity>,
+        sessions: Map<String, PosyanduSessionEntity>,
+        users: Map<String, UserEntity>,
+    ): List<Triple<ServiceExportRow, String?, String?>> {
+        return items
+            .sortedByDescending { it.service.providedAt }
+            .map { swd ->
+                val svc = swd.service
+                val p = participants[svc.participantId]
+                val s = svc.sessionId?.let { sessions[it] }
+                val kaderId = svc.providedByUserId ?: svc.createdByUserId
+                val detailParts = buildList {
+                    if (!svc.serviceName.isNullOrBlank()) add(svc.serviceName.trim())
+                    if (!svc.serviceDescription.isNullOrBlank()) add(svc.serviceDescription.trim())
+                    if (!svc.productName.isNullOrBlank()) {
+                        val qty = svc.productQuantity?.let { " (${trimNumber(it)} ${svc.productUnit.orEmpty()})".trim() }.orEmpty()
+                        add("Produk/PMT: ${svc.productName.trim()}$qty")
+                    }
+                    swd.details.filter { !it.isDeleted }.forEach { d ->
+                        val unitSuffix = d.unit?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                        add("${d.detailKey.replace('_', ' ')}: ${d.detailValue}$unitSuffix")
+                    }
+                }
+                val noteParts = buildList {
+                    if (!svc.notProvidedReason.isNullOrBlank()) add("Alasan tidak diberikan: ${svc.notProvidedReason.trim()}")
+                    if (!svc.deferralReason.isNullOrBlank()) add("Alasan ditunda: ${svc.deferralReason.trim()}")
+                    if (!svc.followUpNotes.isNullOrBlank()) add("Tindak lanjut: ${svc.followUpNotes.trim()}")
+                    if (!svc.notes.isNullOrBlank()) add(svc.notes.trim())
+                }
+                Triple(
+                    ServiceExportRow(
+                        serviceDate = formatIsoDate(svc.providedAt),
+                        sessionLabel = formatSessionLabel(s),
+                        participantCode = p?.participantCode.orEmpty(),
+                        participantName = p?.fullName.orEmpty(),
+                        participantCategoryLabel = p?.primaryCategory?.let { formatCategoryLabel(it).takeIf { lbl -> lbl != "-" } }.orEmpty(),
+                        serviceType = svc.serviceType.replace('_', ' '),
+                        serviceDetail = detailParts.joinToString("; "),
+                        kaderDisplayName = users[kaderId]?.fullName ?: svc.providerNameSnapshot.orEmpty(),
+                        statusLabel = statusDisplayLabel(svc.serviceStatus),
+                        notes = noteParts.joinToString("; "),
+                    ),
+                    svc.sessionId,
+                    kaderId,
+                )
+            }
+    }
+
+    private fun buildVisitExportRows(
+        items: List<VisitEntity>,
+        participants: Map<String, ParticipantEntity>,
+        sessions: Map<String, PosyanduSessionEntity>,
+        users: Map<String, UserEntity>,
+    ): List<Triple<VisitExportRow, String?, String?>> {
+        return items
+            .sortedByDescending { it.arrivedAt }
+            .map { v ->
+                val p = participants[v.participantId]
+                val s = sessions[v.sessionId]
+                val kaderId = v.registeredByUserId ?: v.createdByUserId
+                val stageLabel = DatabaseConstants.VisitStage.displayLabel(v.currentStage)
+                val resultText = buildList {
+                    add("Tahap: $stageLabel")
+                    if (!v.completionNote.isNullOrBlank()) add(v.completionNote.trim())
+                }.joinToString("; ")
+                Triple(
+                    VisitExportRow(
+                        visitDate = formatIsoDate(v.arrivedAt),
+                        sessionLabel = formatSessionLabel(s),
+                        participantCode = p?.participantCode.orEmpty(),
+                        participantName = p?.fullName.orEmpty(),
+                        participantCategoryLabel = p?.primaryCategory?.let { formatCategoryLabel(it).takeIf { lbl -> lbl != "-" } }.orEmpty(),
+                        visitType = v.categoryAtVisit.takeIf { it.isNotBlank() }?.let { formatCategoryLabel(it).takeIf { lbl -> lbl != "-" } ?: it }.orEmpty(),
+                        queueNumber = "#${v.queueNumber}",
+                        resultOrNotes = resultText,
+                        kaderDisplayName = kaderId?.let { users[it]?.fullName }.orEmpty(),
+                        statusLabel = DatabaseConstants.VisitStatus.displayLabel(v.visitStatus),
+                        extraNotes = v.notes?.trim().orEmpty(),
+                    ),
+                    v.sessionId,
+                    kaderId,
+                )
+            }
+    }
+
     private fun formatIsoDate(epochMs: Long): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(epochMs))
     }
@@ -452,20 +732,28 @@ class PosMawarReportRepository(
     }
 
     private fun measurementTypeLabel(type: String): String = when (type.uppercase(Locale.ROOT)) {
-        "WEIGHT", "BERAT_BADAN" -> "Berat Badan"
-        "HEIGHT", "TINGGI_BADAN" -> "Tinggi Badan"
+        "WEIGHT", "BERAT_BADAN", DatabaseConstants.MeasurementType.WEIGHT_KG -> "Berat Badan"
+        "HEIGHT", "TINGGI_BADAN", DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM -> "Tinggi Badan"
         "LENGTH", "PANJANG_BADAN" -> "Panjang Badan"
-        "HEAD_CIRCUMFERENCE", "LINGKAR_KEPALA" -> "Lingkar Kepala"
-        "LILA" -> "LiLA"
-        "BP_SYSTOLIC", "TEKANAN_DARAH_SISTOLIK" -> "TD Sistolik"
-        "BP_DIASTOLIC", "TEKANAN_DARAH_DIASTOLIK" -> "TD Diastolik"
-        "BLOOD_GLUCOSE", "GULA_DARAH" -> "Gula Darah"
+        "HEAD_CIRCUMFERENCE", "LINGKAR_KEPALA", DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM -> "Lingkar Kepala"
+        "LILA", DatabaseConstants.MeasurementType.LILA_CM -> "LiLA"
+        "BP_SYSTOLIC", "TEKANAN_DARAH_SISTOLIK", DatabaseConstants.MeasurementType.BP_SYSTOLIC_MMHG -> "TD Sistolik"
+        "BP_DIASTOLIC", "TEKANAN_DARAH_DIASTOLIK", DatabaseConstants.MeasurementType.BP_DIASTOLIC_MMHG -> "TD Diastolik"
+        "BLOOD_GLUCOSE", "GULA_DARAH", DatabaseConstants.MeasurementType.BLOOD_GLUCOSE_MG_DL -> "Gula Darah"
+        DatabaseConstants.MeasurementType.HEIGHT_METHOD -> "Metode Ukur"
+        DatabaseConstants.MeasurementType.MEASUREMENT_POSITION -> "Posisi Ukur"
+        DatabaseConstants.MeasurementType.BLOOD_GLUCOSE_TYPE -> "Jenis Gula Darah"
+        DatabaseConstants.MeasurementType.AGE_AT_MEASUREMENT_MONTHS -> "Usia (bulan)"
         else -> type.replace('_', ' ')
     }
 
     private fun statusDisplayLabel(status: String): String = when (status.uppercase(Locale.ROOT)) {
+        "ACTIVE" -> "Tersimpan"
+        "CORRECTED" -> "Dikoreksi"
         "DRAFT" -> "Draf (Belum Lengkap)"
-        "FINAL", "COMPLETED", "SELESAI" -> "Selesai"
+        "FINAL", "COMPLETED", "SELESAI", "PROVIDED" -> "Selesai"
+        "NOT_PROVIDED" -> "Tidak Diberikan"
+        "DEFERRED" -> "Ditunda"
         "OPEN", "TERBUKA" -> "Terbuka"
         "SCHEDULED", "TERJADWAL" -> "Terjadwal"
         "IN_PROGRESS", "BERJALAN" -> "Berjalan"

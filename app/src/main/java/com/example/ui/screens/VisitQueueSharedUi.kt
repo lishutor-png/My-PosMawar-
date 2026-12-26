@@ -416,7 +416,7 @@ fun VisitStageProgressStepper(
         DatabaseConstants.VisitStage.REGISTRATION to "Daftar",
         DatabaseConstants.VisitStage.MEASUREMENT to "Ukur",
         DatabaseConstants.VisitStage.EXAMINATION to "Periksa",
-        DatabaseConstants.VisitStage.SERVICE to "Layanan",
+        DatabaseConstants.VisitStage.SERVICE to "Pelayanan",
         DatabaseConstants.VisitStage.COMPLETED to "Selesai",
     )
     val activeOrder = DatabaseConstants.VisitStage.stageOrder(currentStage)

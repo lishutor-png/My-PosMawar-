@@ -122,6 +122,25 @@ data class ParticipantMeasurementHistoryBundle(
     val comparison: MeasurementComparisonSummary?,
 )
 
+data class SingleMetricRecordSummary(
+    val measurementId: String,
+    val visitId: String,
+    val sessionCode: String,
+    val sessionTitle: String,
+    val measuredAtEpochMs: Long,
+    val valueNumeric: Double,
+    val unit: String,
+    val recordedByName: String?,
+    val notes: String? = null,
+    val statusLabel: String = "Tersimpan",
+)
+
+data class ParticipantSingleMeasurementHistories(
+    val heightHistory: List<SingleMetricRecordSummary> = emptyList(),
+    val weightHistory: List<SingleMetricRecordSummary> = emptyList(),
+    val headCircumferenceHistory: List<SingleMetricRecordSummary> = emptyList(),
+)
+
 data class SaveMeasurementOutcome(
     val record: MeasurementRecordSummary,
     val visitDetail: VisitDetailBundle,
@@ -453,7 +472,9 @@ class MeasurementManager(
             }
 
             val existingForVisit = db.examinationDao().getMeasurementsForVisit(visit.visitId)
-            if (existingForVisit.isNotEmpty()) {
+            val alreadyCompletedFull = existingForVisit.isNotEmpty() &&
+                measurementStation.queueStatus == DatabaseConstants.StationQueueStatus.COMPLETED
+            if (alreadyCompletedFull) {
                 throw VisitConflictException(
                     code = "MEASUREMENT_ALREADY_EXISTS",
                     message = "Pengukuran untuk kunjungan ini sudah pernah disimpan. Gunakan fitur Koreksi Pengukuran jika ingin mengubah.",
@@ -486,7 +507,8 @@ class MeasurementManager(
 
             val parsed = requireNotNull(validation.parsedValues)
             acknowledgedWarnings = if (parsed.confirmExtremeAcknowledged) validation.technicalWarnings else emptyList()
-            savedGroupId = IdGenerator.newPermanentId("mgrp")
+            savedGroupId = existingForVisit.firstNotNullOfOrNull { it.measurementGroupId?.takeIf(String::isNotBlank) }
+                ?: IdGenerator.newPermanentId("mgrp")
 
             val ageCalc = if (parsed.formGroup == MeasurementFormGroup.BAYI_BALITA) {
                 MeasurementValidationEngine.calculateAgeAtDate(participant.birthDate, now)
@@ -510,7 +532,32 @@ class MeasurementManager(
                 correctedByUserId = null,
                 version = 1L,
             )
-            entities.forEach { db.examinationDao().insertMeasurement(it) }
+            if (existingForVisit.isEmpty()) {
+                entities.forEach { db.examinationDao().insertMeasurement(it) }
+            } else {
+                // Jika sebelumnya ada input modular satuan (TB/BB/LK), perbarui metrik yg sama tanpa duplikasi baris
+                val existingByType = existingForVisit.associateBy { it.measurementType }
+                entities.forEach { candidate ->
+                    val existing = existingByType[candidate.measurementType]
+                    if (existing != null) {
+                        db.examinationDao().updateMeasurement(
+                            existing.copy(
+                                measurementGroupId = savedGroupId,
+                                valueNumeric = candidate.valueNumeric,
+                                valueText = candidate.valueText,
+                                unit = candidate.unit,
+                                notes = candidate.notes ?: existing.notes,
+                                updatedAt = now,
+                                updatedByUserId = actor.user.userId,
+                                confirmExtremeAcknowledged = candidate.confirmExtremeAcknowledged,
+                                version = existing.version + 1L,
+                            ),
+                        )
+                    } else {
+                        db.examinationDao().insertMeasurement(candidate)
+                    }
+                }
+            }
 
             val summaryText = buildCompactAuditText(parsed)
             db.activityDao().insertVisitEvent(
@@ -797,6 +844,284 @@ class MeasurementManager(
             actorSessionToken = actorSessionToken,
             measurementIdOrGroupId = resolvedGroupId,
             actorDeviceId = actorDeviceId,
+        )
+    }
+
+    /**
+     * Menyimpan satu jenis pengukuran mandiri (mis. Tinggi Badan, Berat Badan, atau Lingkar Kepala)
+     * ke tabel `measurements` tanpa menimpa maupun menghapus jenis pengukuran lain pada kunjungan yang sama.
+     */
+    suspend fun saveSingleMeasurement(
+        actorSessionToken: String,
+        visitId: String,
+        measurementType: String,
+        valueNumeric: Double,
+        unit: String,
+        notes: String? = null,
+        extraTextMetrics: Map<String, String> = emptyMap(),
+        actorDeviceId: String? = null,
+    ): SingleMetricRecordSummary {
+        val cleanType = measurementType.trim().uppercase(Locale.ROOT)
+        val cleanUnit = unit.trim()
+        require(cleanType.isNotEmpty() && cleanUnit.isNotEmpty()) {
+            "Jenis dan satuan pengukuran wajib diisi."
+        }
+        require(valueNumeric.isFinite() && valueNumeric > 0.0) {
+            "Nilai pengukuran harus berupa angka positif yang valid."
+        }
+
+        val actor = userAuthManager.requireValidActorWithPermission(
+            sessionToken = actorSessionToken,
+            requiredPermission = PosMawarPermission.MEASUREMENTS_CREATE,
+            expectedDeviceId = actorDeviceId,
+        )
+        val resolvedDeviceId = actorDeviceId?.trim()?.takeIf { it.isNotEmpty() } ?: actor.session.deviceId
+        val db = databaseController.hostDatabase
+        val now = clock()
+        val cleanNotes = notes?.trim()?.takeIf { it.isNotEmpty() }
+
+        lateinit var savedId: String
+        var savedMeasuredAt = now
+        var savedStatusLabel = "Tersimpan"
+        lateinit var sessionCode: String
+        lateinit var sessionTitle: String
+
+        db.withTransaction {
+            val visit = db.activityDao().getActiveVisitById(visitId)
+                ?: throw EntityNotFoundException("Kunjungan tidak ditemukan. Pengukuran wajib terhubung ke kunjungan aktif.")
+            val canonicalVisitStatus = DatabaseConstants.VisitStatus.normalizeCanonical(visit.visitStatus)
+            if (canonicalVisitStatus == DatabaseConstants.VisitStatus.CANCELLED) {
+                throw VisitConflictException(
+                    code = "VISIT_CANCELLED",
+                    message = "Pengukuran tidak dapat ditambahkan pada kunjungan yang dibatalkan.",
+                )
+            }
+            val session = db.activityDao().getActiveSessionById(visit.sessionId)
+                ?: throw EntityNotFoundException("Sesi Posyandu tidak ditemukan.")
+            if (!DatabaseConstants.SessionStatus.isOpenLike(session.status)) {
+                throw VisitConflictException(
+                    code = "SESSION_NOT_OPEN",
+                    message = "Pengukuran hanya dapat disimpan pada sesi berstatus Terbuka (OPEN).",
+                )
+            }
+            sessionCode = session.sessionCode
+            sessionTitle = session.title
+
+            val existingForVisit = db.examinationDao().getMeasurementsForVisit(visit.visitId)
+            val groupId = existingForVisit.firstNotNullOfOrNull { it.measurementGroupId?.takeIf(String::isNotBlank) }
+                ?: IdGenerator.newPermanentId("mgrp")
+            val existingSameType = existingForVisit.firstOrNull {
+                it.measurementType.equals(cleanType, ignoreCase = true)
+            }
+
+            if (existingSameType != null) {
+                val nextVersion = existingSameType.version + 1L
+                db.examinationDao().updateMeasurement(
+                    existingSameType.copy(
+                        valueNumeric = valueNumeric,
+                        unit = cleanUnit,
+                        notes = cleanNotes ?: existingSameType.notes,
+                        recordStatus = DatabaseConstants.MeasurementRecordStatus.CORRECTED,
+                        correctedAt = now,
+                        correctedByUserId = actor.user.userId,
+                        updatedAt = now,
+                        updatedByUserId = actor.user.userId,
+                        version = nextVersion,
+                    ),
+                )
+                savedId = existingSameType.measurementId
+                savedMeasuredAt = existingSameType.measuredAt.takeIf { it > 0L } ?: now
+                savedStatusLabel = "Diperbarui"
+                db.syncSecurityDao().insertAuditLog(
+                    AuditLogEntity(
+                        auditId = IdGenerator.newPermanentId("aud"),
+                        tableName = "measurements",
+                        recordId = savedId,
+                        action = DatabaseConstants.AuditAction.MEASUREMENT_CORRECTED,
+                        actorUserId = actor.user.userId,
+                        actorDeviceId = resolvedDeviceId,
+                        summary = "Pembaruan modular $cleanType=$valueNumeric $cleanUnit pada kunjungan #${visit.queueNumber}.",
+                        previousVersion = existingSameType.version,
+                        newVersion = nextVersion,
+                        createdAt = now,
+                    ),
+                )
+            } else {
+                savedId = IdGenerator.newPermanentId("msr")
+                savedMeasuredAt = now
+                db.examinationDao().insertMeasurement(
+                    MeasurementEntity(
+                        measurementId = savedId,
+                        visitId = visit.visitId,
+                        participantId = visit.participantId,
+                        measurementType = cleanType,
+                        valueNumeric = valueNumeric,
+                        valueText = null,
+                        unit = cleanUnit,
+                        recordedAt = now,
+                        recordedByUserId = actor.user.userId,
+                        isDeleted = false,
+                        createdAt = now,
+                        updatedAt = now,
+                        createdByUserId = actor.user.userId,
+                        updatedByUserId = actor.user.userId,
+                        version = 1L,
+                        sessionId = session.sessionId,
+                        measurementGroupId = groupId,
+                        categoryAtMeasurement = visit.categoryAtVisit,
+                        deviceId = resolvedDeviceId,
+                        measuredAt = now,
+                        notes = cleanNotes,
+                        recordStatus = DatabaseConstants.MeasurementRecordStatus.ACTIVE,
+                    ),
+                )
+                db.syncSecurityDao().insertAuditLog(
+                    AuditLogEntity(
+                        auditId = IdGenerator.newPermanentId("aud"),
+                        tableName = "measurements",
+                        recordId = savedId,
+                        action = DatabaseConstants.AuditAction.MEASUREMENT_CREATED,
+                        actorUserId = actor.user.userId,
+                        actorDeviceId = resolvedDeviceId,
+                        summary = "Input modular $cleanType=$valueNumeric $cleanUnit pada kunjungan #${visit.queueNumber}.",
+                        previousVersion = null,
+                        newVersion = 1L,
+                        createdAt = now,
+                    ),
+                )
+            }
+
+            // Opsional: simpan metadata teks pendamping (mis. metode ukur TB/PB) tanpa menyentuh metrik lain
+            extraTextMetrics.forEach { (metaType, metaValue) ->
+                val cleanMetaType = metaType.trim().uppercase(Locale.ROOT)
+                val cleanMetaValue = metaValue.trim()
+                if (cleanMetaType.isNotEmpty() && cleanMetaValue.isNotEmpty()) {
+                    val existingMeta = existingForVisit.firstOrNull {
+                        it.measurementType.equals(cleanMetaType, ignoreCase = true)
+                    }
+                    if (existingMeta != null) {
+                        db.examinationDao().updateMeasurement(
+                            existingMeta.copy(
+                                valueText = cleanMetaValue,
+                                updatedAt = now,
+                                updatedByUserId = actor.user.userId,
+                                version = existingMeta.version + 1L,
+                            ),
+                        )
+                    } else {
+                        db.examinationDao().insertMeasurement(
+                            MeasurementEntity(
+                                measurementId = IdGenerator.newPermanentId("msr"),
+                                visitId = visit.visitId,
+                                participantId = visit.participantId,
+                                measurementType = cleanMetaType,
+                                valueNumeric = null,
+                                valueText = cleanMetaValue,
+                                unit = "kode",
+                                recordedAt = now,
+                                recordedByUserId = actor.user.userId,
+                                isDeleted = false,
+                                createdAt = now,
+                                updatedAt = now,
+                                createdByUserId = actor.user.userId,
+                                updatedByUserId = actor.user.userId,
+                                version = 1L,
+                                sessionId = session.sessionId,
+                                measurementGroupId = groupId,
+                                categoryAtMeasurement = visit.categoryAtVisit,
+                                deviceId = resolvedDeviceId,
+                                measuredAt = now,
+                                notes = null,
+                                recordStatus = DatabaseConstants.MeasurementRecordStatus.ACTIVE,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+        return SingleMetricRecordSummary(
+            measurementId = savedId,
+            visitId = visitId,
+            sessionCode = sessionCode,
+            sessionTitle = sessionTitle,
+            measuredAtEpochMs = savedMeasuredAt,
+            valueNumeric = valueNumeric,
+            unit = cleanUnit,
+            recordedByName = actor.user.fullName,
+            notes = cleanNotes,
+            statusLabel = savedStatusLabel,
+        )
+    }
+
+    /**
+     * Mengambil riwayat pengukuran peserta yang sudah dipisah berdasarkan jenisnya:
+     * Tinggi Badan (cm), Berat Badan (kg), dan Lingkar Kepala (cm).
+     */
+    suspend fun getParticipantSingleMeasurementHistories(
+        actorSessionToken: String,
+        participantId: String,
+        actorDeviceId: String? = null,
+    ): ParticipantSingleMeasurementHistories {
+        userAuthManager.requireValidActorWithPermission(
+            sessionToken = actorSessionToken,
+            requiredPermission = PosMawarPermission.MEASUREMENTS_VIEW,
+            expectedDeviceId = actorDeviceId,
+        )
+        val db = databaseController.hostDatabase
+        val allRows = db.examinationDao().getMeasurementsForParticipant(participantId)
+            .sortedByDescending { it.measuredAt.takeIf { ts -> ts > 0L } ?: it.recordedAt }
+        if (allRows.isEmpty()) return ParticipantSingleMeasurementHistories()
+
+        val userMap = db.managementDao().getAllNonDeletedUsers().associateBy { it.userId }
+        val sessionCache = mutableMapOf<String, PosyanduSessionEntity?>()
+
+        suspend fun toSingleItem(row: MeasurementEntity): SingleMetricRecordSummary? {
+            val numeric = row.valueNumeric ?: return null
+            val sid = row.sessionId.orEmpty()
+            val session = if (sid.isNotEmpty()) {
+                sessionCache.getOrPut(sid) { db.activityDao().getActiveSessionById(sid) }
+            } else {
+                null
+            }
+            return SingleMetricRecordSummary(
+                measurementId = row.measurementId,
+                visitId = row.visitId,
+                sessionCode = session?.sessionCode ?: "-",
+                sessionTitle = session?.title ?: "Sesi Posyandu",
+                measuredAtEpochMs = row.measuredAt.takeIf { it > 0L } ?: row.recordedAt,
+                valueNumeric = numeric,
+                unit = row.unit,
+                recordedByName = row.recordedByUserId?.let { userMap[it]?.fullName ?: it },
+                notes = row.notes,
+                statusLabel = DatabaseConstants.MeasurementRecordStatus.displayLabel(row.recordStatus),
+            )
+        }
+
+        val height = allRows.filter {
+            it.measurementType.equals(DatabaseConstants.MeasurementType.LENGTH_OR_HEIGHT_CM, ignoreCase = true) ||
+                it.measurementType.equals("HEIGHT", ignoreCase = true) ||
+                it.measurementType.equals("TINGGI_BADAN", ignoreCase = true) ||
+                it.measurementType.equals("LENGTH", ignoreCase = true) ||
+                it.measurementType.equals("PANJANG_BADAN", ignoreCase = true)
+        }.mapNotNull { toSingleItem(it) }
+
+        val weight = allRows.filter {
+            it.measurementType.equals(DatabaseConstants.MeasurementType.WEIGHT_KG, ignoreCase = true) ||
+                it.measurementType.equals("WEIGHT", ignoreCase = true) ||
+                it.measurementType.equals("BERAT_BADAN", ignoreCase = true)
+        }.mapNotNull { toSingleItem(it) }
+
+        val headCirc = allRows.filter {
+            it.measurementType.equals(DatabaseConstants.MeasurementType.HEAD_CIRCUMFERENCE_CM, ignoreCase = true) ||
+                it.measurementType.equals("HEAD_CIRCUMFERENCE", ignoreCase = true) ||
+                it.measurementType.equals("LINGKAR_KEPALA", ignoreCase = true)
+        }.mapNotNull { toSingleItem(it) }
+
+        return ParticipantSingleMeasurementHistories(
+            heightHistory = height,
+            weightHistory = weight,
+            headCircumferenceHistory = headCirc,
         )
     }
 

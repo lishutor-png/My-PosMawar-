@@ -46,46 +46,117 @@ object PosMawarReportExporter {
         }
     }
 
+    private val MEASUREMENT_SHEET_HEADERS = listOf(
+        "Tanggal Pengukuran",
+        "Sesi Posyandu",
+        "Kode Peserta",
+        "Nama Peserta",
+        "Kategori Peserta",
+        "Tinggi Badan (cm)",
+        "Berat Badan (kg)",
+        "Lingkar Kepala (cm)",
+        "LiLA (cm)",
+        "Tekanan Darah (mmHg)",
+        "Gula Darah (mg/dL)",
+        "Data Pengukuran Lain",
+        "Petugas / Kader",
+        "Status",
+        "Catatan",
+    )
+
+    private val SERVICE_SHEET_HEADERS = listOf(
+        "Tanggal Pelayanan",
+        "Sesi Posyandu",
+        "Kode Peserta",
+        "Nama Peserta",
+        "Kategori Peserta",
+        "Jenis Pelayanan",
+        "Detail Pelayanan",
+        "Petugas / Kader",
+        "Status",
+        "Keterangan Pelayanan",
+    )
+
+    private val VISIT_SHEET_HEADERS = listOf(
+        "Tanggal Kunjungan",
+        "Sesi Posyandu",
+        "Kode Peserta",
+        "Nama Peserta",
+        "Kategori Peserta",
+        "Jenis Kunjungan",
+        "No. Antrean",
+        "Hasil / Catatan Kunjungan",
+        "Petugas / Kader",
+        "Status",
+        "Keterangan Tambahan",
+    )
+
     fun exportXlsx(snapshot: ReportSnapshot): ByteArray {
-        val summarySheet = SpreadsheetSheet(
-            name = "Ringkasan",
-            headers = listOf("Keterangan", "Nilai"),
-            rows = listOf(
-                listOf("Nama Posyandu", snapshot.posyanduName),
-                listOf("Alamat / Wilayah", snapshot.posyanduAddress.ifBlank { "-" }),
-                listOf("Periode Laporan", snapshot.periodLabel),
-                listOf("Filter Jenis Kegiatan", snapshot.filter.activityType.label),
-                listOf("Tanggal Dibuat", formatDateTime(snapshot.generatedAtEpochMs)),
-                listOf("Peserta Unik Dilayani", snapshot.summary.uniqueParticipantsServed.toString()),
-                listOf("Total Kunjungan", snapshot.summary.totalVisits.toString()),
-                listOf("Total Pengukuran", snapshot.summary.totalMeasurements.toString()),
-                listOf("Total Pemeriksaan", snapshot.summary.totalExaminations.toString()),
-                listOf("Total Pelayanan", snapshot.summary.totalServices.toString()),
-                listOf("Total Tindak Lanjut", snapshot.summary.totalFollowUps.toString()),
-                listOf("Total Rujukan", snapshot.summary.totalReferrals.toString()),
-                listOf("Catatan Belum Lengkap", snapshot.summary.incompleteRecords.toString()),
-                listOf("Total Baris Laporan", snapshot.rows.size.toString()),
-            ),
-        )
-        val detailRows = snapshot.rows.map { row ->
+        val measurementRows = snapshot.measurementExportRows.map { r ->
             listOf(
-                row.dateIso,
-                row.activityType.label,
-                row.sessionLabel,
-                row.participantCode,
-                row.participantName,
-                row.participantCategoryLabel,
-                row.kaderDisplayName,
-                row.statusLabel,
-                row.summaryLine,
+                r.measurementDate,
+                r.sessionLabel,
+                r.participantCode,
+                r.participantName,
+                r.participantCategoryLabel,
+                r.heightCm,
+                r.weightKg,
+                r.headCircumferenceCm,
+                r.lilaCm,
+                r.bloodPressure,
+                r.bloodGlucose,
+                r.otherMeasurements,
+                r.kaderDisplayName,
+                r.statusLabel,
+                r.notes,
             )
         }
-        val activitySheet = SpreadsheetSheet(
-            name = "Riwayat Kegiatan",
-            headers = ACTIVITY_HEADERS,
-            rows = detailRows,
+        val serviceRows = snapshot.serviceExportRows.map { r ->
+            listOf(
+                r.serviceDate,
+                r.sessionLabel,
+                r.participantCode,
+                r.participantName,
+                r.participantCategoryLabel,
+                r.serviceType,
+                r.serviceDetail,
+                r.kaderDisplayName,
+                r.statusLabel,
+                r.notes,
+            )
+        }
+        val visitRows = snapshot.visitExportRows.map { r ->
+            listOf(
+                r.visitDate,
+                r.sessionLabel,
+                r.participantCode,
+                r.participantName,
+                r.participantCategoryLabel,
+                r.visitType,
+                r.queueNumber,
+                r.resultOrNotes,
+                r.kaderDisplayName,
+                r.statusLabel,
+                r.extraNotes,
+            )
+        }
+
+        val measurementSheet = SpreadsheetSheet(
+            name = "PENGUKURAN",
+            headers = MEASUREMENT_SHEET_HEADERS,
+            rows = measurementRows,
         )
-        return XlsxCodec.writeXlsx(listOf(summarySheet, activitySheet))
+        val serviceSheet = SpreadsheetSheet(
+            name = "PELAYANAN",
+            headers = SERVICE_SHEET_HEADERS,
+            rows = serviceRows,
+        )
+        val visitSheet = SpreadsheetSheet(
+            name = "KUNJUNGAN",
+            headers = VISIT_SHEET_HEADERS,
+            rows = visitRows,
+        )
+        return XlsxCodec.writeXlsx(listOf(measurementSheet, serviceSheet, visitSheet))
     }
 
     fun exportCsv(snapshot: ReportSnapshot): ByteArray {

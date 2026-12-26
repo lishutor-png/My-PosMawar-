@@ -367,7 +367,7 @@ fun KetuaHubScreen(
                 }
                 item {
                     PosMawarMenuRow(
-                        title = "Katalog Layanan Posyandu",
+                        title = "Katalog Pelayanan Posyandu",
                         subtitle = "Atur layanan, edukasi, dan produk/PMT per kelompok sasaran.",
                         icon = Icons.Outlined.MedicalServices,
                         onClick = guarded(PosMawarPermission.SERVICES_VIEW, onOpenServiceCatalog),

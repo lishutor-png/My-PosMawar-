@@ -85,6 +85,51 @@ data class ReportActivityRow(
     val detailFields: List<Pair<String, String>>,
 )
 
+data class MeasurementExportRow(
+    val measurementDate: String,
+    val sessionLabel: String,
+    val participantCode: String,
+    val participantName: String,
+    val participantCategoryLabel: String,
+    val heightCm: String,
+    val weightKg: String,
+    val headCircumferenceCm: String,
+    val lilaCm: String,
+    val bloodPressure: String,
+    val bloodGlucose: String,
+    val otherMeasurements: String,
+    val kaderDisplayName: String,
+    val statusLabel: String,
+    val notes: String,
+)
+
+data class ServiceExportRow(
+    val serviceDate: String,
+    val sessionLabel: String,
+    val participantCode: String,
+    val participantName: String,
+    val participantCategoryLabel: String,
+    val serviceType: String,
+    val serviceDetail: String,
+    val kaderDisplayName: String,
+    val statusLabel: String,
+    val notes: String,
+)
+
+data class VisitExportRow(
+    val visitDate: String,
+    val sessionLabel: String,
+    val participantCode: String,
+    val participantName: String,
+    val participantCategoryLabel: String,
+    val visitType: String,
+    val queueNumber: String,
+    val resultOrNotes: String,
+    val kaderDisplayName: String,
+    val statusLabel: String,
+    val extraNotes: String,
+)
+
 data class ReportSnapshot(
     val posyanduName: String,
     val posyanduAddress: String,
@@ -95,4 +140,7 @@ data class ReportSnapshot(
     val rows: List<ReportActivityRow>,
     val sessionOptions: List<ReportFilterOption>,
     val kaderOptions: List<ReportFilterOption>,
+    val measurementExportRows: List<MeasurementExportRow> = emptyList(),
+    val serviceExportRows: List<ServiceExportRow> = emptyList(),
+    val visitExportRows: List<VisitExportRow> = emptyList(),
 )

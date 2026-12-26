@@ -101,7 +101,7 @@ fun ServiceFormScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = if (isEditing) "Koreksi Layanan" else "Meja Layanan Posyandu",
+                        text = if (isEditing) "Koreksi Pelayanan" else "Meja Pelayanan Posyandu",
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -124,7 +124,7 @@ fun ServiceFormScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Category,
-                                contentDescription = "Kelola Katalog Layanan",
+                                contentDescription = "Kelola Katalog Pelayanan",
                             )
                         }
                     }
@@ -187,7 +187,7 @@ fun ServiceFormScreen(
                     item {
                         SessionAccessRequiredCard(
                             title = "Masuk Akun Kader Diperlukan",
-                            description = "Silakan masuk akun kader sebelum mencatat layanan Posyandu.",
+                            description = "Silakan masuk akun kader sebelum mencatat pelayanan Posyandu.",
                             actionLabel = "Masuk Akun",
                             onActionClick = onOpenUserLogin,
                         )
@@ -195,7 +195,7 @@ fun ServiceFormScreen(
                 } else if (ctx == null && !uiState.isLoadingForm) {
                     item {
                         SessionEmptyStateCard(
-                            title = "Formulir Meja Layanan Tidak Tersedia",
+                            title = "Formulir Meja Pelayanan Tidak Tersedia",
                             description = "Data kunjungan tidak dapat dimuat dari Host.",
                         )
                     }
@@ -226,7 +226,7 @@ fun ServiceFormScreen(
                     if (ctx.existingServices.isNotEmpty()) {
                         item {
                             Text(
-                                text = "Layanan Tercatat pada Kunjungan Ini (${ctx.existingServices.size})",
+                                text = "Pelayanan Tercatat pada Kunjungan Ini (${ctx.existingServices.size})",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -264,7 +264,7 @@ fun ServiceFormScreen(
                                 ) {
                                     Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Selesaikan Meja Layanan & Kunjungan")
+                                    Text("Selesaikan Meja Pelayanan & Kunjungan")
                                 }
                             }
                         }
@@ -287,18 +287,18 @@ fun ServiceFormScreen(
                         item {
                             val blockingText = when {
                                 !ctx.examinationCompleted ->
-                                    "Tahap Pemeriksaan Kesehatan harus diselesaikan terlebih dahulu sebelum mencatat layanan di Meja Layanan."
+                                    "Tahap Pemeriksaan Kesehatan harus diselesaikan terlebih dahulu sebelum mencatat pelayanan di Meja Pelayanan."
                                 !DatabaseConstants.SessionStatus.isOpenLike(ctx.sessionStatus) ->
-                                    "Sesi berstatus ${DatabaseConstants.SessionStatus.displayLabel(ctx.sessionStatus)}. Layanan baru hanya dibuka pada sesi OPEN."
+                                    "Sesi berstatus ${DatabaseConstants.SessionStatus.displayLabel(ctx.sessionStatus)}. Pelayanan baru hanya dibuka pada sesi OPEN."
                                 ctx.currentStage != DatabaseConstants.VisitStage.SERVICE ->
                                     "Kunjungan saat ini berada di tahap ${DatabaseConstants.VisitStage.displayLabel(ctx.currentStage)}."
                                 ctx.activeLease == null ->
-                                    "Kunjungan belum diklaim pada Meja Layanan. Silakan klaim antrean terlebih dahulu."
+                                    "Kunjungan belum diklaim pada Meja Pelayanan. Silakan klaim antrean terlebih dahulu."
                                 else ->
-                                    "Kunjungan sedang diklaim oleh ${ctx.activeLease.userName}. Hanya pemegang klaim aktif yang dapat mencatat layanan."
+                                    "Kunjungan sedang diklaim oleh ${ctx.activeLease.userName}. Hanya pemegang klaim aktif yang dapat mencatat pelayanan."
                             }
                             SessionEmptyStateCard(
-                                title = "Menunggu Syarat Meja Layanan",
+                                title = "Menunggu Syarat Meja Pelayanan",
                                 description = blockingText,
                             )
                         }
@@ -326,7 +326,7 @@ fun ServiceFormScreen(
                                 ) {
                                     Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(if (isEditing) "Simpan Koreksi Layanan" else "Simpan Catatan Layanan")
+                                    Text(if (isEditing) "Simpan Koreksi Pelayanan" else "Simpan Catatan Pelayanan")
                                 }
 
                                 if (!isEditing && ctx.canComplete) {
@@ -404,7 +404,7 @@ private fun ServiceParticipantContextCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             ExamPairRow(
-                "Klaim Meja Layanan",
+                "Klaim Meja Pelayanan",
                 context.activeLease?.let { "${it.userName} (${it.stationLabel})" } ?: "Belum diklaim",
             )
             if (canViewHistory) {
@@ -417,7 +417,7 @@ private fun ServiceParticipantContextCard(
                 ) {
                     Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Lihat Riwayat Layanan Peserta")
+                    Text("Lihat Riwayat Pelayanan Peserta")
                 }
             }
         }
@@ -445,7 +445,7 @@ private fun ServiceFormInputCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Pencatatan Layanan ${ctx.categoryGroup.displayLabel}",
+                text = "Pencatatan Pelayanan ${ctx.categoryGroup.displayLabel}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = PosMawarThemeTokens.semantic.primaryText,
@@ -453,7 +453,7 @@ private fun ServiceFormInputCard(
 
             if (activeCatalogForParticipant.isNotEmpty()) {
                 Text(
-                    text = "Pilih dari Katalog Layanan (mengisi kolom tanpa menyimpan otomatis):",
+                    text = "Pilih dari Katalog Pelayanan (mengisi kolom tanpa menyimpan otomatis):",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -483,7 +483,7 @@ private fun ServiceFormInputCard(
             }
 
             Text(
-                text = "Jenis Pencatatan Layanan",
+                text = "Jenis Pencatatan Pelayanan",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -508,7 +508,7 @@ private fun ServiceFormInputCard(
             ExamTextField(
                 value = uiState.serviceNameInput,
                 onValueChange = viewModel::updateServiceName,
-                label = "Nama Layanan *",
+                label = "Nama Pelayanan *",
                 placeholder = "Mis. Edukasi Gizi Seimbang Balita",
                 enabled = !uiState.isSubmitting,
                 errorText = uiState.fieldErrors["serviceName"],
@@ -540,7 +540,7 @@ private fun ServiceFormInputCard(
                 ExamTextField(
                     value = uiState.notProvidedReasonInput,
                     onValueChange = viewModel::updateNotProvidedReason,
-                    label = "Alasan Layanan Tidak Diberikan *",
+                    label = "Alasan Pelayanan Tidak Diberikan *",
                     placeholder = "Wajib diisi minimal 3 karakter",
                     enabled = !uiState.isSubmitting,
                     minLines = 2,
@@ -731,7 +731,7 @@ private fun ServiceFormInputCard(
             ExamTextField(
                 value = uiState.notesInput,
                 onValueChange = viewModel::updateNotes,
-                label = "Catatan Layanan",
+                label = "Catatan Pelayanan",
                 placeholder = "Catatan umum pemberian layanan",
                 enabled = !uiState.isSubmitting,
                 minLines = 2,

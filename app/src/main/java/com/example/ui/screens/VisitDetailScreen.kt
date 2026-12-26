@@ -577,7 +577,7 @@ fun VisitDetailScreen(
                                     ) {
                                         Icon(Icons.Outlined.VolunteerActivism, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Isi Formulir Meja Layanan")
+                                        Text("Isi Formulir Meja Pelayanan")
                                     }
                                 }
                                 if (serviceCompleted && canViewService) {
@@ -590,7 +590,7 @@ fun VisitDetailScreen(
                                     ) {
                                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Lihat Layanan Kunjungan")
+                                        Text("Lihat Pelayanan Kunjungan")
                                     }
                                 }
                                 if (canViewServiceHistory) {
@@ -603,7 +603,7 @@ fun VisitDetailScreen(
                                     ) {
                                         Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Riwayat Layanan Peserta")
+                                        Text("Riwayat Pelayanan Peserta")
                                     }
                                 }
                             }

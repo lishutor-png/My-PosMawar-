@@ -252,7 +252,7 @@ fun SessionOperationalSummaryScreen(
                                 testTag = "op_metric_meas_exam",
                             )
                             OperationalMetricTile(
-                                label = "Layanan",
+                                label = "Pelayanan",
                                 value = "${summary.servicesProvidedCount}",
                                 subtitle = "Ditunda/Tdk diberi: ${summary.servicesNotProvidedOrDeferredCount}",
                                 tone = BadgeTone.DEMO,
