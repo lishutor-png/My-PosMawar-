@@ -35,6 +35,9 @@ data class PairingUiState(
     val pairingHistory: List<PairingHistoryItem> = emptyList(),
     val clientPairingState: ClientPairingUiSnapshot = ClientPairingUiSnapshot(),
     val isClientBusy: Boolean = false,
+    val isDiagnosingClientHost: Boolean = false,
+    val clientDiagnosticMessage: String? = null,
+    val clientDiagnosticIsError: Boolean = false,
     val hostFeedbackMessage: String? = null,
     val hostErrorMessage: String? = null,
 ) {
@@ -295,7 +298,13 @@ class PairingViewModel(
         customDeviceName: String? = null,
     ) {
         clientPollJob?.cancel()
-        _uiState.update { it.copy(isClientBusy = true) }
+        _uiState.update {
+            it.copy(
+                isClientBusy = true,
+                clientDiagnosticMessage = null,
+                clientDiagnosticIsError = false,
+            )
+        }
         clientPollJob = viewModelScope.launch {
             try {
                 when (val outcome = clientPairingRepository.startPairingFromQrText(rawQrText, customDeviceName)) {
@@ -309,6 +318,37 @@ class PairingViewModel(
                 }
             } finally {
                 _uiState.update { it.copy(isClientBusy = false) }
+            }
+        }
+    }
+
+    fun diagnoseClientHost(rawQrText: String) {
+        if (rawQrText.isBlank()) return
+        _uiState.update {
+            it.copy(
+                isDiagnosingClientHost = true,
+                clientDiagnosticMessage = "Menguji jaringan lokal, koneksi TCP, dan TLS SHA-256 ke Host…",
+                clientDiagnosticIsError = false,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val report = clientPairingRepository.diagnoseClientPairingTarget(rawQrText)
+                _uiState.update {
+                    it.copy(
+                        isDiagnosingClientHost = false,
+                        clientDiagnosticMessage = "${report.summaryTitle}\n${report.detailMessage}",
+                        clientDiagnosticIsError = !report.ok,
+                    )
+                }
+            } catch (ex: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isDiagnosingClientHost = false,
+                        clientDiagnosticMessage = "Gagal menjalankan diagnosa: ${ex.message ?: "kesalahan tidak diketahui"}",
+                        clientDiagnosticIsError = true,
+                    )
+                }
             }
         }
     }
@@ -353,6 +393,9 @@ class PairingViewModel(
 
     fun clearClientPairing() {
         clientPollJob?.cancel()
+        _uiState.update {
+            it.copy(clientDiagnosticMessage = null, clientDiagnosticIsError = false)
+        }
         viewModelScope.launch {
             clientPairingRepository.clearLocalPairingCredentials()
         }

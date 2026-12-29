@@ -52,7 +52,9 @@ class ClientPairingRepository(
     constructor(context: Context) : this(
         clientDatabase = PosMawarDatabaseManager.getInstance(context).clientDatabase,
         credentialStore = ClientSecureCredentialStore(context),
-    )
+    ) {
+        PinnedHttpsClientFactory.configureLocalNetworkContext(context.applicationContext)
+    }
 
     private val _uiState = MutableStateFlow(buildUiSnapshotFromStore())
     val uiState: StateFlow<ClientPairingUiSnapshot> = _uiState.asStateFlow()
@@ -131,7 +133,11 @@ class ClientPairingRepository(
             }
             return@withContext ClientPairingStepOutcome.Failed("TLS_PIN_MISMATCH", ex.message)
         } catch (ex: Exception) {
-            val msg = "Tidak dapat terhubung aman ke Host (${payload.ipAddress}:${payload.port}): ${ex.message ?: "jaringan tidak terjangkau"}"
+            val msg = PinnedHttpsClientFactory.formatConnectionFailureMessage(
+                targetIp = payload.ipAddress,
+                targetPort = payload.port,
+                ex = ex,
+            )
             _uiState.update { it.copy(isWaitingApproval = false, errorMessage = msg) }
             return@withContext ClientPairingStepOutcome.Failed("CONNECTION_FAILED", msg)
         }
@@ -163,6 +169,25 @@ class ClientPairingRepository(
             pollSecret = pollSecret,
             hostPayload = payload,
         )
+    }
+
+    suspend fun diagnoseClientPairingTarget(rawQrText: String): PairingDiagnosticReport = withContext(Dispatchers.IO) {
+        val now = clock()
+        when (val parsed = HostPairingQrCodec.parseAndValidate(rawQrText, nowEpochMs = now)) {
+            is HostQrParseResult.Invalid -> {
+                PairingDiagnosticReport(
+                    ok = false,
+                    summaryTitle = "QR Pairing tidak valid (${parsed.code.name})",
+                    detailMessage = parsed.reason,
+                    stepNetworkOk = false,
+                    stepTcpOk = false,
+                    stepTlsHealthOk = false,
+                )
+            }
+            is HostQrParseResult.Valid -> {
+                PinnedHttpsClientFactory.diagnoseHostReachability(parsed.payload)
+            }
+        }
     }
 
     suspend fun pollOnce(
@@ -406,7 +431,7 @@ class ClientPairingRepository(
             _uiState.update { it.copy(errorMessage = msg) }
             return@withContext Result.failure(ex)
         } catch (ex: Exception) {
-            val msg = "Tidak dapat menghubungi Host HTTPS di $cleanIp:$targetPort: ${ex.message ?: "jaringan tidak terjangkau"}"
+            val msg = PinnedHttpsClientFactory.formatConnectionFailureMessage(cleanIp, targetPort, ex)
             _uiState.update { it.copy(errorMessage = msg) }
             return@withContext Result.failure(ex)
         }

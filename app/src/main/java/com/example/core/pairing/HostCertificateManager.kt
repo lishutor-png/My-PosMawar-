@@ -104,7 +104,16 @@ class HostCertificateManager(
 
             val cert = ks.getCertificate(keyAlias) as? X509Certificate
                 ?: error("Sertifikat TLS Host tidak ditemukan dalam KeyStore.")
-            cert.checkValidity()
+            try {
+                cert.checkValidity()
+            } catch (_: java.security.cert.CertificateExpiredException) {
+                // Sertifikat memang sudah kedaluwarsa: izinkan regenerasi terkontrol.
+                storePassChars.fill('\u0000')
+                return@runCatching null
+            } catch (_: java.security.cert.CertificateNotYetValidException) {
+                // Jangan mengganti sertifikat & fingerprint saat jam perangkat Host melompat mundur sementara;
+                // pertahankan identitas TLS agar QR/pairing Client yang ada tetap cocok.
+            }
             val fingerprint = computeCertFingerprintSha256(cert)
             HostTlsMaterial(
                 keyStore = ks,

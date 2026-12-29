@@ -112,7 +112,7 @@ class PosMawarReusablePairingAndBulkQrPdfTest {
 
     private fun findFreePort(): Int = ServerSocket(0).use { it.localPort }
 
-    private fun buildHostStack(): Pair<LocalHostServerManager, HostPairingManager> {
+    private fun buildHostStack(bindHostOverride: String = "127.0.0.1"): Pair<LocalHostServerManager, HostPairingManager> {
         val identityStore = HostIdentityStore(context)
         val tlsFile = File(context.noBackupFilesDir, "test_reusable_tls_${UUID.randomUUID()}.p12")
         tempFiles.add(tlsFile)
@@ -154,7 +154,7 @@ class PosMawarReusablePairingAndBulkQrPdfTest {
             certificateManager = certMgr,
             pairingManager = pairingMgr,
             authValidator = pairingMgr,
-            bindHostOverride = "127.0.0.1",
+            bindHostOverride = bindHostOverride,
         )
         activeServerManager = serverMgr
         return serverMgr to pairingMgr
@@ -260,7 +260,12 @@ class PosMawarReusablePairingAndBulkQrPdfTest {
         assertTrue(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("::ffff:192.168.43.12"))
         assertTrue(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("[::ffff:10.0.0.5]"))
         assertTrue(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("192.168.1.25%wlan0"))
+        assertTrue(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("/192.168.0.12"))
+        assertTrue(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("::ffff:c0a8:000c"))
+        assertTrue(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("0:0:0:0:0:ffff:c0a8:c"))
+        assertEquals("192.168.0.12", LocalHostAuthGuard.normalizeHost("::ffff:c0a8:000c"))
         assertFalse(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("::ffff:8.8.8.8"))
+        assertFalse(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("::ffff:0808:0808"))
         assertFalse(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("8.8.8.8"))
         assertFalse(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("0.0.0.0"))
 
@@ -268,6 +273,57 @@ class PosMawarReusablePairingAndBulkQrPdfTest {
         assertTrue(LocalHostAuthGuard.isAllowedLocalSocketAddress("::"))
         assertTrue(LocalHostAuthGuard.isAllowedLocalSocketAddress("::ffff:192.168.43.1"))
         assertFalse(LocalHostAuthGuard.isAllowedLocalSocketAddress("1.1.1.1"))
+    }
+
+    @Test
+    fun `user reported live V2 QR payload parses cleanly with expected LAN IP, port, reusable flag, and cert pin`() {
+        val sampleLiveQr = "POSMAWAR:PAIR:V2:AHAKQAFTEJJWWM43PWJESVNJD2CEZ43I4MAD7O6H5MDRBX3OTS6VA635B3KERVSKHWQ35V3U23UBCHISISIW3P6JEOUKSNLPOE2IDQOZLJBXZI5ZPNKETTZ3"
+        val parsed = HostPairingQrCodec.parseAndValidate(sampleLiveQr, nowEpochMs = 1_798_541_000_000L)
+        assertTrue("Expected valid V2 QR parse, got $parsed", parsed is HostQrParseResult.Valid)
+        val payload = (parsed as HostQrParseResult.Valid).payload
+        assertEquals("192.168.0.179", payload.ipAddress)
+        assertEquals(8787, payload.port)
+        assertTrue(payload.reusable)
+        assertEquals(64, payload.certFingerprintSha256.length)
+        assertEquals(43, payload.inviteToken.length)
+    }
+
+    @Test
+    fun `Ktor HTTPS server bound to 0_0_0_0 displays real IP, passes 3-step diagnostics, and completes V2 pairing`(): Unit = runBlocking {
+        val (serverMgr, pairingMgr) = buildHostStack(bindHostOverride = "0.0.0.0")
+        val port = findFreePort()
+        val startRes = serverMgr.start(port)
+        assertTrue("Expected server start success on 0.0.0.0, got $startRes", startRes is HostServerStartResult.Started)
+        val snapshot = (startRes as HostServerStartResult.Started).snapshot
+        assertEquals("0.0.0.0", snapshot.bindHost)
+        assertEquals("127.0.0.1", snapshot.displayIpAddress)
+
+        val inv = pairingMgr.activateReusableInvitation("127.0.0.1", port)
+        assertTrue(inv.qrPayloadString.startsWith(HostPairingQrCodec.PREFIX_COMPACT_V2))
+
+        val client = buildClientRepo("HP Kader Wildcard Test")
+        val diagOk = client.diagnoseClientPairingTarget(inv.qrPayloadString)
+        assertTrue("Diagnostics should pass on 0.0.0.0 HTTPS server: ${diagOk.detailMessage}", diagOk.ok)
+        assertTrue(diagOk.stepTcpOk)
+        assertTrue(diagOk.stepTlsHealthOk)
+
+        val outcome = client.startPairingFromQrText(inv.qrPayloadString)
+        assertTrue("Expected WaitingHostApproval, got $outcome", outcome is ClientPairingStepOutcome.WaitingHostApproval)
+        val waiting = outcome as ClientPairingStepOutcome.WaitingHostApproval
+        pairingMgr.approveDeviceRequest(waiting.clientDeviceId)
+        val paired = client.pollOnce(waiting)
+        assertTrue("Expected Paired outcome, got $paired", paired is ClientPairingStepOutcome.Paired)
+
+        // Diagnostic against a closed port reports stepTcpOk=false clearly in Indonesian
+        val closedPort = findFreePort()
+        val unreachableQr = HostPairingQrCodec.encodeCompact(
+            (HostPairingQrCodec.parseAndValidate(inv.qrPayloadString, currentTimeMs.get()) as HostQrParseResult.Valid)
+                .payload.copy(port = closedPort),
+        )
+        val diagFail = client.diagnoseClientPairingTarget(unreachableQr)
+        assertFalse(diagFail.ok)
+        assertFalse(diagFail.stepTcpOk)
+        assertTrue(diagFail.detailMessage.contains("GAGAL"))
     }
 
     @Test

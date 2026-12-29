@@ -165,6 +165,7 @@ class LocalHostServerManager(
     private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var activeEngine: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
+    private var activeStorePassCopy: CharArray? = null
     private val activeConnections = AtomicInteger(0)
     private var networkObserverJob: Job? = null
 
@@ -251,7 +252,10 @@ class LocalHostServerManager(
             databaseHealth = dbHealth,
             networkState = network,
             displayIpAddress = if (current.isRunning) {
-                bindHostOverride ?: network.localIpAddress ?: current.displayIpAddress ?: current.bindHost?.takeUnless { it == "0.0.0.0" }
+                bindHostOverride?.trim()?.takeUnless { it.isEmpty() || it == "0.0.0.0" || it == "::" }
+                    ?: network.localIpAddress
+                    ?: current.displayIpAddress
+                    ?: current.bindHost?.takeUnless { it == "0.0.0.0" || it == "::" }
             } else {
                 network.localIpAddress
             },
@@ -368,7 +372,9 @@ class LocalHostServerManager(
             )
         }
 
-        val targetDisplayIp = bindHostOverride?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanOverride = bindHostOverride?.trim()?.takeIf { it.isNotEmpty() }
+        val explicitDisplayOverride = cleanOverride?.takeUnless { it == "0.0.0.0" || it == "::" }
+        val targetDisplayIp = explicitDisplayOverride
             ?: network.localIpAddress?.trim()?.takeIf { it.isNotEmpty() }
         val targetBindHost = resolveTargetBindHost(network)
         if (targetBindHost == null || targetDisplayIp == null) {
@@ -458,12 +464,13 @@ class LocalHostServerManager(
                 }
             }
             activeEngine = candidateEngine
+            activeStorePassCopy = storePassCopy
             val refreshedNetwork = networkStateProvider.refreshNow()
             val runningSnapshot = HostServerStatusSnapshot(
                 state = HostServerState.RUNNING,
                 hostId = hostId,
                 bindHost = targetBindHost,
-                displayIpAddress = bindHostOverride?.trim()?.takeIf { it.isNotEmpty() }
+                displayIpAddress = explicitDisplayOverride
                     ?: refreshedNetwork.localIpAddress
                     ?: targetDisplayIp,
                 port = requestedPort,
@@ -484,6 +491,8 @@ class LocalHostServerManager(
         } catch (t: Throwable) {
             runCatching { candidateEngine?.stop(100, 300) }
             activeEngine = null
+            storePassCopy.fill('\u0000')
+            activeStorePassCopy = null
             val isPortConflict = hasBindExceptionCause(t)
             val code = if (isPortConflict) {
                 HostServerErrorCode.PORT_IN_USE
@@ -505,7 +514,6 @@ class LocalHostServerManager(
             )
         } finally {
             tlsMaterial.clearPassword()
-            storePassCopy.fill('\u0000')
         }
     }
 
@@ -536,6 +544,8 @@ class LocalHostServerManager(
                 }
             }
         }
+        activeStorePassCopy?.fill('\u0000')
+        activeStorePassCopy = null
 
         val network = networkStateProvider.refreshNow()
         val stoppedSnapshot = HostServerStatusSnapshot(
@@ -594,7 +604,7 @@ class LocalHostServerManager(
     private fun resolveTargetBindHost(network: NetworkConnectivityState): String? {
         val overrideHost = bindHostOverride?.trim()?.takeIf { it.isNotEmpty() }
         if (overrideHost != null) {
-            return if (LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback(overrideHost)) {
+            return if (LocalHostAuthGuard.isAllowedLocalSocketAddress(overrideHost)) {
                 overrideHost
             } else {
                 null
@@ -2207,13 +2217,14 @@ class LocalHostServerManager(
     }
 
     companion object {
-        private const val SERVER_BIND_TIMEOUT_MS = 3500L
+        private const val SERVER_BIND_TIMEOUT_MS = 6000L
 
         @Volatile
         private var instance: LocalHostServerManager? = null
 
         fun getInstance(context: Context): LocalHostServerManager {
             val appCtx = context.applicationContext
+            com.example.core.pairing.PinnedHttpsClientFactory.configureLocalNetworkContext(appCtx)
             return instance ?: synchronized(this) {
                 instance ?: LocalHostServerManager(
                     databaseController = PosMawarDatabaseManager.getInstance(appCtx),

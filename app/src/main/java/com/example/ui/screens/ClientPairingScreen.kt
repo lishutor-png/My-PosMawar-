@@ -356,6 +356,12 @@ fun ClientPairingScreen(
                 item {
                     ClientQrScannerCard(
                         hasCameraPermission = hasCameraPermission,
+                        inlineErrorMessage = clientSnap.errorMessage,
+                        inlineStatusMessage = if (uiState.isClientBusy) {
+                            "Menghubungi Host HTTPS…"
+                        } else {
+                            clientSnap.statusMessage
+                        },
                         onRequestCameraPermission = {
                             permissionLauncher.launch(Manifest.permission.CAMERA)
                         },
@@ -382,6 +388,11 @@ fun ClientPairingScreen(
                         qrInput = manualQrInput,
                         onQrInputChange = { manualQrInput = it },
                         isBusy = uiState.isClientBusy,
+                        isDiagnosing = uiState.isDiagnosingClientHost,
+                        inlineErrorMessage = clientSnap.errorMessage,
+                        inlineStatusMessage = clientSnap.statusMessage,
+                        diagnosticMessage = uiState.clientDiagnosticMessage,
+                        diagnosticIsError = uiState.clientDiagnosticIsError,
                         onSubmit = {
                             lastScannedQr = manualQrInput
                             lastScanAtMs = System.currentTimeMillis()
@@ -389,6 +400,9 @@ fun ClientPairingScreen(
                                 rawQrText = manualQrInput,
                                 customDeviceName = customDeviceName.ifBlank { null },
                             )
+                        },
+                        onDiagnose = {
+                            viewModel.diagnoseClientHost(manualQrInput)
                         },
                     )
                 }
@@ -659,6 +673,8 @@ private fun WaitingApprovalCard(
 @Composable
 private fun ClientQrScannerCard(
     hasCameraPermission: Boolean,
+    inlineErrorMessage: String? = null,
+    inlineStatusMessage: String? = null,
     onRequestCameraPermission: () -> Unit,
     onQrDecoded: (String) -> Unit,
 ) {
@@ -728,6 +744,12 @@ private fun ClientQrScannerCard(
                     }
                 }
             }
+
+            if (!inlineErrorMessage.isNullOrBlank()) {
+                ClientFeedbackSurface(message = inlineErrorMessage, isError = true)
+            } else if (!inlineStatusMessage.isNullOrBlank()) {
+                ClientFeedbackSurface(message = inlineStatusMessage, isError = false)
+            }
         }
     }
 }
@@ -739,7 +761,13 @@ private fun ManualPairingCard(
     qrInput: String,
     onQrInputChange: (String) -> Unit,
     isBusy: Boolean,
+    isDiagnosing: Boolean = false,
+    inlineErrorMessage: String? = null,
+    inlineStatusMessage: String? = null,
+    diagnosticMessage: String? = null,
+    diagnosticIsError: Boolean = false,
     onSubmit: () -> Unit,
+    onDiagnose: () -> Unit = {},
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
@@ -778,13 +806,31 @@ private fun ManualPairingCard(
             )
             Button(
                 onClick = onSubmit,
-                enabled = qrInput.isNotBlank() && !isBusy,
+                enabled = qrInput.isNotBlank() && !isBusy && !isDiagnosing,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .testTag("client_submit_qr_button"),
             ) {
                 Text(if (isBusy) "Menghubungi Host HTTPS…" else "Kirim Permintaan Pairing (HTTPS)")
+            }
+            OutlinedButton(
+                onClick = onDiagnose,
+                enabled = qrInput.isNotBlank() && !isBusy && !isDiagnosing,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("client_diagnose_host_button"),
+            ) {
+                Text(if (isDiagnosing) "Menguji Koneksi…" else "Uji Koneksi ke Host")
+            }
+            if (!inlineErrorMessage.isNullOrBlank()) {
+                ClientFeedbackSurface(message = inlineErrorMessage, isError = true)
+            } else if (!inlineStatusMessage.isNullOrBlank()) {
+                ClientFeedbackSurface(message = inlineStatusMessage, isError = false)
+            }
+            if (!diagnosticMessage.isNullOrBlank()) {
+                ClientFeedbackSurface(message = diagnosticMessage, isError = diagnosticIsError)
             }
         }
     }

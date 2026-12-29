@@ -51,19 +51,38 @@ object LocalHostAuthGuard {
             (first == 192 && second == 168)
     }
 
-    private fun normalizeHost(rawHost: String?): String {
+    internal fun normalizeHost(rawHost: String?): String {
         var host = rawHost?.trim()?.lowercase().orEmpty()
+        if (host.startsWith("/")) {
+            host = host.removePrefix("/")
+        }
         if (host.startsWith("[") && host.endsWith("]")) {
             host = host.substring(1, host.length - 1)
         }
         host = host.substringBefore('%').trim()
-        // Unwrap IPv4-mapped IPv6 (contoh: ::ffff:192.168.43.12 atau 0:0:0:0:0:ffff:192.168.43.12)
-        if (host.startsWith("::ffff:")) {
-            host = host.removePrefix("::ffff:")
-        } else if (host.startsWith("0:0:0:0:0:ffff:")) {
-            host = host.removePrefix("0:0:0:0:0:ffff:")
+        // Unwrap IPv4-mapped IPv6 (dotted: ::ffff:192.168.43.12 atau hex: ::ffff:c0a8:2b0c)
+        val mappedSuffix = when {
+            host.startsWith("::ffff:") -> host.removePrefix("::ffff:")
+            host.startsWith("0:0:0:0:0:ffff:") -> host.removePrefix("0:0:0:0:0:ffff:")
+            else -> null
+        }
+        if (mappedSuffix != null) {
+            host = parseHexIpv4Pair(mappedSuffix) ?: mappedSuffix
         }
         return host
+    }
+
+    private fun parseHexIpv4Pair(value: String): String? {
+        val parts = value.split(':')
+        if (parts.size != 2) return null
+        val high = parts[0].toIntOrNull(16) ?: return null
+        val low = parts[1].toIntOrNull(16) ?: return null
+        if (high !in 0..0xFFFF || low !in 0..0xFFFF) return null
+        val b1 = (high ushr 8) and 0xFF
+        val b2 = high and 0xFF
+        val b3 = (low ushr 8) and 0xFF
+        val b4 = low and 0xFF
+        return "$b1.$b2.$b3.$b4"
     }
 
     fun isAllowedLocalIpv4OrLoopback(rawHost: String?): Boolean {
@@ -93,9 +112,17 @@ object LocalHostAuthGuard {
             val localHost = call.request.local.localHost
 
             if (!isAllowedLocalIpv4OrLoopback(remoteHost) || !isAllowedLocalSocketAddress(localHost)) {
+                val path = call.request.local.uri.substringBefore('?')
+                val normalizedRemote = normalizeHost(remoteHost).ifEmpty { "unknown" }
+                val normalizedLocal = normalizeHost(localHost).ifEmpty { "unknown" }
+                onAuthDenied?.invoke(
+                    path,
+                    normalizedRemote,
+                    "FORBIDDEN_NON_LOCAL_NETWORK (remote=$normalizedRemote, local=$normalizedLocal)",
+                )
                 val payload = JSONObject().apply {
                     put("error", "FORBIDDEN_NON_LOCAL_NETWORK")
-                    put("message", "Akses hanya diizinkan melalui jaringan lokal Host PosMawar.")
+                    put("message", "Akses hanya diizinkan melalui jaringan lokal Host PosMawar (remote: $normalizedRemote).")
                     put("apiVersion", HostServerConstants.API_VERSION)
                 }.toString()
                 call.respondText(
