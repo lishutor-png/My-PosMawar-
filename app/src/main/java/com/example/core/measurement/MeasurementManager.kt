@@ -96,6 +96,16 @@ data class MeasurementRecordSummary(
     val bpDisplayText: String,
     val bloodGlucoseDisplayText: String,
     val primarySummaryLine: String,
+    val correctionHistory: List<MeasurementCorrectionEntry> = emptyList(),
+)
+
+data class MeasurementCorrectionEntry(
+    val correctedAt: Long,
+    val correctedByUserId: String?,
+    val correctedByName: String,
+    val summary: String,
+    val previousVersion: Long?,
+    val newVersion: Long?,
 )
 
 data class MeasurementComparisonSummary(
@@ -1366,6 +1376,20 @@ class MeasurementManager(
                 bpDisplayText = bpText,
                 bloodGlucoseDisplayText = glucoseText,
                 primarySummaryLine = summaryParts.joinToString(" • ").ifEmpty { "Pengukuran tercatat" },
+                correctionHistory = db.syncSecurityDao()
+                    .getAuditLogsForRecord("measurements", groupId)
+                    .filter { it.action == DatabaseConstants.AuditAction.MEASUREMENT_CORRECTED }
+                    .sortedByDescending { it.createdAt }
+                    .map { log ->
+                        MeasurementCorrectionEntry(
+                            correctedAt = log.createdAt,
+                            correctedByUserId = log.actorUserId,
+                            correctedByName = log.actorUserId?.let { userMap[it]?.fullName ?: it } ?: "-",
+                            summary = log.summary,
+                            previousVersion = log.previousVersion,
+                            newVersion = log.newVersion,
+                        )
+                    },
             )
         }.sortedByDescending { it.measuredAt }
     }

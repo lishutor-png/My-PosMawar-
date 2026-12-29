@@ -38,7 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -74,21 +74,23 @@ import com.example.ui.theme.PosMawarThemeTokens
 import com.example.ui.viewmodel.UserAuthUiState
 
 /**
- * Tiga tab menu utama Kader Posyandu:
- * 1. Pengukuran (Tinggi Badan, Berat Badan, Lingkar Kepala, serta antrean pengukuran & pemeriksaan)
- * 2. Pelayanan (Pelayanan Posyandu, katalog pelayanan, tindak lanjut)
- * 3. Kunjungan (Pendaftaran kunjungan, pindai QR peserta, daftar peserta, data keluarga)
+ * Empat tab menu utama Kader Posyandu:
+ * 1. Pengukuran (Tinggi Badan, Berat Badan, Lingkar Kepala, serta antrean pengukuran)
+ * 2. Pemeriksaan (Antrean pemeriksaan kesehatan, keluhan, pengamatan kader)
+ * 3. Layanan (Layanan Posyandu, katalog layanan, tindak lanjut)
+ * 4. Kunjungan (Pendaftaran kunjungan, pindai QR peserta, daftar peserta, data keluarga)
  */
 enum class KaderHubTab(val label: String, val testTag: String) {
     PENGUKURAN("Pengukuran", "kader_tab_pengukuran"),
-    PELAYANAN("Pelayanan", "kader_tab_pelayanan"),
+    PEMERIKSAAN("Pemeriksaan", "kader_tab_pemeriksaan"),
+    PELAYANAN("Layanan", "kader_tab_pelayanan"),
     KUNJUNGAN("Kunjungan", "kader_tab_kunjungan"),
 }
 
 /**
- * Area Kader Posyandu dengan pemisahan 3 tab utama (Pengukuran, Pelayanan, Kunjungan):
+ * Area Kader Posyandu dengan pemisahan 4 tab utama (Pengukuran, Pemeriksaan, Layanan, Kunjungan):
  * - Bila perangkat belum terpairing/dipercaya Host: arahkan ke Pairing QR Host.
- * - Bila perangkat sudah dipercaya Host: tampilkan 3 tab terpisah dengan hanya menampilkan
+ * - Bila perangkat sudah dipercaya Host: tampilkan 4 tab terpisah dengan hanya menampilkan
  *   modul/peran yang diizinkan Host (RBAC default-deny tetap terjaga).
  * - Memilih peran langsung membuka modul kerja terkait melalui sesi Host yang tervalidasi.
  */
@@ -143,8 +145,10 @@ fun KaderHubScreen(
     }
 
     val measurementRoles = displayedRoles.filter {
-        val m = KaderWorkModule.fromKey(it.moduleKey)
-        m == KaderWorkModule.PENGUKURAN || m == KaderWorkModule.PEMERIKSAAN
+        KaderWorkModule.fromKey(it.moduleKey) == KaderWorkModule.PENGUKURAN
+    }
+    val examinationRoles = displayedRoles.filter {
+        KaderWorkModule.fromKey(it.moduleKey) == KaderWorkModule.PEMERIKSAAN
     }
     val serviceRoles = displayedRoles.filter {
         val m = KaderWorkModule.fromKey(it.moduleKey)
@@ -157,6 +161,7 @@ fun KaderHubScreen(
     val computedDefaultTab = when {
         initialTab != null -> initialTab
         measurementRoles.isNotEmpty() -> KaderHubTab.PENGUKURAN
+        examinationRoles.isNotEmpty() -> KaderHubTab.PEMERIKSAAN
         serviceRoles.isNotEmpty() -> KaderHubTab.PELAYANAN
         visitRoles.isNotEmpty() -> KaderHubTab.KUNJUNGAN
         else -> KaderHubTab.PENGUKURAN
@@ -169,6 +174,7 @@ fun KaderHubScreen(
     // arahkan ke tab pertama yang memiliki peran diizinkan agar tidak mendarat di tab kosong.
     LaunchedEffect(
         measurementRoles.size,
+        examinationRoles.size,
         serviceRoles.size,
         visitRoles.size,
         initialTab,
@@ -176,6 +182,7 @@ fun KaderHubScreen(
         if (!userChangedTab && initialTab == null) {
             selectedTab = when {
                 measurementRoles.isNotEmpty() -> KaderHubTab.PENGUKURAN
+                examinationRoles.isNotEmpty() -> KaderHubTab.PEMERIKSAAN
                 serviceRoles.isNotEmpty() -> KaderHubTab.PELAYANAN
                 visitRoles.isNotEmpty() -> KaderHubTab.KUNJUNGAN
                 else -> KaderHubTab.PENGUKURAN
@@ -207,6 +214,10 @@ fun KaderHubScreen(
         KaderWorkModule.fromKey(it.moduleKey) == KaderWorkModule.PENGUKURAN
     }
 
+    val canOpenExaminationQueue = examinationRoles.any {
+        KaderWorkModule.fromKey(it.moduleKey) == KaderWorkModule.PEMERIKSAAN
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -218,10 +229,11 @@ fun KaderHubScreen(
                     backTestTag = "kader_hub_back_button",
                 )
                 if (isPaired) {
-                    PrimaryTabRow(
+                    PrimaryScrollableTabRow(
                         selectedTabIndex = selectedTab.ordinal,
                         containerColor = MaterialTheme.colorScheme.surface,
                         contentColor = PosMawarThemeTokens.semantic.primaryText,
+                        edgePadding = 16.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("kader_hub_tab_row"),
@@ -239,6 +251,7 @@ fun KaderHubScreen(
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
+                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 },
@@ -559,18 +572,87 @@ fun KaderHubScreen(
                             }
                         }
 
+                        KaderHubTab.PEMERIKSAAN -> {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "Pemeriksaan",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.testTag("kader_section_title_pemeriksaan"),
+                                    )
+                                    Text(
+                                        text = "Catat keluhan, pengamatan kader, dan lihat atau koreksi hasil pemeriksaan peserta.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            if (examinationRoles.isNotEmpty()) {
+                                items(examinationRoles, key = { it.moduleKey }) { roleOption ->
+                                    val isSelected = authState.selectedKaderModuleKey == roleOption.moduleKey
+                                    PosMawarRoleCard(
+                                        title = roleOption.title,
+                                        description = roleOption.subtitle,
+                                        icon = iconForKaderModule(roleOption.moduleKey),
+                                        onClick = { directOpenForModule(roleOption.moduleKey) },
+                                        highlighted = isSelected,
+                                        testTag = "kader_role_card_${roleOption.moduleKey.lowercase()}",
+                                    )
+                                }
+                            } else if (!authState.isLoadingKaderRoles) {
+                                item {
+                                    PosMawarStatusNotice(
+                                        title = "Akses Pemeriksaan Belum Aktif",
+                                        message = "Peran Pemeriksaan belum diizinkan untuk perangkat atau akun ini. Hubungi Ketua Posyandu atau periksa tab lain.",
+                                        icon = Icons.Outlined.Lock,
+                                        tone = BadgeTone.NEUTRAL,
+                                        modifier = Modifier.testTag("kader_empty_examination_roles_notice"),
+                                        action = {
+                                            Button(
+                                                onClick = onRefreshRoles,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("kader_retry_load_roles_button"),
+                                            ) {
+                                                Text("Muat Ulang Peran dari Host")
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+
+                            if (canOpenExaminationQueue) {
+                                item {
+                                    PosMawarGroupTitle("Alur Pemeriksaan")
+                                }
+                                item {
+                                    PosMawarMenuRow(
+                                        title = "Buka Antrean Pemeriksaan",
+                                        subtitle = "Pilih peserta, isi formulir pemeriksaan, tinjau, lalu simpan ke Host.",
+                                        icon = Icons.Outlined.HealthAndSafety,
+                                        onClick = { directOpenForModule(KaderWorkModule.PEMERIKSAAN.moduleKey) },
+                                        testTag = "kader_quick_open_examination_queue",
+                                    )
+                                }
+                            }
+                        }
+
                         KaderHubTab.PELAYANAN -> {
                             item {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "Pelayanan",
+                                        text = "Layanan",
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.testTag("kader_section_title_pelayanan"),
                                     )
                                     Text(
-                                        text = "Kelola pencatatan pelayanan Posyandu, katalog pelayanan, serta tindak lanjut peserta.",
+                                        text = "Kelola pencatatan layanan Posyandu, katalog layanan, serta tindak lanjut peserta.",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -592,8 +674,8 @@ fun KaderHubScreen(
                             } else if (!authState.isLoadingKaderRoles) {
                                 item {
                                     PosMawarStatusNotice(
-                                        title = "Akses Pelayanan Belum Aktif",
-                                        message = "Peran Pelayanan belum diizinkan untuk perangkat atau akun ini. Hubungi Ketua Posyandu atau periksa tab lain.",
+                                        title = "Akses Layanan Belum Aktif",
+                                        message = "Peran Layanan belum diizinkan untuk perangkat atau akun ini. Hubungi Ketua Posyandu atau periksa tab lain.",
                                         icon = Icons.Outlined.Lock,
                                         tone = BadgeTone.NEUTRAL,
                                         modifier = Modifier.testTag("kader_empty_service_roles_notice"),
@@ -614,14 +696,14 @@ fun KaderHubScreen(
 
                             if (canManageServiceCatalog || canViewFollowUps) {
                                 item {
-                                    PosMawarGroupTitle("Pengelolaan Pelayanan")
+                                    PosMawarGroupTitle("Pengelolaan Layanan")
                                 }
                             }
                             if (canManageServiceCatalog) {
                                 item {
                                     PosMawarMenuRow(
-                                        title = "Katalog Pelayanan Posyandu",
-                                        subtitle = "Lihat daftar jenis pelayanan, edukasi, dan produk/PMT.",
+                                        title = "Katalog Layanan Posyandu",
+                                        subtitle = "Lihat daftar jenis layanan, edukasi, dan produk/PMT.",
                                         icon = Icons.Outlined.MedicalServices,
                                         onClick = onOpenServiceCatalog,
                                         testTag = "kader_menu_service_catalog",

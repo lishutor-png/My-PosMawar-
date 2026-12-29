@@ -434,7 +434,7 @@ private fun SessionFilterSection(
         val statusOptions: List<Pair<String?, String>> = listOf(
             null to "Semua Status",
             DatabaseConstants.SessionStatus.OPEN to "Berlangsung",
-            DatabaseConstants.SessionStatus.DRAFT to "Draf",
+            DatabaseConstants.SessionStatus.DRAFT to "Belum Dimulai",
             DatabaseConstants.SessionStatus.CLOSED to "Selesai",
             DatabaseConstants.SessionStatus.CANCELLED to "Dibatalkan",
         )

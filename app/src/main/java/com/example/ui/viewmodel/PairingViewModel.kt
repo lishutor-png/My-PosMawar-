@@ -113,43 +113,120 @@ class PairingViewModel(
     }
 
     fun generateHostInvitation() {
+        val active = _uiState.value.activeInvitation
+        when {
+            active != null && active.status == PairingInvitationStatus.ACTIVE -> refreshReusableInvitation()
+            active != null && active.status == PairingInvitationStatus.CANCELLED -> reopenRegistration()
+            else -> activateReusableInvitation()
+        }
+    }
+
+    fun activateReusableInvitation() {
         val status = serverManager.status.value
         val ip = status.displayIpAddress ?: status.bindHost
         if (!status.isRunning || ip.isNullOrBlank()) {
             _uiState.update {
                 it.copy(
-                    hostErrorMessage = "Server HTTPS Host belum berjalan. Aktifkan Server Host terlebih dahulu sebelum membuat QR pairing.",
+                    hostErrorMessage = "Server HTTPS Host belum berjalan. Aktifkan Server Host terlebih dahulu sebelum mengaktifkan QR Kader.",
                 )
             }
             return
         }
         viewModelScope.launch {
             runCatching {
-                pairingManager.generateInvitation(
+                pairingManager.activateReusableInvitation(
                     hostIp = ip,
                     port = status.port,
                 )
             }.onSuccess {
                 _uiState.update {
                     it.copy(
-                        hostFeedbackMessage = "QR Undangan Pairing baru dibuat dan berlaku selama 3 menit (sekali pakai).",
+                        hostFeedbackMessage = "QR Kader aktif dan dapat dipindai berulang kali oleh banyak perangkat Kader selama pendaftaran terbuka.",
                         hostErrorMessage = null,
                     )
                 }
             }.onFailure { ex ->
                 _uiState.update {
-                    it.copy(hostErrorMessage = ex.message ?: "Gagal membuat QR undangan pairing.")
+                    it.copy(hostErrorMessage = ex.message ?: "Gagal mengaktifkan QR Kader.")
+                }
+            }
+        }
+    }
+
+    fun refreshReusableInvitation() {
+        val status = serverManager.status.value
+        val ip = status.displayIpAddress ?: status.bindHost
+        if (!status.isRunning || ip.isNullOrBlank()) {
+            _uiState.update {
+                it.copy(
+                    hostErrorMessage = "Server HTTPS Host belum berjalan. Aktifkan Server Host terlebih dahulu sebelum memperbarui QR Kader.",
+                )
+            }
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                pairingManager.refreshReusableInvitation(
+                    hostIp = ip,
+                    port = status.port,
+                )
+            }.onSuccess {
+                _uiState.update {
+                    it.copy(
+                        hostFeedbackMessage = "QR Kader diperbarui. QR lama tidak lagi berlaku, sedangkan perangkat yang sudah terhubung tetap aktif.",
+                        hostErrorMessage = null,
+                    )
+                }
+            }.onFailure { ex ->
+                _uiState.update {
+                    it.copy(hostErrorMessage = ex.message ?: "Gagal memperbarui QR Kader.")
+                }
+            }
+        }
+    }
+
+    fun reopenRegistration() {
+        val status = serverManager.status.value
+        val ip = status.displayIpAddress ?: status.bindHost
+        if (!status.isRunning || ip.isNullOrBlank()) {
+            _uiState.update {
+                it.copy(
+                    hostErrorMessage = "Server HTTPS Host belum berjalan. Aktifkan Server Host terlebih dahulu untuk membuka kembali pendaftaran.",
+                )
+            }
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                pairingManager.reopenRegistration(
+                    hostIp = ip,
+                    port = status.port,
+                )
+            }.onSuccess {
+                _uiState.update {
+                    it.copy(
+                        hostFeedbackMessage = "Pendaftaran perangkat dibuka kembali dengan QR baru. QR sebelumnya tetap tidak berlaku.",
+                        hostErrorMessage = null,
+                    )
+                }
+            }.onFailure { ex ->
+                _uiState.update {
+                    it.copy(hostErrorMessage = ex.message ?: "Gagal membuka kembali pendaftaran perangkat.")
                 }
             }
         }
     }
 
     fun cancelHostInvitation() {
+        closeRegistration()
+    }
+
+    fun closeRegistration() {
         viewModelScope.launch {
-            pairingManager.cancelActiveInvitation()
+            pairingManager.closeRegistration()
             _uiState.update {
                 it.copy(
-                    hostFeedbackMessage = "QR Undangan Pairing aktif telah dibatalkan.",
+                    hostFeedbackMessage = "Pendaftaran perangkat ditutup. QR lama tidak dapat digunakan untuk pairing baru, dan perangkat yang sudah terhubung tetap aktif.",
                     hostErrorMessage = null,
                 )
             }

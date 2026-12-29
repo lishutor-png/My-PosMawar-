@@ -698,7 +698,7 @@ class PosyanduSessionManager(
             when (canonical) {
                 DatabaseConstants.SessionStatus.OPEN -> throw SessionConflictException(
                     code = "SESSION_ALREADY_OPEN",
-                    message = "Sesi '${existing.title}' sudah berstatus Berlangsung (Terbuka).",
+                    message = "Sesi '${existing.title}' sudah berstatus Berlangsung.",
                     blockingSessionId = existing.sessionId,
                 )
 

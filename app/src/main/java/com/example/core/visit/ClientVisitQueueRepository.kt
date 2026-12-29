@@ -131,6 +131,24 @@ class ClientVisitQueueRepository(
         parseVisitDetailResponse(resp, "Gagal membatalkan kunjungan.")
     }
 
+    suspend fun updateVisitDetails(
+        visitId: String,
+        notes: String?,
+        correctionReason: String,
+        expectedVersion: Long? = null,
+    ): RemoteCallOutcome<VisitDetailBundle> = withContext(Dispatchers.IO) {
+        val (deviceCreds, userSession) = requireBothCredentials()
+            ?: return@withContext RemoteCallOutcome.Error(401, "AUTH_REQUIRED", "Login diperlukan.")
+        val body = JSONObject().apply {
+            put("notes", notes ?: JSONObject.NULL)
+            put("correctionReason", correctionReason)
+            if (expectedVersion != null) put("expectedVersion", expectedVersion)
+        }.toString()
+        val resp = executePut(deviceCreds, "/visits/${encodeSegment(visitId)}", body, userSession.sessionToken)
+            ?: return@withContext RemoteCallOutcome.Error(0, "NETWORK_ERROR", "Host tidak terjangkau.")
+        parseVisitDetailResponse(resp, "Gagal memperbarui data kunjungan.")
+    }
+
     suspend fun getSessionQueues(sessionId: String): RemoteCallOutcome<SessionQueuesSnapshot> =
         withContext(Dispatchers.IO) {
             val (deviceCreds, userSession) = requireBothCredentials()
@@ -278,6 +296,23 @@ class ClientVisitQueueRepository(
         return runCatching {
             val client = PinnedHttpsClientFactory.buildPinnedClient(deviceCreds.pinnedCertFingerprintSha256)
             PinnedHttpsClientFactory.executePostJson(client, url, jsonBody, headers)
+        }.getOrNull()
+    }
+
+    private fun executePut(
+        deviceCreds: ClientCredentialRecord,
+        path: String,
+        jsonBody: String,
+        userToken: String,
+    ): PinnedHttpResponse? {
+        val url = "https://${deviceCreds.hostIp}:${deviceCreds.hostPort}${HostServerConstants.API_BASE_PATH}$path"
+        val headers = mapOf(
+            "Authorization" to "Bearer ${deviceCreds.accessToken}",
+            UserAuthAccountManager.HEADER_USER_SESSION_TOKEN to userToken,
+        )
+        return runCatching {
+            val client = PinnedHttpsClientFactory.buildPinnedClient(deviceCreds.pinnedCertFingerprintSha256)
+            PinnedHttpsClientFactory.executePutJson(client, url, jsonBody, headers)
         }.getOrNull()
     }
 

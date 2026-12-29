@@ -215,6 +215,7 @@ object VisitQueueJsonCodec {
             put("notes", v.notes ?: JSONObject.NULL)
             put("activeLease", v.activeLease?.let(::toLeaseJson) ?: JSONObject.NULL)
             put("currentStationQueueNumber", v.currentStationQueueNumber ?: JSONObject.NULL)
+            put("version", v.version)
         }
     }
 
@@ -251,6 +252,7 @@ object VisitQueueJsonCodec {
             } else {
                 null
             },
+            version = obj.optLong("version", 1L),
         )
     }
 

@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.outlined.AssignmentTurnedIn
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LocalHospital
 import androidx.compose.material.icons.outlined.LockOpen
@@ -33,6 +36,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VolunteerActivism
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -45,9 +49,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,7 +74,7 @@ import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.viewmodel.VisitQueueViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun VisitDetailScreen(
     viewModel: VisitQueueViewModel,
@@ -108,6 +114,7 @@ fun VisitDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showCancelDialog by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
     var showCompleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(visitId, uiState.activeUserSession?.sessionToken) {
@@ -132,6 +139,24 @@ fun VisitDetailScreen(
                 viewModel.cancelVisit(visitId, reason)
             },
             onDismiss = { showCancelDialog = false },
+        )
+    }
+
+    if (showEditDialog && bundle != null) {
+        EditVisitDialog(
+            participantName = bundle.visit.participantName,
+            queueNumber = bundle.visit.queueNumber,
+            initialNotes = bundle.visit.notes.orEmpty(),
+            onConfirm = { newNotes, reason ->
+                showEditDialog = false
+                viewModel.updateVisitDetails(
+                    visitId = visitId,
+                    notes = newNotes,
+                    correctionReason = reason,
+                    expectedVersion = bundle.visit.version,
+                )
+            },
+            onDismiss = { showEditDialog = false },
         )
     }
 
@@ -256,9 +281,14 @@ fun VisitDetailScreen(
                     val lease = v.activeLease
                     val leaseOwnedByActor = uiState.isLeaseOwnedByActor(lease)
                     val isSessionOpen = DatabaseConstants.SessionStatus.isOpenLike(v.sessionStatus)
-                    val canCancelThisVisit = uiState.canCancelVisit &&
-                        v.visitStatus != DatabaseConstants.VisitStatus.COMPLETED &&
-                        v.visitStatus != DatabaseConstants.VisitStatus.CANCELLED
+                    val isCompleted = v.visitStatus == DatabaseConstants.VisitStatus.COMPLETED
+                    val isCancelled = v.visitStatus == DatabaseConstants.VisitStatus.CANCELLED
+                    val canEditThisVisit = !isCancelled && if (isCompleted) {
+                        uiState.canCorrectCompletedVisit
+                    } else {
+                        uiState.canRegisterVisit
+                    }
+                    val canCancelThisVisit = uiState.canCancelVisit && !isCompleted && !isCancelled
 
                     item {
                         Card(
@@ -271,10 +301,10 @@ fun VisitDetailScreen(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Row(
+                                FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     PosMawarBadge(
                                         text = "Antrean #${v.queueNumber} • ${v.participantCode}",
@@ -308,6 +338,24 @@ fun VisitDetailScreen(
                                 if (v.visitStatus == DatabaseConstants.VisitStatus.CANCELLED) {
                                     VisitDetailRow("Alasan Pembatalan", v.cancellationReason ?: "-")
                                     VisitDetailRow("Dibatalkan Oleh", v.cancelledByName ?: "-")
+                                }
+                                if (canEditThisVisit) {
+                                    OutlinedButton(
+                                        onClick = { showEditDialog = true },
+                                        enabled = !uiState.isMutating,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .testTag("visit_detail_edit_button"),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Edit,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Ubah Catatan Kunjungan")
+                                    }
                                 }
                             }
                         }
@@ -577,7 +625,7 @@ fun VisitDetailScreen(
                                     ) {
                                         Icon(Icons.Outlined.VolunteerActivism, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Isi Formulir Meja Pelayanan")
+                                        Text("Isi Formulir Meja Layanan")
                                     }
                                 }
                                 if (serviceCompleted && canViewService) {
@@ -590,7 +638,7 @@ fun VisitDetailScreen(
                                     ) {
                                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Lihat Pelayanan Kunjungan")
+                                        Text("Lihat Layanan Kunjungan")
                                     }
                                 }
                                 if (canViewServiceHistory) {
@@ -603,7 +651,7 @@ fun VisitDetailScreen(
                                     ) {
                                         Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Riwayat Pelayanan Peserta")
+                                        Text("Riwayat Layanan Peserta")
                                     }
                                 }
                             }
@@ -846,4 +894,87 @@ private fun VisitDetailRow(label: String, value: String) {
             modifier = Modifier.weight(0.58f),
         )
     }
+}
+
+@Composable
+private fun EditVisitDialog(
+    participantName: String,
+    queueNumber: Int,
+    initialNotes: String,
+    onConfirm: (notes: String?, correctionReason: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var notesText by remember(initialNotes) { mutableStateOf(initialNotes) }
+    var reasonText by remember { mutableStateOf("") }
+    var reasonError by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Ubah Catatan Kunjungan #$queueNumber",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Peserta: $participantName",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = notesText,
+                    onValueChange = { notesText = it },
+                    label = { Text("Catatan Kunjungan") },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("visit_edit_notes_input"),
+                )
+                OutlinedTextField(
+                    value = reasonText,
+                    onValueChange = {
+                        reasonText = it
+                        if (reasonError != null) reasonError = null
+                    },
+                    label = { Text("Alasan Perubahan (wajib)") },
+                    isError = reasonError != null,
+                    supportingText = reasonError?.let { msg -> { Text(msg) } },
+                    minLines = 2,
+                    maxLines = 3,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("visit_edit_reason_input"),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val cleanReason = reasonText.trim()
+                    if (cleanReason.length < 3) {
+                        reasonError = "Alasan perubahan minimal 3 karakter."
+                    } else {
+                        onConfirm(notesText.trim().takeIf { it.isNotEmpty() }, cleanReason)
+                    }
+                },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("visit_edit_confirm_button"),
+            ) {
+                Text("Simpan Perubahan")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text("Batal")
+            }
+        },
+    )
 }

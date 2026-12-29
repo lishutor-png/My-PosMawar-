@@ -116,6 +116,12 @@ class ParticipantDirectoryViewModel(
     private val _qrScanMessage = MutableStateFlow<String?>(null)
     val qrScanMessage: StateFlow<String?> = _qrScanMessage.asStateFlow()
 
+    private val _activeQrByParticipantId = MutableStateFlow<Map<String, ParticipantQrEntity>>(emptyMap())
+    val activeQrByParticipantId: StateFlow<Map<String, ParticipantQrEntity>> = _activeQrByParticipantId.asStateFlow()
+
+    private val _isBulkQrBusy = MutableStateFlow(false)
+    val isBulkQrBusy: StateFlow<Boolean> = _isBulkQrBusy.asStateFlow()
+
     val filteredFamilies: StateFlow<List<FamilyEntity>> = combine(
         activeFamilies,
         _familySearchQuery,
@@ -538,6 +544,58 @@ class ParticipantDirectoryViewModel(
                 _errorMessage.value = it.message ?: "Gagal mencabut QR peserta."
             }
         }
+    }
+
+    fun refreshBulkQrMap() {
+        viewModelScope.launch {
+            runCatching {
+                loadActiveQrMap()
+            }.onFailure {
+                _errorMessage.value = it.message ?: "Gagal memuat data QR peserta."
+            }
+        }
+    }
+
+    fun issueMissingParticipantQrs(
+        participantIds: List<String>,
+        onCompleted: (Int) -> Unit = {},
+    ) {
+        if (participantIds.isEmpty()) {
+            onCompleted(0)
+            return
+        }
+        viewModelScope.launch {
+            _isBulkQrBusy.value = true
+            try {
+                val repo = currentParticipantRepo()
+                var issued = 0
+                for (pid in participantIds.distinct()) {
+                    val result = runCatching {
+                        repo.issueOrReplaceParticipantQr(
+                            participantId = pid,
+                            reason = "Penerbitan QR untuk cetak massal PDF A4",
+                        )
+                    }
+                    if (result.isSuccess) issued++
+                }
+                loadActiveQrMap()
+                onCompleted(issued)
+            } finally {
+                _isBulkQrBusy.value = false
+            }
+        }
+    }
+
+    private suspend fun loadActiveQrMap() {
+        val db = hostDatabaseFlow?.value
+        val qrList = db?.identityDao()?.getAllActiveQrCodes().orEmpty()
+        val mapped = LinkedHashMap<String, ParticipantQrEntity>(qrList.size)
+        for (qr in qrList) {
+            if (qr.isActive && !qr.isDeleted && !mapped.containsKey(qr.participantId)) {
+                mapped[qr.participantId] = qr
+            }
+        }
+        _activeQrByParticipantId.value = mapped
     }
 
     fun lookupQrPayload(

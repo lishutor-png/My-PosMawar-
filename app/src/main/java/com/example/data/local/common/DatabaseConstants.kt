@@ -448,9 +448,9 @@ object DatabaseConstants {
         }
 
         fun displayLabel(status: String): String = when (normalizeCanonical(status)) {
-            DRAFT -> "Draf"
-            OPEN -> "Berlangsung (Terbuka)"
-            CLOSED -> "Selesai (Ditutup)"
+            DRAFT -> "Belum Dimulai"
+            OPEN -> "Berlangsung"
+            CLOSED -> "Selesai"
             CANCELLED -> "Dibatalkan"
             else -> status
         }
@@ -633,6 +633,8 @@ object DatabaseConstants {
         const val BACKUP = "BACKUP"
         const val PAIRING_INVITATION_CREATED = "PAIRING_INVITATION_CREATED"
         const val PAIRING_INVITATION_CANCELLED = "PAIRING_INVITATION_CANCELLED"
+        const val PAIRING_REGISTRATION_CLOSED = "PAIRING_REGISTRATION_CLOSED"
+        const val PAIRING_REGISTRATION_REOPENED = "PAIRING_REGISTRATION_REOPENED"
         const val PAIRING_REQUESTED = "PAIRING_REQUESTED"
         const val PAIRING_APPROVED = "PAIRING_APPROVED"
         const val PAIRING_REJECTED = "PAIRING_REJECTED"

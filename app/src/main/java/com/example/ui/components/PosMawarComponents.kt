@@ -62,6 +62,8 @@ fun PosMawarBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = fgColor,
+            softWrap = true,
+            maxLines = 2,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }

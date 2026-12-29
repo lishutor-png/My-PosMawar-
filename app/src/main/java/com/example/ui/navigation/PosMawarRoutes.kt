@@ -29,6 +29,7 @@ object PosMawarRoutes {
     const val ROUTE_PARTICIPANT_DETAIL = "participant_detail/{participantId}"
     const val ROUTE_PARTICIPANT_FORM = "participant_form?participantId={participantId}&familyId={familyId}"
     const val ROUTE_QR_SCANNER = "qr_scanner"
+    const val ROUTE_BULK_QR_EXPORT = "bulk_qr_export"
     const val ROUTE_DATA_MANAGEMENT = "data_management"
     const val ROUTE_HOST_SERVER = "host_server"
     const val ROUTE_HOST_PAIRING = "host_pairing"
@@ -49,7 +50,7 @@ object PosMawarRoutes {
     const val ROUTE_SESSION_HISTORY = "session_history"
     const val ROUTE_VISIT_REGISTRATION = "visit_registration?sessionId={sessionId}"
     const val ROUTE_VISIT_LIST = "visit_list/{sessionId}"
-    const val ROUTE_QUEUE = "queue?sessionId={sessionId}"
+    const val ROUTE_QUEUE = "queue?sessionId={sessionId}&stage={stage}"
     const val ROUTE_VISIT_DETAIL = "visit_detail/{visitId}"
     const val ROUTE_MEASUREMENT_FORM = "measurement_form/{visitId}?editMeasurementId={editMeasurementId}"
     const val ROUTE_MEASUREMENT_DETAIL = "measurement_detail/{measurementId}"
@@ -105,8 +106,12 @@ object PosMawarRoutes {
         return if (sessionId.isNullOrBlank()) "visit_registration" else "visit_registration?sessionId=$sessionId"
     }
     fun visitListRoute(sessionId: String): String = "visit_list/$sessionId"
-    fun queueRoute(sessionId: String? = null): String {
-        return if (sessionId.isNullOrBlank()) "queue" else "queue?sessionId=$sessionId"
+    fun queueRoute(sessionId: String? = null, stage: String? = null): String {
+        val params = buildList {
+            if (!sessionId.isNullOrBlank()) add("sessionId=$sessionId")
+            if (!stage.isNullOrBlank()) add("stage=$stage")
+        }
+        return if (params.isEmpty()) "queue" else "queue?${params.joinToString("&")}"
     }
     fun visitDetailRoute(visitId: String): String = "visit_detail/$visitId"
     fun measurementFormRoute(visitId: String, editMeasurementId: String? = null): String {

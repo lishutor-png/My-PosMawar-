@@ -88,6 +88,7 @@ import com.example.ui.screens.MutationDetailScreen
 import com.example.ui.screens.ParticipantDetailScreen
 import com.example.ui.screens.ParticipantFormScreen
 import com.example.ui.screens.ParticipantQrScannerScreen
+import com.example.ui.screens.BulkParticipantQrExportScreen
 import com.example.ui.screens.ParticipantsScreen
 import com.example.ui.screens.PendingMutationListScreen
 import com.example.ui.screens.PosyanduIdentityEditScreen
@@ -685,12 +686,31 @@ fun PosMawarApp(
                                                 PosMawarRoutes.visitRegistrationRoute(activeSessionId),
                                             )
                                         }
-                                        KaderWorkModule.PENGUKURAN,
-                                        KaderWorkModule.PEMERIKSAAN,
+                                        KaderWorkModule.PENGUKURAN -> {
+                                            visitQueueViewModel.clearMessages()
+                                            navController.navigate(
+                                                PosMawarRoutes.queueRoute(
+                                                    sessionId = activeSessionId,
+                                                    stage = DatabaseConstants.VisitStage.MEASUREMENT,
+                                                ),
+                                            )
+                                        }
+                                        KaderWorkModule.PEMERIKSAAN -> {
+                                            visitQueueViewModel.clearMessages()
+                                            navController.navigate(
+                                                PosMawarRoutes.queueRoute(
+                                                    sessionId = activeSessionId,
+                                                    stage = DatabaseConstants.VisitStage.EXAMINATION,
+                                                ),
+                                            )
+                                        }
                                         KaderWorkModule.PELAYANAN -> {
                                             visitQueueViewModel.clearMessages()
                                             navController.navigate(
-                                                PosMawarRoutes.queueRoute(activeSessionId),
+                                                PosMawarRoutes.queueRoute(
+                                                    sessionId = activeSessionId,
+                                                    stage = DatabaseConstants.VisitStage.SERVICE,
+                                                ),
                                             )
                                         }
                                         KaderWorkModule.TINDAK_LANJUT -> {
@@ -752,6 +772,19 @@ fun PosMawarApp(
                             onOpenParticipantDetail = { participantId ->
                                 navController.navigate(PosMawarRoutes.participantDetailRoute(participantId))
                             },
+                            onOpenBulkQrExport = {
+                                directoryViewModel.refreshBulkQrMap()
+                                navController.navigate(PosMawarRoutes.ROUTE_BULK_QR_EXPORT)
+                            },
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable(PosMawarRoutes.ROUTE_BULK_QR_EXPORT) {
+                        BulkParticipantQrExportScreen(
+                            viewModel = directoryViewModel,
+                            deviceMode = uiState.selectedDeviceMode,
+                            posyanduName = uiState.identityData.namaPosyandu.ifBlank { "PosMawar" },
                             onBack = { navController.popBackStack() },
                         )
                     }
@@ -1447,13 +1480,20 @@ fun PosMawarApp(
                                 nullable = true
                                 defaultValue = null
                             },
+                            navArgument("stage") {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
                         ),
                     ) { backStackEntry ->
                         val sid = backStackEntry.arguments?.getString("sessionId")
                             ?: sessionUiState.activeOpenSession?.session?.sessionId
+                        val initialStage = backStackEntry.arguments?.getString("stage")
                         QueueScreen(
                             viewModel = visitQueueViewModel,
                             sessionId = sid,
+                            initialStage = initialStage,
                             onOpenRegistration = { targetSid ->
                                 visitQueueViewModel.clearMessages()
                                 navController.navigate(PosMawarRoutes.visitRegistrationRoute(targetSid))

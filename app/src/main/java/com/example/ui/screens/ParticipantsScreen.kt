@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.FamilyRestroom
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.PregnantWoman
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
@@ -79,6 +80,7 @@ fun ParticipantsScreen(
     onOpenParticipantDetail: (String) -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    onOpenBulkQrExport: (() -> Unit)? = null,
 ) {
     val familyMap = families.associateBy { it.familyId }
 
@@ -174,6 +176,29 @@ fun ParticipantsScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Keluarga (${families.size})")
+                        }
+                    }
+                }
+
+                if (onOpenBulkQrExport != null) {
+                    item {
+                        OutlinedButton(
+                            onClick = onOpenBulkQrExport,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("participants_bulk_print_qr_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Print,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Cetak Semua QR Peserta",
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     }
                 }

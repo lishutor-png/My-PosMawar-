@@ -131,6 +131,7 @@ data class VisitSummary(
     val notes: String?,
     val activeLease: VisitLeaseSummary?,
     val currentStationQueueNumber: Int?,
+    val version: Long = 1L,
 )
 
 data class VisitDetailBundle(
@@ -646,6 +647,107 @@ class VisitQueueManager(
                     actorDeviceId = resolvedDeviceId,
                     summary = "Pembatalan kunjungan #${visit.queueNumber}: $cleanReason",
                     previousVersion = visit.version,
+                    newVersion = updatedVisit.version,
+                    createdAt = now,
+                ),
+            )
+        }
+
+        return buildVisitDetailOrNull(db, visitId)
+            ?: throw EntityNotFoundException("Kunjungan tidak ditemukan.")
+    }
+
+    /**
+     * Memperbarui catatan/data pendaftaran kunjungan tersimpan dengan validasi RBAC,
+     * alasan koreksi wajib, optimistic locking (expectedVersion), VisitEvent, dan AuditLog.
+     */
+    suspend fun updateVisitDetails(
+        actorSessionToken: String,
+        visitId: String,
+        notes: String?,
+        correctionReason: String,
+        expectedVersion: Long? = null,
+        actorDeviceId: String? = null,
+    ): VisitDetailBundle {
+        val db = databaseController.hostDatabase
+        val existing = db.activityDao().getActiveVisitById(visitId)
+            ?: throw EntityNotFoundException("Kunjungan '$visitId' tidak ditemukan.")
+
+        val canonicalStatus = DatabaseConstants.VisitStatus.normalizeCanonical(existing.visitStatus)
+        val requiredPerm = if (canonicalStatus == DatabaseConstants.VisitStatus.COMPLETED) {
+            PosMawarPermission.VISITS_CORRECT_COMPLETED
+        } else {
+            PosMawarPermission.VISITS_REGISTER
+        }
+        val actor = userAuthManager.requireValidActorWithPermission(
+            sessionToken = actorSessionToken,
+            requiredPermission = requiredPerm,
+            expectedDeviceId = actorDeviceId,
+        )
+        require(canonicalStatus != DatabaseConstants.VisitStatus.CANCELLED) {
+            "Kunjungan yang sudah dibatalkan tidak dapat diubah."
+        }
+        val cleanReason = correctionReason.trim()
+        require(cleanReason.length >= 3) {
+            "Alasan koreksi kunjungan wajib diisi (minimal 3 karakter)."
+        }
+        val cleanNotes = notes?.trim()?.takeIf { it.isNotEmpty() }
+        val resolvedDeviceId = actorDeviceId?.trim()?.takeIf { it.isNotEmpty() } ?: actor.session.deviceId
+        val now = clock()
+
+        db.withTransaction {
+            val current = db.activityDao().getActiveVisitById(visitId)
+                ?: throw EntityNotFoundException("Kunjungan '$visitId' tidak ditemukan.")
+            if (expectedVersion != null && current.version != expectedVersion) {
+                throw VisitConflictException(
+                    code = "VISIT_VERSION_CONFLICT",
+                    message = "Data kunjungan telah berubah di Host (versi ${current.version} vs $expectedVersion). Muat ulang sebelum menyimpan perubahan.",
+                )
+            }
+            val currentStatus = DatabaseConstants.VisitStatus.normalizeCanonical(current.visitStatus)
+            require(currentStatus != DatabaseConstants.VisitStatus.CANCELLED) {
+                "Kunjungan yang sudah dibatalkan tidak dapat diubah."
+            }
+            val prevNotes = current.notes?.takeIf { it.isNotBlank() } ?: "-"
+            val nextNotes = cleanNotes ?: "-"
+            val updatedVisit = current.copy(
+                notes = cleanNotes,
+                updatedAt = now,
+                updatedByUserId = actor.user.userId,
+                version = current.version + 1L,
+            )
+            db.activityDao().updateVisitRaw(updatedVisit)
+
+            val summaryDetail = "Koreksi kunjungan #${current.queueNumber} oleh ${actor.user.fullName} " +
+                "(alasan: $cleanReason). Catatan: [$prevNotes] -> [$nextNotes]."
+
+            db.activityDao().insertVisitEvent(
+                VisitEventEntity(
+                    eventId = IdGenerator.newPermanentId("evt"),
+                    visitId = current.visitId,
+                    eventType = DatabaseConstants.VisitEventType.VISIT_CORRECTED,
+                    eventDetail = summaryDetail,
+                    actorUserId = actor.user.userId,
+                    actorDeviceId = resolvedDeviceId,
+                    occurredAt = now,
+                    createdAt = now,
+                    sessionId = current.sessionId,
+                    previousStatus = currentStatus,
+                    newStatus = currentStatus,
+                    stationType = current.currentStage,
+                ),
+            )
+
+            db.syncSecurityDao().insertAuditLog(
+                AuditLogEntity(
+                    auditId = IdGenerator.newPermanentId("aud"),
+                    tableName = "visits",
+                    recordId = current.visitId,
+                    action = DatabaseConstants.AuditAction.VISIT_CORRECTED,
+                    actorUserId = actor.user.userId,
+                    actorDeviceId = resolvedDeviceId,
+                    summary = summaryDetail,
+                    previousVersion = current.version,
                     newVersion = updatedVisit.version,
                     createdAt = now,
                 ),
@@ -1685,6 +1787,7 @@ class VisitQueueManager(
                 notes = visit.notes,
                 activeLease = leaseSummary,
                 currentStationQueueNumber = currentStation?.queueNumber?.takeIf { it > 0 },
+                version = visit.version,
             )
         }
     }

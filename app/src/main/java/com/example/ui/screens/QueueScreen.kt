@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,6 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.sync.SyncStatusSnapshot
@@ -68,7 +72,7 @@ import com.example.ui.components.SyncStatusCompactPill
 import com.example.ui.viewmodel.VisitQueueViewModel
 import com.example.ui.theme.PosMawarThemeTokens
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun QueueScreen(
     viewModel: VisitQueueViewModel,
@@ -80,6 +84,7 @@ fun QueueScreen(
     onOpenUserLogin: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initialStage: String? = null,
     canCreateMeasurement: Boolean = false,
     canViewMeasurement: Boolean = false,
     onOpenMeasurementForm: (String) -> Unit = {},
@@ -104,6 +109,17 @@ fun QueueScreen(
 
     var claimTargetEntry by remember { mutableStateOf<StationQueueEntrySummary?>(null) }
     var completeTargetEntry by remember { mutableStateOf<StationQueueEntrySummary?>(null) }
+
+    LaunchedEffect(initialStage) {
+        val validStage = initialStage?.trim()?.uppercase()?.takeIf {
+            it == DatabaseConstants.VisitStage.MEASUREMENT ||
+                it == DatabaseConstants.VisitStage.EXAMINATION ||
+                it == DatabaseConstants.VisitStage.SERVICE
+        }
+        if (validStage != null) {
+            viewModel.selectStationTab(validStage)
+        }
+    }
 
     LaunchedEffect(effectiveSessionId, uiState.activeUserSession?.sessionToken) {
         if (!effectiveSessionId.isNullOrBlank()) {
@@ -144,7 +160,7 @@ fun QueueScreen(
     val stationTabs = listOf(
         DatabaseConstants.VisitStage.MEASUREMENT to "Pengukuran",
         DatabaseConstants.VisitStage.EXAMINATION to "Pemeriksaan",
-        DatabaseConstants.VisitStage.SERVICE to "Pelayanan",
+        DatabaseConstants.VisitStage.SERVICE to "Layanan",
     )
     val selectedTabIndex = stationTabs.indexOfFirst { it.first == uiState.selectedStationTab }.coerceAtLeast(0)
     val snapshot = uiState.queuesSnapshot
@@ -157,8 +173,10 @@ fun QueueScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Antrean Pelayanan",
+                        text = "Antrean Layanan",
                         style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -226,9 +244,17 @@ fun QueueScreen(
                                 selectedContentColor = tabActiveColor,
                                 unselectedContentColor = tabInactiveColor,
                                 text = {
-                                    Text("$label ($activeCount)")
+                                    Text(
+                                        text = "$label ($activeCount)",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        textAlign = TextAlign.Center,
+                                        softWrap = true,
+                                        maxLines = 2,
+                                    )
                                 },
-                                modifier = Modifier.testTag("queue_tab_${stationCode.lowercase()}"),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("queue_tab_${stationCode.lowercase()}"),
                             )
                         }
                     }
@@ -302,10 +328,10 @@ fun QueueScreen(
                                     modifier = Modifier.padding(14.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Row(
+                                    FlowRow(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
                                         Text(
                                             text = snapshot?.sessionCode ?: uiState.selectedSessionCode,
@@ -313,20 +339,18 @@ fun QueueScreen(
                                             color = PosMawarThemeTokens.semantic.primaryText,
                                             fontWeight = FontWeight.Bold,
                                         )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            PosMawarBadge(
-                                                text = "Klaim Aktif: ${snapshot?.totalActiveLeases ?: 0}",
-                                                tone = BadgeTone.PRIMARY,
-                                            )
-                                            PosMawarBadge(
-                                                text = DatabaseConstants.SessionStatus.displayLabel(
-                                                    snapshot?.sessionStatus ?: uiState.selectedSessionStatus,
-                                                ),
-                                                tone = sessionStatusBadgeTone(
-                                                    snapshot?.sessionStatus ?: uiState.selectedSessionStatus,
-                                                ),
-                                            )
-                                        }
+                                        PosMawarBadge(
+                                            text = "Klaim Aktif: ${snapshot?.totalActiveLeases ?: 0}",
+                                            tone = BadgeTone.PRIMARY,
+                                        )
+                                        PosMawarBadge(
+                                            text = DatabaseConstants.SessionStatus.displayLabel(
+                                                snapshot?.sessionStatus ?: uiState.selectedSessionStatus,
+                                            ),
+                                            tone = sessionStatusBadgeTone(
+                                                snapshot?.sessionStatus ?: uiState.selectedSessionStatus,
+                                            ),
+                                        )
                                     }
                                     Text(
                                         text = snapshot?.sessionTitle ?: uiState.selectedSessionTitle,
@@ -391,7 +415,12 @@ fun QueueScreen(
                                                         modifier = Modifier.size(18.dp),
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
-                                                    Text("Ringkasan Pelayanan")
+                                                    Text(
+                                                        text = "Ringkasan Layanan",
+                                                        textAlign = TextAlign.Center,
+                                                        softWrap = true,
+                                                        maxLines = 2,
+                                                    )
                                                 }
                                             }
                                             if (canManageServiceCatalog) {
@@ -408,7 +437,12 @@ fun QueueScreen(
                                                         modifier = Modifier.size(18.dp),
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
-                                                    Text("Katalog Pelayanan")
+                                                    Text(
+                                                        text = "Katalog Layanan",
+                                                        textAlign = TextAlign.Center,
+                                                        softWrap = true,
+                                                        maxLines = 2,
+                                                    )
                                                 }
                                             }
                                         }
@@ -553,6 +587,7 @@ fun QueueScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StationQueueItemCard(
     entry: StationQueueEntrySummary,
@@ -598,25 +633,20 @@ private fun StationQueueItemCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PosMawarBadge(
-                        text = "#${entry.queueNumber} ${entry.stationLabel}",
-                        tone = BadgeTone.PRIMARY,
-                    )
-                    Text(
-                        text = entry.participantCode,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                PosMawarBadge(
+                    text = "#${entry.queueNumber} ${entry.stationLabel}",
+                    tone = BadgeTone.PRIMARY,
+                )
+                Text(
+                    text = entry.participantCode,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 PosMawarBadge(
                     text = entry.queueStatusLabel,
                     tone = stationStatusBadgeTone(entry.queueStatus),
@@ -859,7 +889,7 @@ private fun StationQueueItemCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Isi Pelayanan Posyandu")
+                    Text("Isi Layanan Posyandu")
                 }
             }
 
@@ -880,7 +910,7 @@ private fun StationQueueItemCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Lihat Pelayanan Kunjungan")
+                    Text("Lihat Layanan Kunjungan")
                 }
             }
         }

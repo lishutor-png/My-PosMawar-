@@ -5,6 +5,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,7 +61,7 @@ import com.example.ui.components.PosMawarBadge
 import com.example.ui.components.serviceStatusBadgeTone
 import com.example.ui.viewmodel.ServiceViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ServiceDetailScreen(
     viewModel: ServiceViewModel,
@@ -92,7 +94,7 @@ fun ServiceDetailScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Detail Pelayanan Posyandu",
+                        text = "Detail Layanan Posyandu",
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -250,7 +252,7 @@ fun ServiceDetailScreen(
                                 ) {
                                     Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Selesaikan Tahap Meja Pelayanan")
+                                    Text("Selesaikan Tahap Meja Layanan")
                                 }
                             }
 
@@ -264,7 +266,7 @@ fun ServiceDetailScreen(
                                 ) {
                                     Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Koreksi Catatan Pelayanan")
+                                    Text("Koreksi Catatan Layanan")
                                 }
                             }
 
@@ -278,7 +280,7 @@ fun ServiceDetailScreen(
                                 ) {
                                     Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Lihat Riwayat Pelayanan Peserta")
+                                    Text("Lihat Riwayat Layanan Peserta")
                                 }
                             }
 
@@ -345,6 +347,7 @@ fun ServiceDetailScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ServiceDetailMainCard(record: ServiceRecordSummary) {
     Card(
@@ -357,10 +360,10 @@ private fun ServiceDetailMainCard(record: ServiceRecordSummary) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 PosMawarBadge(
                     text = "${record.participantCode} • ${record.categoryLabel}",

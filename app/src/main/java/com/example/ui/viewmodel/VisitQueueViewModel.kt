@@ -66,6 +66,9 @@ data class VisitQueueUiState(
     val canCancelVisit: Boolean
         get() = hasPermission(PosMawarPermission.VISITS_CANCEL)
 
+    val canCorrectCompletedVisit: Boolean
+        get() = hasPermission(PosMawarPermission.VISITS_CORRECT_COMPLETED)
+
     val canClaimVisit: Boolean
         get() = hasPermission(PosMawarPermission.VISITS_CLAIM)
 
@@ -823,6 +826,81 @@ class VisitQueueViewModel(
                 } catch (ex: Exception) {
                     _uiState.update {
                         it.copy(isMutating = false, errorMessage = ex.message ?: "Gagal membatalkan kunjungan.")
+                    }
+                }
+            }
+        }
+    }
+
+    fun updateVisitDetails(
+        visitId: String,
+        notes: String?,
+        correctionReason: String,
+        expectedVersion: Long? = null,
+        onSuccess: () -> Unit = {},
+    ) {
+        val state = _uiState.value
+        val token = state.activeUserSession?.sessionToken ?: return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isMutating = true,
+                    errorMessage = null,
+                    statusMessage = null,
+                    conflictDialogMessage = null,
+                )
+            }
+            if (state.currentDeviceMode == DeviceMode.CLIENT) {
+                when (
+                    val res = clientVisitQueueRepository.updateVisitDetails(
+                        visitId = visitId,
+                        notes = notes,
+                        correctionReason = correctionReason,
+                        expectedVersion = expectedVersion,
+                    )
+                ) {
+                    is RemoteCallOutcome.Success -> {
+                        val updated = res.data
+                        _uiState.update {
+                            it.copy(
+                                isMutating = false,
+                                selectedVisitDetail = updated,
+                                statusMessage = "Perubahan data kunjungan '${updated.visit.participantName}' tersimpan di Host.",
+                            )
+                        }
+                        refreshClientVisitsAndQueues(updated.visit.sessionId)
+                        onSuccess()
+                    }
+
+                    is RemoteCallOutcome.Error -> {
+                        handleMutationError(res.httpStatusCode, res.message, state.selectedSessionId, visitId)
+                    }
+                }
+            } else {
+                try {
+                    val updated = hostVisitQueueManager.updateVisitDetails(
+                        actorSessionToken = token,
+                        visitId = visitId,
+                        notes = notes,
+                        correctionReason = correctionReason,
+                        expectedVersion = expectedVersion,
+                    )
+                    _uiState.update {
+                        it.copy(
+                            isMutating = false,
+                            selectedVisitDetail = updated,
+                            statusMessage = "Perubahan data kunjungan '${updated.visit.participantName}' berhasil disimpan.",
+                        )
+                    }
+                    refreshHostVisitsAndQueues(updated.visit.sessionId)
+                    onSuccess()
+                } catch (ex: VisitConflictException) {
+                    _uiState.update { it.copy(isMutating = false, conflictDialogMessage = ex.message) }
+                    state.selectedSessionId?.let { refreshHostVisitsAndQueues(it) }
+                    reloadHostDetailQuietly(visitId)
+                } catch (ex: Exception) {
+                    _uiState.update {
+                        it.copy(isMutating = false, errorMessage = ex.message ?: "Gagal memperbarui data kunjungan.")
                     }
                 }
             }

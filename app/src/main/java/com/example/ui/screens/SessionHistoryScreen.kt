@@ -158,7 +158,7 @@ fun SessionHistoryScreen(
                             ) {
                                 listOf(
                                     null to "Semua Arsip",
-                                    DatabaseConstants.SessionStatus.CLOSED to "Selesai (Ditutup)",
+                                    DatabaseConstants.SessionStatus.CLOSED to "Selesai",
                                     DatabaseConstants.SessionStatus.CANCELLED to "Dibatalkan",
                                 ).forEach { (statusCode, label) ->
                                     FilterChip(

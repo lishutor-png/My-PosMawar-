@@ -161,10 +161,58 @@ class HostPairingManager(
             }
     }
 
+    suspend fun activateReusableInvitation(
+        hostIp: String,
+        port: Int,
+        ttlMs: Long = DEFAULT_REUSABLE_INVITATION_TTL_MS,
+    ): PairingInvitationSnapshot {
+        return generateInvitation(
+            hostIp = hostIp,
+            port = port,
+            ttlMs = ttlMs,
+            reusable = true,
+            auditActionOverride = DatabaseConstants.AuditAction.PAIRING_INVITATION_CREATED,
+            auditSummaryOverride = "QR undangan pairing reusable diaktifkan untuk banyak perangkat Kader (berlaku ${(ttlMs.coerceIn(10_000L, MAX_REUSABLE_INVITATION_TTL_MS) / 60_000L).coerceAtLeast(1L)} menit)",
+        )
+    }
+
+    suspend fun refreshReusableInvitation(
+        hostIp: String,
+        port: Int,
+        ttlMs: Long = DEFAULT_REUSABLE_INVITATION_TTL_MS,
+    ): PairingInvitationSnapshot {
+        return generateInvitation(
+            hostIp = hostIp,
+            port = port,
+            ttlMs = ttlMs,
+            reusable = true,
+            auditActionOverride = DatabaseConstants.AuditAction.PAIRING_INVITATION_CREATED,
+            auditSummaryOverride = "QR pairing reusable diperbarui oleh Host. QR lama dinonaktifkan; perangkat terdaftar tetap aktif.",
+        )
+    }
+
+    suspend fun reopenRegistration(
+        hostIp: String,
+        port: Int,
+        ttlMs: Long = DEFAULT_REUSABLE_INVITATION_TTL_MS,
+    ): PairingInvitationSnapshot {
+        return generateInvitation(
+            hostIp = hostIp,
+            port = port,
+            ttlMs = ttlMs,
+            reusable = true,
+            auditActionOverride = DatabaseConstants.AuditAction.PAIRING_REGISTRATION_REOPENED,
+            auditSummaryOverride = "Pendaftaran perangkat Kader dibuka kembali dengan QR undangan reusable baru.",
+        )
+    }
+
     suspend fun generateInvitation(
         hostIp: String,
         port: Int,
         ttlMs: Long = defaultInvitationTtlMs,
+        reusable: Boolean = false,
+        auditActionOverride: String? = null,
+        auditSummaryOverride: String? = null,
     ): PairingInvitationSnapshot = mutex.withLock {
         val now = clock()
         val hostUuid = identityStore.getOrCreateHostId()
@@ -175,7 +223,9 @@ class HostPairingManager(
         val invitationId = "inv_${UUID.randomUUID()}"
         val inviteToken = generateHighEntropyToken()
         val inviteTokenHash = sha256Hex(inviteToken)
-        val expiresAt = now + ttlMs.coerceIn(10_000L, 15 * 60_000L)
+        val maxTtl = if (reusable) MAX_REUSABLE_INVITATION_TTL_MS else MAX_SINGLE_USE_INVITATION_TTL_MS
+        val effectiveTtl = ttlMs.coerceIn(10_000L, maxTtl)
+        val expiresAt = now + effectiveTtl
 
         val qrPayloadString = HostPairingQrCodec.encode(
             HostPairingQrPayload(
@@ -188,6 +238,7 @@ class HostPairingManager(
                 inviteToken = inviteToken,
                 expiresAtEpochMs = expiresAt,
                 certFingerprintSha256 = fingerprint,
+                reusable = reusable,
             ),
         )
 
@@ -212,6 +263,9 @@ class HostPairingManager(
             createdAtEpochMs = now,
             expiresAtEpochMs = expiresAt,
             status = PairingInvitationStatus.ACTIVE,
+            isReusable = reusable,
+            usageCount = 0,
+            lastUsedAtEpochMs = null,
         )
 
         vaultStore.write(currentVault.copy(invitations = updatedInvitations))
@@ -219,9 +273,13 @@ class HostPairingManager(
         writeAuditLog(
             tableName = "pairing_invitations",
             recordId = invitationId,
-            action = DatabaseConstants.AuditAction.PAIRING_INVITATION_CREATED,
+            action = auditActionOverride ?: DatabaseConstants.AuditAction.PAIRING_INVITATION_CREATED,
             actorDeviceId = hostUuid,
-            summary = "Undangan pairing QR baru dibuat (berlaku ${(ttlMs / 1000L)} detik)",
+            summary = auditSummaryOverride ?: if (reusable) {
+                "Undangan pairing QR reusable dibuat (berlaku ${(effectiveTtl / 1000L)} detik)"
+            } else {
+                "Undangan pairing QR baru dibuat (berlaku ${(effectiveTtl / 1000L)} detik)"
+            },
             createdAt = now,
         )
 
@@ -235,12 +293,23 @@ class HostPairingManager(
             createdAtEpochMs = now,
             expiresAtEpochMs = expiresAt,
             status = PairingInvitationStatus.ACTIVE,
+            isReusable = reusable,
+            usageCount = 0,
+            lastUsedAtEpochMs = null,
         )
         _activeInvitation.value = snapshot
         snapshot
     }
 
-    suspend fun cancelActiveInvitation(): Boolean = mutex.withLock {
+    suspend fun closeRegistration(): Boolean = cancelActiveInvitation(
+        auditAction = DatabaseConstants.AuditAction.PAIRING_REGISTRATION_CLOSED,
+        auditSummary = "Pendaftaran perangkat Kader ditutup oleh Host. QR lama dinonaktifkan; perangkat terhubung tetap aktif.",
+    )
+
+    suspend fun cancelActiveInvitation(
+        auditAction: String = DatabaseConstants.AuditAction.PAIRING_INVITATION_CANCELLED,
+        auditSummary: String = "Undangan pairing QR aktif dibatalkan oleh kader Host",
+    ): Boolean = mutex.withLock {
         val now = clock()
         val currentVault = vaultStore.read()
         var cancelledAny = false
@@ -261,9 +330,9 @@ class HostPairingManager(
             writeAuditLog(
                 tableName = "pairing_invitations",
                 recordId = activeId,
-                action = DatabaseConstants.AuditAction.PAIRING_INVITATION_CANCELLED,
+                action = auditAction,
                 actorDeviceId = identityStore.getOrCreateHostId(),
-                summary = "Undangan pairing QR aktif dibatalkan oleh kader Host",
+                summary = auditSummary,
                 createdAt = now,
             )
         }
@@ -340,7 +409,7 @@ class HostPairingManager(
             return@withLock PairingRequestSubmitOutcome.Rejected(
                 httpStatusCode = 403,
                 errorCode = "INVITATION_CANCELLED",
-                message = "Undangan QR pairing ini telah dibatalkan oleh Host.",
+                message = "Pendaftaran perangkat sedang ditutup atau undangan QR pairing telah dinonaktifkan oleh Host.",
             )
         }
 
@@ -415,11 +484,24 @@ class HostPairingManager(
             }
 
         val updatedInvitations = currentVault.invitations.toMutableList()
-        updatedInvitations[invIdx] = invitation.copy(
-            status = PairingInvitationStatus.CONSUMED,
-            consumedAtEpochMs = now,
-            consumedByClientDeviceId = clientDeviceId,
-        )
+        val nextUsageCount = invitation.usageCount + 1
+        updatedInvitations[invIdx] = if (invitation.isReusable) {
+            // Undangan reusable tetap ACTIVE selama pendaftaran dibuka; hanya hitung pemakaian
+            invitation.copy(
+                status = PairingInvitationStatus.ACTIVE,
+                usageCount = nextUsageCount,
+                lastUsedAtEpochMs = now,
+                consumedByClientDeviceId = clientDeviceId,
+            )
+        } else {
+            invitation.copy(
+                status = PairingInvitationStatus.CONSUMED,
+                consumedAtEpochMs = now,
+                consumedByClientDeviceId = clientDeviceId,
+                usageCount = nextUsageCount,
+                lastUsedAtEpochMs = now,
+            )
+        }
 
         val newDeviceRecord = PairedClientDeviceRecord(
             clientDeviceId = clientDeviceId,
@@ -447,7 +529,15 @@ class HostPairingManager(
         )
         _devicesSnapshot.value = updatedDevices.sortedByDescending { it.requestedAtEpochMs }
         if (_activeInvitation.value?.invitationId == invitation.invitationId) {
-            _activeInvitation.value = _activeInvitation.value?.copy(status = PairingInvitationStatus.CONSUMED)
+            _activeInvitation.value = _activeInvitation.value?.copy(
+                status = if (invitation.isReusable) {
+                    PairingInvitationStatus.ACTIVE
+                } else {
+                    PairingInvitationStatus.CONSUMED
+                },
+                usageCount = nextUsageCount,
+                lastUsedAtEpochMs = now,
+            )
         }
 
         upsertHostDeviceEntity(
@@ -457,12 +547,13 @@ class HostPairingManager(
             isTrusted = false,
             now = now,
         )
+        val modeNote = if (invitation.isReusable) " (QR reusable #$nextUsageCount)" else ""
         writeAuditLog(
             tableName = "devices",
             recordId = clientDeviceId,
             action = DatabaseConstants.AuditAction.PAIRING_REQUESTED,
             actorDeviceId = clientDeviceId,
-            summary = "Permintaan pairing masuk dari '$cleanName ($cleanModel)' [$remoteIp] — menunggu persetujuan Host",
+            summary = "Permintaan pairing masuk dari '$cleanName ($cleanModel)' [$remoteIp]$modeNote — menunggu persetujuan Host",
             createdAt = now,
         )
 
@@ -1093,7 +1184,10 @@ class HostPairingManager(
     }
 
     companion object {
-        const val DEFAULT_INVITATION_TTL_MS = 3 * 60_000L // 3 menit
+        const val DEFAULT_INVITATION_TTL_MS = 3 * 60_000L // 3 menit (single-use default)
+        const val MAX_SINGLE_USE_INVITATION_TTL_MS = 15 * 60_000L // 15 menit
+        const val DEFAULT_REUSABLE_INVITATION_TTL_MS = 60 * 60_000L // 60 menit (reusable default)
+        const val MAX_REUSABLE_INVITATION_TTL_MS = 8 * 60 * 60_000L // 8 jam (maks 1 sesi panjang)
         const val DEFAULT_ACCESS_TOKEN_TTL_MS = 15 * 60_000L // 15 menit
         const val DEFAULT_REFRESH_TOKEN_TTL_MS = 30L * 24 * 60 * 60_000L // 30 hari
         const val DEFAULT_RATE_LIMIT_MAX_ATTEMPTS = 5

@@ -13,6 +13,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -176,6 +177,36 @@ internal object VisitQueueHostRoutes {
                         actorSessionToken = userToken,
                         visitId = visitId,
                         reason = reason,
+                        actorDeviceId = deviceAuth.clientId,
+                    )
+                    call.respondText(
+                        text = JSONObject().put("visitDetail", VisitQueueJsonCodec.toVisitDetailJson(detail)).toString(),
+                        contentType = ContentType.Application.Json,
+                        status = HttpStatusCode.OK,
+                    )
+                }
+            }
+
+            put("/visits/{visitId}") {
+                val deviceAuth = validateDeviceAuth(call, authValidator, respondError) ?: return@put
+                val bodyJson = runCatching { JSONObject(call.receiveText()) }.getOrNull()
+                    ?: return@put respondError(call, HttpStatusCode.BadRequest, "INVALID_JSON", "Payload pembaruan kunjungan tidak valid.")
+                val userToken = call.request.headers[UserAuthAccountManager.HEADER_USER_SESSION_TOKEN].orEmpty()
+                val visitId = call.parameters["visitId"].orEmpty()
+                val notes = bodyJson.optString("notes").takeIf { it.isNotBlank() && it != "null" }
+                val correctionReason = bodyJson.optString("correctionReason", "")
+                val expectedVersion = if (bodyJson.has("expectedVersion") && !bodyJson.isNull("expectedVersion")) {
+                    bodyJson.optLong("expectedVersion")
+                } else {
+                    null
+                }
+                runAuthorizedBlock(call) {
+                    val detail = visitQueueManager.updateVisitDetails(
+                        actorSessionToken = userToken,
+                        visitId = visitId,
+                        notes = notes,
+                        correctionReason = correctionReason,
+                        expectedVersion = expectedVersion,
                         actorDeviceId = deviceAuth.clientId,
                     )
                     call.respondText(

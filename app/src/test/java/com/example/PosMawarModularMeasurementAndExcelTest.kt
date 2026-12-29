@@ -328,10 +328,11 @@ class PosMawarModularMeasurementAndExcelTest {
     }
 
     @Test
-    fun `KaderHubScreen renders 3 distinct tabs Pengukuran Pelayanan Kunjungan and switches content cleanly`() {
+    fun `KaderHubScreen renders 4 distinct tabs Pengukuran Pemeriksaan Layanan Kunjungan and switches content cleanly`() {
         val allRoles = listOf(
             AllowedKaderRoleOption("PENGUKURAN", "Pengukuran", "Ukur BB/TB/LK", "KADER_PENGUKURAN", "Kader Pengukuran"),
-            AllowedKaderRoleOption("PELAYANAN", "Pelayanan", "Pelayanan Posyandu", "KADER_LAYANAN", "Kader Pelayanan"),
+            AllowedKaderRoleOption("PEMERIKSAAN", "Pemeriksaan", "Keluhan & pengamatan", "KADER_PEMERIKSAAN", "Kader Pemeriksaan"),
+            AllowedKaderRoleOption("PELAYANAN", "Layanan", "Layanan Posyandu", "KADER_LAYANAN", "Kader Layanan"),
             AllowedKaderRoleOption("PENDAFTARAN", "Pendaftaran", "Pendaftaran kunjungan", "KADER_PENDAFTARAN", "Kader Pendaftaran"),
         )
         val session = ActiveUserSessionSnapshot(
@@ -347,6 +348,7 @@ class PosMawarModularMeasurementAndExcelTest {
             hierarchyLevel = 2,
             effectivePermissions = setOf(
                 PosMawarPermission.MEASUREMENTS_CREATE.code,
+                PosMawarPermission.EXAMINATIONS_CREATE.code,
                 PosMawarPermission.SERVICES_VIEW.code,
                 PosMawarPermission.VISITS_REGISTER.code,
                 PosMawarPermission.PARTICIPANTS_VIEW.code,
@@ -386,6 +388,7 @@ class PosMawarModularMeasurementAndExcelTest {
             }
         }
         composeRule.onNodeWithTag("kader_tab_pengukuran").assertIsDisplayed()
+        composeRule.onNodeWithTag("kader_tab_pemeriksaan").assertIsDisplayed()
         composeRule.onNodeWithTag("kader_tab_pelayanan").assertIsDisplayed()
         composeRule.onNodeWithTag("kader_tab_kunjungan").assertIsDisplayed()
 
@@ -393,11 +396,17 @@ class PosMawarModularMeasurementAndExcelTest {
         composeRule.onNodeWithTag("kader_hub_list").performScrollToNode(hasTestTag("kader_role_card_pengukuran"))
         composeRule.onNodeWithTag("kader_role_card_pengukuran").assertIsDisplayed()
 
-        // Switch to Pelayanan
+        // Switch to Pemeriksaan
+        composeRule.onNodeWithTag("kader_tab_pemeriksaan").performClick()
+        composeRule.onNodeWithTag("kader_hub_list").performScrollToNode(hasTestTag("kader_role_card_pemeriksaan"))
+        composeRule.onNodeWithTag("kader_role_card_pemeriksaan").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodes(hasTestTag("kader_role_card_pengukuran")).fetchSemanticsNodes().isEmpty())
+
+        // Switch to Layanan
         composeRule.onNodeWithTag("kader_tab_pelayanan").performClick()
         composeRule.onNodeWithTag("kader_hub_list").performScrollToNode(hasTestTag("kader_role_card_pelayanan"))
         composeRule.onNodeWithTag("kader_role_card_pelayanan").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodes(hasTestTag("kader_role_card_pengukuran")).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodes(hasTestTag("kader_role_card_pemeriksaan")).fetchSemanticsNodes().isEmpty())
 
         // Switch to Kunjungan
         composeRule.onNodeWithTag("kader_tab_kunjungan").performClick()
@@ -407,9 +416,9 @@ class PosMawarModularMeasurementAndExcelTest {
     }
 
     @Test
-    fun `naming consistency uses Pelayanan instead of Layanan in KaderWorkModule`() {
-        assertEquals("Pelayanan", KaderWorkModule.PELAYANAN.title)
-        assertTrue(KaderWorkModule.PELAYANAN.subtitle.contains("pelayanan"))
-        assertFalse(KaderWorkModule.PELAYANAN.subtitle.contains(" layanan"))
+    fun `naming consistency uses Layanan in KaderWorkModule`() {
+        assertEquals("Layanan", KaderWorkModule.PELAYANAN.title)
+        assertTrue(KaderWorkModule.PELAYANAN.subtitle.contains("layanan"))
+        assertFalse(KaderWorkModule.PELAYANAN.subtitle.contains("pelayanan"))
     }
 }

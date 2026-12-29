@@ -57,6 +57,9 @@ object HostPairingQrCodec {
             put("inviteToken", payload.inviteToken)
             put("expiresAt", payload.expiresAtEpochMs)
             put("certFp", normFp)
+            if (payload.reusable) {
+                put("reusable", true)
+            }
         }.toString()
 
         val encoded = Base64.encodeToString(
@@ -151,6 +154,8 @@ object HostPairingQrCodec {
             )
         }
 
+        val reusable = jsonObj.optBoolean("reusable", false)
+
         return HostQrParseResult.Valid(
             HostPairingQrPayload(
                 version = version,
@@ -162,6 +167,7 @@ object HostPairingQrCodec {
                 inviteToken = inviteToken,
                 expiresAtEpochMs = expiresAt,
                 certFingerprintSha256 = normFp,
+                reusable = reusable,
             ),
         )
     }

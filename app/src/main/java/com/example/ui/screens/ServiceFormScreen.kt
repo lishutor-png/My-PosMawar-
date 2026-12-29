@@ -101,7 +101,7 @@ fun ServiceFormScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = if (isEditing) "Koreksi Pelayanan" else "Meja Pelayanan Posyandu",
+                        text = if (isEditing) "Koreksi Layanan" else "Meja Layanan Posyandu",
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },

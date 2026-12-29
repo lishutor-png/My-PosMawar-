@@ -91,6 +91,9 @@ class HostPairingVaultStore(
                     put("consumedAtEpochMs", inv.consumedAtEpochMs ?: JSONObject.NULL)
                     put("consumedByClientDeviceId", inv.consumedByClientDeviceId ?: JSONObject.NULL)
                     put("cancelledAtEpochMs", inv.cancelledAtEpochMs ?: JSONObject.NULL)
+                    put("isReusable", inv.isReusable)
+                    put("usageCount", inv.usageCount)
+                    put("lastUsedAtEpochMs", inv.lastUsedAtEpochMs ?: JSONObject.NULL)
                 },
             )
         }
@@ -150,6 +153,9 @@ class HostPairingVaultStore(
                 consumedAtEpochMs = obj.optNullableLong("consumedAtEpochMs"),
                 consumedByClientDeviceId = obj.optNullableString("consumedByClientDeviceId"),
                 cancelledAtEpochMs = obj.optNullableLong("cancelledAtEpochMs"),
+                isReusable = obj.optBoolean("isReusable", false),
+                usageCount = obj.optInt("usageCount", 0),
+                lastUsedAtEpochMs = obj.optNullableLong("lastUsedAtEpochMs"),
             )
         }
 

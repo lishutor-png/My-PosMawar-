@@ -25,6 +25,7 @@ data class HostPairingQrPayload(
     val inviteToken: String,
     val expiresAtEpochMs: Long,
     val certFingerprintSha256: String,
+    val reusable: Boolean = false,
 )
 
 data class PairingInvitationSnapshot(
@@ -37,6 +38,9 @@ data class PairingInvitationSnapshot(
     val createdAtEpochMs: Long,
     val expiresAtEpochMs: Long,
     val status: PairingInvitationStatus,
+    val isReusable: Boolean = false,
+    val usageCount: Int = 0,
+    val lastUsedAtEpochMs: Long? = null,
 ) {
     fun remainingSeconds(nowEpochMs: Long = System.currentTimeMillis()): Long {
         if (status != PairingInvitationStatus.ACTIVE) return 0L
@@ -58,6 +62,9 @@ data class StoredPairingInvitation(
     val consumedAtEpochMs: Long? = null,
     val consumedByClientDeviceId: String? = null,
     val cancelledAtEpochMs: Long? = null,
+    val isReusable: Boolean = false,
+    val usageCount: Int = 0,
+    val lastUsedAtEpochMs: Long? = null,
 )
 
 data class PairedClientDeviceRecord(

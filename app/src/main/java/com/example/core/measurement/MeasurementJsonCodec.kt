@@ -143,6 +143,23 @@ object MeasurementJsonCodec {
             put("bpDisplayText", rec.bpDisplayText)
             put("bloodGlucoseDisplayText", rec.bloodGlucoseDisplayText)
             put("primarySummaryLine", rec.primarySummaryLine)
+            put(
+                "correctionHistory",
+                JSONArray().apply {
+                    rec.correctionHistory.forEach { entry ->
+                        put(
+                            JSONObject().apply {
+                                put("correctedAt", entry.correctedAt)
+                                put("correctedByUserId", entry.correctedByUserId ?: JSONObject.NULL)
+                                put("correctedByName", entry.correctedByName)
+                                put("summary", entry.summary)
+                                put("previousVersion", entry.previousVersion ?: JSONObject.NULL)
+                                put("newVersion", entry.newVersion ?: JSONObject.NULL)
+                            },
+                        )
+                    }
+                },
+            )
         }
     }
 
@@ -192,6 +209,19 @@ object MeasurementJsonCodec {
             bpDisplayText = obj.optString("bpDisplayText", "Tidak dilakukan"),
             bloodGlucoseDisplayText = obj.optString("bloodGlucoseDisplayText", "Tidak dilakukan"),
             primarySummaryLine = obj.optString("primarySummaryLine", ""),
+            correctionHistory = obj.optJSONArray("correctionHistory")?.let { arr ->
+                List(arr.length()) { idx ->
+                    val item = arr.getJSONObject(idx)
+                    MeasurementCorrectionEntry(
+                        correctedAt = item.optLong("correctedAt", 0L),
+                        correctedByUserId = item.optNullableString("correctedByUserId"),
+                        correctedByName = item.optString("correctedByName", "-"),
+                        summary = item.optString("summary", ""),
+                        previousVersion = item.optNullableLong("previousVersion"),
+                        newVersion = item.optNullableLong("newVersion"),
+                    )
+                }
+            }.orEmpty(),
         )
     }
 

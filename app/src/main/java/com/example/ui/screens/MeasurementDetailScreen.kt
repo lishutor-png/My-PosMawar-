@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,7 +55,7 @@ import com.example.ui.components.BadgeTone
 import com.example.ui.components.PosMawarBadge
 import com.example.ui.viewmodel.MeasurementViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MeasurementDetailScreen(
     viewModel: MeasurementViewModel,
@@ -272,6 +274,7 @@ fun MeasurementDetailScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MeasurementDetailMainCard(record: MeasurementRecordSummary) {
     Card(
@@ -284,10 +287,10 @@ private fun MeasurementDetailMainCard(record: MeasurementRecordSummary) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 PosMawarBadge(
                     text = "${record.participantCode} • ${record.categoryLabel}",
@@ -396,6 +399,27 @@ private fun MeasurementDetailAuditCard(record: MeasurementRecordSummary) {
                 MeasurementDetailRow("Dikoreksi Oleh", record.correctedByName ?: "-")
                 MeasurementDetailRow("Waktu Koreksi", formatVisitDateTime(record.correctedAt))
                 MeasurementDetailRow("Alasan Koreksi", record.correctionReason ?: "-")
+            }
+            if (record.correctionHistory.isNotEmpty()) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Text(
+                    text = "Riwayat Koreksi (${record.correctionHistory.size})",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.testTag("measurement_detail_correction_history_title"),
+                )
+                record.correctionHistory.forEach { entry ->
+                    val verLabel = if (entry.previousVersion != null && entry.newVersion != null) {
+                        " [v${entry.previousVersion} → v${entry.newVersion}]"
+                    } else {
+                        ""
+                    }
+                    Text(
+                        text = "• ${formatVisitDateTime(entry.correctedAt)} — ${entry.correctedByName}$verLabel: ${entry.summary}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

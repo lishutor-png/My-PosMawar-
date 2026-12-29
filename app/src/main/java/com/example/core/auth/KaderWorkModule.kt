@@ -44,8 +44,8 @@ enum class KaderWorkModule(
     ),
     PELAYANAN(
         moduleKey = "PELAYANAN",
-        title = "Pelayanan",
-        subtitle = "Catat pelayanan Posyandu, edukasi, produk/PMT, dan penyelesaian.",
+        title = "Layanan",
+        subtitle = "Catat layanan Posyandu, edukasi, produk/PMT, dan penyelesaian.",
         defaultRoleCode = PosMawarRoleCatalog.ROLE_KADER_LAYANAN,
         requiredAnyPermissions = setOf(
             PosMawarPermission.SERVICES_CREATE,

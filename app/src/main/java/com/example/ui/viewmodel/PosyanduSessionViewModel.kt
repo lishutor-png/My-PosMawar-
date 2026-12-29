@@ -389,7 +389,7 @@ class PosyanduSessionViewModel(
                             it.copy(
                                 isLoading = false,
                                 selectedSessionDetail = res.data,
-                                statusMessage = "Sesi '${res.data.session.title}' sekarang Berlangsung (Terbuka).",
+                                statusMessage = "Sesi '${res.data.session.title}' sekarang Berlangsung.",
                             )
                         }
                         loadSessionDetail(sessionId)
@@ -407,7 +407,7 @@ class PosyanduSessionViewModel(
                         it.copy(
                             isLoading = false,
                             selectedSessionDetail = opened,
-                            statusMessage = "Sesi '${opened.session.title}' sekarang Berlangsung (Terbuka).",
+                            statusMessage = "Sesi '${opened.session.title}' sekarang Berlangsung.",
                         )
                     }
                     loadSessionDetail(sessionId)
