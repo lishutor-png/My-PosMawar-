@@ -3,9 +3,9 @@ package com.example.core.hostserver
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.call
-import io.ktor.server.plugins.origin
 import io.ktor.server.response.respondText
 import org.json.JSONObject
 
@@ -102,19 +102,35 @@ object LocalHostAuthGuard {
         return isAllowedLocalIpv4OrLoopback(host)
     }
 
+    /**
+     * Mengambil IP numerik soket klien langsung dari `call.request.local.remoteAddress`
+     * (Netty `InetSocketAddress.getHostString()`), TANPA reverse-DNS lookup ke router
+     * yang sering mengembalikan hostname seperti "redmi-note-12" dan TANPA mempercayai
+     * header `X-Forwarded-For` yang bisa dipalsukan.
+     */
+    internal fun resolveSocketRemoteIp(call: ApplicationCall): String {
+        val rawAddr = call.request.local.remoteAddress
+        return normalizeHost(rawAddr)
+    }
+
+    internal fun resolveSocketLocalIp(call: ApplicationCall): String {
+        val rawAddr = call.request.local.localAddress
+        return normalizeHost(rawAddr)
+    }
+
     fun installSecurityMiddleware(
         application: Application,
         authValidator: HostAuthValidator,
         onAuthDenied: ((path: String, remoteHost: String, reason: String) -> Unit)? = null,
     ) {
         application.intercept(ApplicationCallPipeline.Plugins) {
-            val remoteHost = call.request.origin.remoteHost
-            val localHost = call.request.local.localHost
+            val remoteHost = resolveSocketRemoteIp(call)
+            val localHost = resolveSocketLocalIp(call)
 
             if (!isAllowedLocalIpv4OrLoopback(remoteHost) || !isAllowedLocalSocketAddress(localHost)) {
                 val path = call.request.local.uri.substringBefore('?')
-                val normalizedRemote = normalizeHost(remoteHost).ifEmpty { "unknown" }
-                val normalizedLocal = normalizeHost(localHost).ifEmpty { "unknown" }
+                val normalizedRemote = remoteHost.ifEmpty { "unknown" }
+                val normalizedLocal = localHost.ifEmpty { "unknown" }
                 onAuthDenied?.invoke(
                     path,
                     normalizedRemote,

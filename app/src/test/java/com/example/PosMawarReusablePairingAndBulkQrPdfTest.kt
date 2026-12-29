@@ -10,12 +10,14 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasTestTag
 import androidx.test.core.app.ApplicationProvider
 import com.example.core.backup.AndroidKeyStoreMasterKeyProvider
+import com.example.core.hostserver.AndroidLocalNetworkMonitor
 import com.example.core.hostserver.HostIdentityStore
 import com.example.core.hostserver.HostServerStartResult
 import com.example.core.hostserver.HostServerState
 import com.example.core.hostserver.HostServerStatusSnapshot
 import com.example.core.hostserver.LocalHostAuthGuard
 import com.example.core.hostserver.LocalHostServerManager
+import com.example.core.hostserver.LocalInterfaceAddress
 import com.example.core.hostserver.LocalNetworkStateProvider
 import com.example.core.hostserver.NetworkConnectivityState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -273,6 +275,30 @@ class PosMawarReusablePairingAndBulkQrPdfTest {
         assertTrue(LocalHostAuthGuard.isAllowedLocalSocketAddress("::"))
         assertTrue(LocalHostAuthGuard.isAllowedLocalSocketAddress("::ffff:192.168.43.1"))
         assertFalse(LocalHostAuthGuard.isAllowedLocalSocketAddress("1.1.1.1"))
+        // Reverse-DNS hostname strings must never bypass IP validation directly
+        assertFalse(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("nama-hp-host"))
+        assertFalse(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("redmi-note-12.local"))
+    }
+
+    @Test
+    fun `AndroidLocalNetworkMonitor prioritizes hotspot IP over router Wi-Fi and ignores p2p or dummy interfaces`() {
+        val scanner = {
+            listOf(
+                LocalInterfaceAddress("dummy0", "192.168.250.1", isUp = true, isLoopback = false, isSiteLocal = true),
+                LocalInterfaceAddress("p2p0", "192.168.49.1", isUp = true, isLoopback = false, isSiteLocal = true),
+                LocalInterfaceAddress("wlan0", "192.168.0.179", isUp = true, isLoopback = false, isSiteLocal = true),
+                LocalInterfaceAddress("swlan0", "192.168.137.1", isUp = true, isLoopback = false, isSiteLocal = true),
+            )
+        }
+        val monitor = AndroidLocalNetworkMonitor(context, interfaceScanner = scanner)
+        val state = monitor.refreshNow()
+
+        assertTrue("Expected hotspotActive=true when swlan0 is up", state.hotspotActive)
+        assertEquals("192.168.137.1", state.hotspotIpAddress)
+        assertEquals("192.168.0.179", state.wifiIpAddress)
+        assertEquals("192.168.137.1", state.localIpAddress)
+        assertEquals(listOf("192.168.137.1", "192.168.0.179"), state.availableLocalIpv4s)
+        assertTrue(state.statusSummary.contains("Hotspot"))
     }
 
     @Test
@@ -512,6 +538,73 @@ class PosMawarReusablePairingAndBulkQrPdfTest {
 
         composeRule.onNodeWithTag("host_pairing_list").performScrollToNode(hasTestTag("host_pairing_connected_devices_section"))
         composeRule.onNodeWithText("HP Kader Melati").assertIsDisplayed()
+    }
+
+    @Test
+    fun `HostPairingQrContent shows Hotspot and Wi-Fi IP selector chips when multiple local IPs exist`() {
+        val now = System.currentTimeMillis()
+        val payload = HostPairingQrPayload(
+            hostUuid = "host-dual-1",
+            hostName = "Posyandu Mawar",
+            ipAddress = "192.168.43.1",
+            port = 8787,
+            invitationId = "inv-dual-1",
+            inviteToken = "tok_0123456789abcdef0123456789abcdef01",
+            expiresAtEpochMs = now + 3_600_000L,
+            certFingerprintSha256 = "ef".repeat(32),
+            reusable = true,
+        )
+        val activeInv = PairingInvitationSnapshot(
+            invitationId = payload.invitationId,
+            qrPayloadString = HostPairingQrCodec.encodeCompact(payload),
+            hostUuid = payload.hostUuid,
+            hostIp = payload.ipAddress,
+            port = payload.port,
+            certFingerprintSha256 = payload.certFingerprintSha256,
+            createdAtEpochMs = now,
+            expiresAtEpochMs = payload.expiresAtEpochMs,
+            status = PairingInvitationStatus.ACTIVE,
+            isReusable = true,
+            usageCount = 0,
+        )
+        var selectedIp: String? = null
+
+        composeRule.setContent {
+            PosMawarTheme {
+                HostPairingQrContent(
+                    uiState = PairingUiState(
+                        serverStatus = HostServerStatusSnapshot(
+                            state = HostServerState.RUNNING,
+                            displayIpAddress = "192.168.43.1",
+                            port = 8787,
+                            networkState = NetworkConnectivityState(
+                                wifiConnected = true,
+                                hotspotActive = true,
+                                localIpAddress = "192.168.43.1",
+                                availableLocalIpv4s = listOf("192.168.43.1", "192.168.0.179"),
+                                hotspotIpAddress = "192.168.43.1",
+                                wifiIpAddress = "192.168.0.179",
+                            ),
+                        ),
+                        activeInvitation = activeInv,
+                        invitationRemainingSeconds = 1800L,
+                    ),
+                    onGenerateInvitation = {},
+                    onCancelInvitation = {},
+                    onSelectHostIp = { selectedIp = it },
+                    onDismissMessages = {},
+                    onOpenHostServer = {},
+                    onOpenDeviceRequests = {},
+                    onOpenConnectedDevices = {},
+                    onBack = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("host_pairing_list").performScrollToNode(hasTestTag("host_pairing_ip_selector"))
+        composeRule.onNodeWithText("Alamat QR: 192.168.43.1:8787").assertIsDisplayed()
+        composeRule.onNodeWithTag("host_pairing_ip_chip_192.168.0.179").performClick()
+        assertEquals("192.168.0.179", selectedIp)
     }
 
     // -------------------------------------------------------------------------

@@ -155,39 +155,62 @@ class AndroidLocalNetworkMonitor(
                 LocalHostAuthGuard.isPrivateSiteLocalIpv4(entry.ipAddress)
         }
 
-        val distinctIps = (cmLinkIps + localLanInterfaces.map { it.ipAddress })
+        val cmPrivateIps = cmLinkIps.filter { LocalHostAuthGuard.isPrivateSiteLocalIpv4(it) }.distinct()
+        val hasWlan0 = localLanInterfaces.any { it.interfaceName.lowercase() == "wlan0" }
+
+        val hotspotInterface = localLanInterfaces.firstOrNull { entry ->
+            isHotspotInterfaceName(entry.interfaceName, hasWlan0) && !cmPrivateIps.contains(entry.ipAddress)
+        } ?: localLanInterfaces.firstOrNull { entry ->
+            isHotspotInterfaceName(entry.interfaceName, hasWlan0)
+        }
+        val wifiInterface = localLanInterfaces.firstOrNull { entry ->
+            entry.interfaceName.lowercase().startsWith("wlan") && entry != hotspotInterface
+        } ?: localLanInterfaces.firstOrNull { entry ->
+            isPreferredWifiName(entry.interfaceName) && entry != hotspotInterface
+        }
+
+        val hotspotIp = hotspotInterface?.ipAddress
+        val wifiIp = cmPrivateIps.firstOrNull() ?: wifiInterface?.ipAddress
+
+        // Urutkan agar Hotspot tampil pertama saat aktif bersamaan dengan Wi-Fi router,
+        // namun tetap simpan semua IP lokal valid agar Ketua bisa memilih jaringan QR 1-ketuk.
+        val distinctIps = (listOfNotNull(hotspotIp) + cmPrivateIps + localLanInterfaces.map { it.ipAddress })
             .filter { LocalHostAuthGuard.isPrivateSiteLocalIpv4(it) }
             .distinct()
 
-        val preferredInterface = localLanInterfaces.firstOrNull { isPreferredHotspotOrWifiName(it.interfaceName) }
-            ?: localLanInterfaces.firstOrNull()
+        val selectedIp = hotspotIp
+            ?: wifiIp
+            ?: localLanInterfaces.firstOrNull()?.ipAddress
 
-        val selectedIp = cmLinkIps.firstOrNull { LocalHostAuthGuard.isPrivateSiteLocalIpv4(it) }
-            ?: preferredInterface?.ipAddress
-
-        val hotspotLikelyActive = !wifiTransportActive && localLanInterfaces.any {
-            val lower = it.interfaceName.lowercase()
-            lower.startsWith("ap") ||
-                lower.startsWith("swlan") ||
-                lower.startsWith("wlan") ||
-                lower.startsWith("rndis") ||
-                lower.startsWith("eth")
+        val activeIface = when (selectedIp) {
+            hotspotIp -> hotspotInterface?.interfaceName
+            wifiInterface?.ipAddress -> wifiInterface?.interfaceName
+            else -> localLanInterfaces.firstOrNull { it.ipAddress == selectedIp }?.interfaceName
         }
 
+        val hotspotLikelyActive = hotspotIp != null || (!wifiTransportActive && localLanInterfaces.any {
+            val lower = it.interfaceName.lowercase()
+            isHotspotInterfaceName(lower, hasWlan0) ||
+                lower.startsWith("wlan") ||
+                lower.startsWith("eth")
+        })
+
         return NetworkConnectivityState(
-            wifiConnected = wifiTransportActive || (ethernetTransportActive && selectedIp != null),
+            wifiConnected = wifiTransportActive || (ethernetTransportActive && wifiIp != null),
             hotspotActive = hotspotLikelyActive,
             localIpAddress = selectedIp,
             availableLocalIpv4s = distinctIps,
-            activeInterfaceName = preferredInterface?.interfaceName,
+            activeInterfaceName = activeIface,
             hasCellularConnection = cellularTransportActive,
             lastUpdatedEpochMs = System.currentTimeMillis(),
+            hotspotIpAddress = hotspotIp,
+            wifiIpAddress = wifiIp,
         )
     }
 
     private fun isLanOrHotspotInterfaceName(name: String): Boolean {
         val lower = name.lowercase()
-        // Tolak antarmuka seluler / terowongan publik agar tidak membocorkan koneksi internet
+        // Tolak antarmuka seluler / terowongan publik / dummy / Wi-Fi Direct agar IP QR tetap akurat
         if (
             lower.startsWith("rmnet") ||
             lower.startsWith("ccmni") ||
@@ -196,22 +219,35 @@ class AndroidLocalNetworkMonitor(
             lower.startsWith("ppp") ||
             lower.startsWith("lo") ||
             lower.startsWith("v4-") ||
-            lower.startsWith("clat")
+            lower.startsWith("clat") ||
+            lower.startsWith("dummy") ||
+            lower.startsWith("sit") ||
+            lower.startsWith("ip6tnl") ||
+            lower.startsWith("p2p")
         ) {
             return false
         }
         return true
     }
 
-    private fun isPreferredHotspotOrWifiName(name: String): Boolean {
+    private fun isHotspotInterfaceName(name: String, hasWlan0: Boolean): Boolean {
         val lower = name.lowercase()
-        return lower.startsWith("ap") ||
+        if (
+            lower.startsWith("ap") ||
             lower.startsWith("swlan") ||
             lower.startsWith("softap") ||
-            lower.startsWith("wlan") ||
-            lower.startsWith("eth") ||
             lower.startsWith("rndis") ||
             lower.startsWith("tether")
+        ) {
+            return true
+        }
+        // Beberapa perangkat Qualcomm/MediaTek memakai wlan1/wlan2 untuk hotspot saat wlan0 dipakai Wi-Fi
+        return hasWlan0 && (lower == "wlan1" || lower == "wlan2")
+    }
+
+    private fun isPreferredWifiName(name: String): Boolean {
+        val lower = name.lowercase()
+        return lower.startsWith("wlan") || lower.startsWith("eth")
     }
 }
 

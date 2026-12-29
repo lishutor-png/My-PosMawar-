@@ -188,6 +188,38 @@ class PairingViewModel(
         }
     }
 
+    fun selectQrHostIp(ip: String) {
+        if (!serverManager.selectDisplayIp(ip)) {
+            _uiState.update {
+                it.copy(hostErrorMessage = "Alamat IP $ip tidak tersedia pada jaringan lokal Host saat ini.")
+            }
+            return
+        }
+        val status = serverManager.status.value
+        val active = _uiState.value.activeInvitation
+        if (status.isRunning && active != null && active.status == PairingInvitationStatus.ACTIVE && active.hostIp != ip) {
+            viewModelScope.launch {
+                runCatching {
+                    pairingManager.refreshReusableInvitation(
+                        hostIp = ip,
+                        port = status.port,
+                    )
+                }.onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            hostFeedbackMessage = "QR Kader diperbarui ke alamat $ip:${status.port}.",
+                            hostErrorMessage = null,
+                        )
+                    }
+                }.onFailure { ex ->
+                    _uiState.update {
+                        it.copy(hostErrorMessage = ex.message ?: "Gagal memperbarui QR ke $ip.")
+                    }
+                }
+            }
+        }
+    }
+
     fun reopenRegistration() {
         val status = serverManager.status.value
         val ip = status.displayIpAddress ?: status.bindHost

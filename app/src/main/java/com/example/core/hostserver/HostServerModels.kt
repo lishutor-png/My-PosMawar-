@@ -46,6 +46,8 @@ data class NetworkConnectivityState(
     val activeInterfaceName: String? = null,
     val hasCellularConnection: Boolean = false,
     val lastUpdatedEpochMs: Long = System.currentTimeMillis(),
+    val hotspotIpAddress: String? = null,
+    val wifiIpAddress: String? = null,
 ) {
     val hasLocalNetwork: Boolean
         get() = wifiConnected || hotspotActive
@@ -55,6 +57,8 @@ data class NetworkConnectivityState(
 
     val statusSummary: String
         get() = when {
+            hotspotActive && !hotspotIpAddress.isNullOrBlank() && localIpAddress == hotspotIpAddress ->
+                "Hotspot HP aktif ($hotspotIpAddress)"
             wifiConnected && !localIpAddress.isNullOrBlank() ->
                 "Wi-Fi lokal aktif ($localIpAddress)"
             hotspotActive && !localIpAddress.isNullOrBlank() ->

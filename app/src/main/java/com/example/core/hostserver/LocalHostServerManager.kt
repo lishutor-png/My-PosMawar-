@@ -166,6 +166,8 @@ class LocalHostServerManager(
 
     private var activeEngine: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
     private var activeStorePassCopy: CharArray? = null
+    @Volatile
+    private var selectedDisplayIpOverride: String? = null
     private val activeConnections = AtomicInteger(0)
     private var networkObserverJob: Job? = null
 
@@ -243,6 +245,38 @@ class LocalHostServerManager(
         }
     }
 
+    fun selectDisplayIp(ip: String): Boolean {
+        val cleanIp = ip.trim()
+        if (!LocalHostAuthGuard.isPrivateSiteLocalIpv4(cleanIp)) return false
+        val network = networkStateProvider.refreshNow()
+        if (cleanIp !in network.availableLocalIpv4s) return false
+        selectedDisplayIpOverride = cleanIp
+        val current = _status.value
+        _status.value = current.copy(
+            networkState = network,
+            displayIpAddress = cleanIp,
+        )
+        return true
+    }
+
+    private fun resolveEffectiveDisplayIp(
+        network: NetworkConnectivityState,
+        fallback: String? = null,
+    ): String? {
+        val explicitBindOverride = bindHostOverride?.trim()?.takeUnless {
+            it.isEmpty() || it == "0.0.0.0" || it == "::"
+        }
+        if (explicitBindOverride != null) return explicitBindOverride
+        val userSelected = selectedDisplayIpOverride
+        if (userSelected != null && userSelected in network.availableLocalIpv4s) {
+            return userSelected
+        }
+        if (userSelected != null) {
+            selectedDisplayIpOverride = null
+        }
+        return network.localIpAddress ?: fallback?.takeUnless { it == "0.0.0.0" || it == "::" }
+    }
+
     fun refreshDiagnostics() {
         val network = networkStateProvider.refreshNow()
         val dbHealth = inspectDatabaseHealth()
@@ -252,12 +286,12 @@ class LocalHostServerManager(
             databaseHealth = dbHealth,
             networkState = network,
             displayIpAddress = if (current.isRunning) {
-                bindHostOverride?.trim()?.takeUnless { it.isEmpty() || it == "0.0.0.0" || it == "::" }
-                    ?: network.localIpAddress
-                    ?: current.displayIpAddress
-                    ?: current.bindHost?.takeUnless { it == "0.0.0.0" || it == "::" }
+                resolveEffectiveDisplayIp(
+                    network = network,
+                    fallback = current.displayIpAddress ?: current.bindHost,
+                )
             } else {
-                network.localIpAddress
+                resolveEffectiveDisplayIp(network = network, fallback = null)
             },
         )
     }
@@ -471,8 +505,7 @@ class LocalHostServerManager(
                 hostId = hostId,
                 bindHost = targetBindHost,
                 displayIpAddress = explicitDisplayOverride
-                    ?: refreshedNetwork.localIpAddress
-                    ?: targetDisplayIp,
+                    ?: resolveEffectiveDisplayIp(refreshedNetwork, targetDisplayIp),
                 port = requestedPort,
                 certFingerprintSha256 = tlsMaterial.certFingerprintSha256,
                 startedAtEpochMs = System.currentTimeMillis(),
@@ -745,7 +778,7 @@ class LocalHostServerManager(
                             return@post
                         }
 
-                        val remoteIp = call.request.origin.remoteHost
+                        val remoteIp = LocalHostAuthGuard.resolveSocketRemoteIp(call)
                         when (
                             val outcome = pairingManager.submitPairingRequest(
                                 invitationId = bodyJson.optString("invitationId", ""),
@@ -788,7 +821,7 @@ class LocalHostServerManager(
                     get("/pairing/status/{requestId}") {
                         val requestId = call.parameters["requestId"].orEmpty()
                         val pollSecret = call.request.headers[ClientPairingRepository.HEADER_PAIRING_POLL_TOKEN].orEmpty()
-                        val remoteIp = call.request.origin.remoteHost
+                        val remoteIp = LocalHostAuthGuard.resolveSocketRemoteIp(call)
 
                         when (val outcome = pairingManager.pollPairingStatus(requestId, pollSecret, remoteIp)) {
                             is PairingPollOutcome.Pending -> {
@@ -872,7 +905,7 @@ class LocalHostServerManager(
                             return@post
                         }
 
-                        val remoteIp = call.request.origin.remoteHost
+                        val remoteIp = LocalHostAuthGuard.resolveSocketRemoteIp(call)
                         when (
                             val outcome = pairingManager.refreshClientTokens(
                                 clientDeviceId = bodyJson.optString("clientDeviceId", ""),
@@ -1889,9 +1922,12 @@ class LocalHostServerManager(
                 _status.value = current.copy(
                     networkState = nextNetwork,
                     displayIpAddress = if (current.isRunning) {
-                        bindHostOverride ?: nextNetwork.localIpAddress ?: current.displayIpAddress ?: current.bindHost?.takeUnless { it == "0.0.0.0" }
+                        resolveEffectiveDisplayIp(
+                            network = nextNetwork,
+                            fallback = current.displayIpAddress ?: current.bindHost,
+                        )
                     } else {
-                        nextNetwork.localIpAddress
+                        resolveEffectiveDisplayIp(network = nextNetwork, fallback = null)
                     },
                 )
 

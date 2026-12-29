@@ -120,6 +120,7 @@ fun HostPairingQrScreen(
         onCancelInvitation = viewModel::closeRegistration,
         onRefreshInvitation = viewModel::refreshReusableInvitation,
         onReopenRegistration = viewModel::reopenRegistration,
+        onSelectHostIp = viewModel::selectQrHostIp,
         onDismissMessages = viewModel::clearHostMessages,
         onOpenHostServer = onOpenHostServer,
         onOpenDeviceRequests = onOpenDeviceRequests,
@@ -143,6 +144,7 @@ fun HostPairingQrContent(
     modifier: Modifier = Modifier,
     onRefreshInvitation: () -> Unit = onGenerateInvitation,
     onReopenRegistration: () -> Unit = onGenerateInvitation,
+    onSelectHostIp: (String) -> Unit = {},
 ) {
     var showFullscreenQr by remember { mutableStateOf(false) }
 
@@ -407,6 +409,64 @@ fun HostPairingQrContent(
                                         tone = BadgeTone.PRIMARY,
                                         modifier = Modifier.testTag("host_pairing_usage_badge"),
                                     )
+                                }
+
+                                val networkState = uiState.serverStatus.networkState
+                                val availableIps = networkState.availableLocalIpv4s
+                                Text(
+                                    text = "Alamat QR: ${activeInvitation.hostIp}:${activeInvitation.port}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = PosMawarDarkText,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.testTag("host_pairing_qr_address_text"),
+                                )
+                                if (availableIps.size > 1) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("host_pairing_ip_selector"),
+                                    ) {
+                                        Text(
+                                            text = "Pilih jaringan yang dipakai HP Kader:",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = PosMawarMutedText,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            availableIps.forEach { ip ->
+                                                val isSelected = ip == activeInvitation.hostIp
+                                                val label = when (ip) {
+                                                    networkState.hotspotIpAddress -> "Hotspot • $ip"
+                                                    networkState.wifiIpAddress -> "Wi-Fi • $ip"
+                                                    else -> ip
+                                                }
+                                                if (isSelected) {
+                                                    Button(
+                                                        onClick = { onSelectHostIp(ip) },
+                                                        modifier = Modifier
+                                                            .heightIn(min = 48.dp)
+                                                            .testTag("host_pairing_ip_chip_$ip"),
+                                                    ) {
+                                                        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    }
+                                                } else {
+                                                    OutlinedButton(
+                                                        onClick = { onSelectHostIp(ip) },
+                                                        modifier = Modifier
+                                                            .heightIn(min = 48.dp)
+                                                            .testTag("host_pairing_ip_chip_$ip"),
+                                                    ) {
+                                                        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
 
                                 Text(
