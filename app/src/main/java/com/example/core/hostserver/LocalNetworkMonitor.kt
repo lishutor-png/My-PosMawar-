@@ -194,7 +194,9 @@ class AndroidLocalNetworkMonitor(
             lower.startsWith("pdp") ||
             lower.startsWith("tun") ||
             lower.startsWith("ppp") ||
-            lower.startsWith("lo")
+            lower.startsWith("lo") ||
+            lower.startsWith("v4-") ||
+            lower.startsWith("clat")
         ) {
             return false
         }
@@ -203,10 +205,13 @@ class AndroidLocalNetworkMonitor(
 
     private fun isPreferredHotspotOrWifiName(name: String): Boolean {
         val lower = name.lowercase()
-        return lower.startsWith("wlan") ||
-            lower.startsWith("ap") ||
+        return lower.startsWith("ap") ||
             lower.startsWith("swlan") ||
-            lower.startsWith("eth")
+            lower.startsWith("softap") ||
+            lower.startsWith("wlan") ||
+            lower.startsWith("eth") ||
+            lower.startsWith("rndis") ||
+            lower.startsWith("tether")
     }
 }
 

@@ -14,6 +14,7 @@ import com.example.core.hostserver.HostIdentityStore
 import com.example.core.hostserver.HostServerStartResult
 import com.example.core.hostserver.HostServerState
 import com.example.core.hostserver.HostServerStatusSnapshot
+import com.example.core.hostserver.LocalHostAuthGuard
 import com.example.core.hostserver.LocalHostServerManager
 import com.example.core.hostserver.LocalNetworkStateProvider
 import com.example.core.hostserver.NetworkConnectivityState
@@ -208,6 +209,68 @@ class PosMawarReusablePairingAndBulkQrPdfTest {
     }
 
     @Test
+    fun `compact V2 pairing QR stays under 140 alphanumeric chars, dramatically reduces QR matrix size, and round-trips`() {
+        val now = currentTimeMs.get()
+        val rawToken = ByteArray(32) { (it * 7 + 3).toByte() }
+        val inviteToken = android.util.Base64.encodeToString(
+            rawToken,
+            android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+        )
+        val payload = HostPairingQrPayload(
+            version = HostPairingQrCodec.CURRENT_VERSION,
+            hostUuid = "11111111-2222-3333-4444-555555555555",
+            hostName = "Posyandu Mawar Indah RW 05 Kelurahan Sukamaju",
+            ipAddress = "192.168.43.1",
+            port = 8443,
+            invitationId = "inv-uuid-12345678-aaaa-bbbb-cccc",
+            inviteToken = inviteToken,
+            expiresAtEpochMs = now + 3_600_000L,
+            certFingerprintSha256 = "ab".repeat(32),
+            reusable = true,
+        )
+
+        val legacyV1 = HostPairingQrCodec.encode(payload)
+        val compactV2 = HostPairingQrCodec.encodeCompact(payload)
+
+        assertTrue(compactV2.startsWith(HostPairingQrCodec.PREFIX_COMPACT_V2))
+        assertTrue("Compact V2 length should be <= 140, got ${compactV2.length}", compactV2.length <= 140)
+        assertTrue("Compact V2 must be pure QR Alphanumeric", compactV2.all { it in 'A'..'Z' || it in '0'..'9' || it == ':' })
+
+        val v1Matrix = PosMawarQrCodec.encodeQrMatrix(legacyV1, size = 0)
+        val v2Matrix = PosMawarQrCodec.encodeQrMatrix(compactV2, size = 0)
+        assertTrue("V2 matrix (${v2Matrix.width}) should be <= 45x45 including margin", v2Matrix.width <= 45 && v2Matrix.height <= 45)
+        assertTrue("V2 matrix (${v2Matrix.width}) should be much smaller than V1 (${v1Matrix.width})", v2Matrix.width + 20 <= v1Matrix.width)
+
+        val v2Rendered = PosMawarQrCodec.encodeQrMatrix(compactV2, size = 256)
+        val decodedQr = PosMawarQrCodec.decodeFromBitMatrix(v2Rendered)
+        assertEquals(compactV2, decodedQr)
+
+        val parsed = HostPairingQrCodec.parseAndValidate(decodedQr!!, nowEpochMs = now)
+        assertTrue(parsed is HostQrParseResult.Valid)
+        val parsedPayload = (parsed as HostQrParseResult.Valid).payload
+        assertEquals("192.168.43.1", parsedPayload.ipAddress)
+        assertEquals(8443, parsedPayload.port)
+        assertEquals("AB".repeat(32), parsedPayload.certFingerprintSha256)
+        assertEquals(inviteToken, parsedPayload.inviteToken)
+        assertTrue(parsedPayload.reusable)
+    }
+
+    @Test
+    fun `LocalHostAuthGuard allows IPv4-mapped IPv6 LAN addresses and wildcard local sockets while blocking public IPs`() {
+        assertTrue(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("::ffff:192.168.43.12"))
+        assertTrue(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("[::ffff:10.0.0.5]"))
+        assertTrue(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("192.168.1.25%wlan0"))
+        assertFalse(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("::ffff:8.8.8.8"))
+        assertFalse(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("8.8.8.8"))
+        assertFalse(LocalHostAuthGuard.isAllowedLocalIpv4OrLoopback("0.0.0.0"))
+
+        assertTrue(LocalHostAuthGuard.isAllowedLocalSocketAddress("0.0.0.0"))
+        assertTrue(LocalHostAuthGuard.isAllowedLocalSocketAddress("::"))
+        assertTrue(LocalHostAuthGuard.isAllowedLocalSocketAddress("::ffff:192.168.43.1"))
+        assertFalse(LocalHostAuthGuard.isAllowedLocalSocketAddress("1.1.1.1"))
+    }
+
+    @Test
     fun `reusable QR connects 3 kader devices with unique credentials, close blocks new scans, revoke isolates single device`(): Unit = runBlocking {
         val (serverMgr, pairingMgr) = buildHostStack()
         val port = findFreePort()
@@ -215,6 +278,7 @@ class PosMawarReusablePairingAndBulkQrPdfTest {
 
         val inv = pairingMgr.activateReusableInvitation("127.0.0.1", port)
         assertTrue(inv.isReusable)
+        assertTrue("Expected compact V2 pairing QR, got ${inv.qrPayloadString.take(24)}", inv.qrPayloadString.startsWith(HostPairingQrCodec.PREFIX_COMPACT_V2))
         assertEquals(PairingInvitationStatus.ACTIVE, inv.status)
 
         val client1 = buildClientRepo("HP Kader 1")

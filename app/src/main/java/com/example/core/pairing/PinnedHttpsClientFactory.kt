@@ -9,6 +9,8 @@ import okhttp3.internal.closeQuietly
 import java.io.IOException
 import java.security.SecureRandom
 import java.security.cert.CertificateException
+import java.security.cert.CertificateExpiredException
+import java.security.cert.CertificateNotYetValidException
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.HostnameVerifier
@@ -76,9 +78,9 @@ object PinnedHttpsClientFactory {
             .protocols(listOf(Protocol.HTTP_1_1))
             .followRedirects(false)
             .followSslRedirects(false)
-            .connectTimeout(6, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
-            .writeTimeout(10, TimeUnit.SECONDS)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
             .build()
     }
 
@@ -157,10 +159,30 @@ object PinnedHttpsClientFactory {
                 ex,
             )
         } catch (ex: javax.net.ssl.SSLException) {
+            val validityError = findCertificateValidityError(ex)
+            if (validityError != null) {
+                throw TlsPinningException(
+                    "Tanggal/jam HP Kader dan HP Host tidak cocok sehingga sertifikat TLS belum berlaku atau kedaluwarsa. Samakan waktu kedua perangkat lalu coba lagi.",
+                    ex,
+                )
+            }
             throw TlsPinningException(
                 "Koneksi TLS ke server Host gagal atau sertifikat tidak cocok: ${ex.message ?: "kesalahan SSL"}",
                 ex,
             )
         }
+    }
+
+    private fun findCertificateValidityError(throwable: Throwable?): Throwable? {
+        var current = throwable
+        var depth = 0
+        while (current != null && depth < 8) {
+            if (current is CertificateNotYetValidException || current is CertificateExpiredException) {
+                return current
+            }
+            current = current.cause
+            depth++
+        }
+        return null
     }
 }

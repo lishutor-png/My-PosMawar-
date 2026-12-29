@@ -2,11 +2,15 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.BorderStroke
@@ -61,8 +65,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -127,6 +133,7 @@ fun ClientPairingScreen(
     var manualQrInput by remember { mutableStateOf("") }
     var customDeviceName by remember { mutableStateOf("") }
     var lastScannedQr by remember { mutableStateOf<String?>(null) }
+    var lastScanAtMs by remember { mutableLongStateOf(0L) }
     var showClearDialog by remember { mutableStateOf(false) }
 
     if (showClearDialog) {
@@ -353,8 +360,11 @@ fun ClientPairingScreen(
                             permissionLauncher.launch(Manifest.permission.CAMERA)
                         },
                         onQrDecoded = { decoded ->
-                            if (decoded != lastScannedQr) {
+                            val nowMs = System.currentTimeMillis()
+                            val isSameWithinCooldown = decoded == lastScannedQr && (nowMs - lastScanAtMs) < 2500L
+                            if (!uiState.isClientBusy && !clientSnap.isWaitingApproval && !isSameWithinCooldown) {
                                 lastScannedQr = decoded
+                                lastScanAtMs = nowMs
                                 manualQrInput = decoded
                                 viewModel.submitClientPairingQr(
                                     rawQrText = decoded,
@@ -374,6 +384,7 @@ fun ClientPairingScreen(
                         isBusy = uiState.isClientBusy,
                         onSubmit = {
                             lastScannedQr = manualQrInput
+                            lastScanAtMs = System.currentTimeMillis()
                             viewModel.submitClientPairingQr(
                                 rawQrText = manualQrInput,
                                 customDeviceName = customDeviceName.ifBlank { null },
@@ -520,7 +531,7 @@ private fun ClientPairingStatusCard(
                 }
             } else {
                 Text(
-                    text = "Perangkat ini belum dipasangkan dengan Host PosMawar. Pindai QR Undangan Host (POSMAWAR:PAIR:v1:...) atau tempel payload undangan di bawah.",
+                    text = "Perangkat ini belum dipasangkan dengan Host PosMawar. Pindai QR Undangan Host (POSMAWAR:PAIR:V2 / v1) atau tempel payload undangan di bawah.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -758,7 +769,7 @@ private fun ManualPairingCard(
             OutlinedTextField(
                 value = qrInput,
                 onValueChange = onQrInputChange,
-                label = { Text("Payload QR Host (POSMAWAR:PAIR:v1:...)") },
+                label = { Text("Payload QR Host (POSMAWAR:PAIR:V2 / v1)") },
                 minLines = 2,
                 maxLines = 4,
                 modifier = Modifier
@@ -847,6 +858,7 @@ private fun ClientPairingCameraBox(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnQrDetected by rememberUpdatedState(onQrDetected)
     val analyzerExecutor = remember { Executors.newSingleThreadExecutor() }
 
     DisposableEffect(Unit) {
@@ -872,7 +884,17 @@ private fun ClientPairingCameraBox(
                         val preview = Preview.Builder().build().also {
                             it.surfaceProvider = previewView.surfaceProvider
                         }
+                        val resolutionSelector = ResolutionSelector.Builder()
+                            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                            .setResolutionStrategy(
+                                ResolutionStrategy(
+                                    Size(1280, 720),
+                                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                                ),
+                            )
+                            .build()
                         val analysis = ImageAnalysis.Builder()
+                            .setResolutionSelector(resolutionSelector)
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
                             .build()
@@ -892,7 +914,7 @@ private fun ClientPairingCameraBox(
                                             )
                                             if (!decoded.isNullOrBlank()) {
                                                 ContextCompat.getMainExecutor(context).execute {
-                                                    onQrDetected(decoded)
+                                                    currentOnQrDetected(decoded)
                                                 }
                                             }
                                         }

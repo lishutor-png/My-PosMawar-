@@ -251,7 +251,7 @@ class LocalHostServerManager(
             databaseHealth = dbHealth,
             networkState = network,
             displayIpAddress = if (current.isRunning) {
-                bindHostOverride ?: network.localIpAddress ?: current.bindHost
+                bindHostOverride ?: network.localIpAddress ?: current.displayIpAddress ?: current.bindHost?.takeUnless { it == "0.0.0.0" }
             } else {
                 network.localIpAddress
             },
@@ -368,8 +368,10 @@ class LocalHostServerManager(
             )
         }
 
+        val targetDisplayIp = bindHostOverride?.trim()?.takeIf { it.isNotEmpty() }
+            ?: network.localIpAddress?.trim()?.takeIf { it.isNotEmpty() }
         val targetBindHost = resolveTargetBindHost(network)
-        if (targetBindHost == null) {
+        if (targetBindHost == null || targetDisplayIp == null) {
             val code = if (!network.hasLocalNetwork) {
                 HostServerErrorCode.NETWORK_UNAVAILABLE
             } else {
@@ -393,7 +395,7 @@ class LocalHostServerManager(
         val tlsMaterial = runCatching {
             certificateManager.getOrCreateTlsIdentity(
                 hostUuid = hostId,
-                hostIpHint = targetBindHost,
+                hostIpHint = targetDisplayIp,
             )
         }.getOrElse { ex ->
             return failStart(
@@ -413,7 +415,7 @@ class LocalHostServerManager(
             state = HostServerState.STARTING,
             hostId = hostId,
             bindHost = targetBindHost,
-            displayIpAddress = targetBindHost,
+            displayIpAddress = targetDisplayIp,
             port = requestedPort,
             certFingerprintSha256 = tlsMaterial.certFingerprintSha256,
             databaseHealth = dbHealth,
@@ -456,17 +458,20 @@ class LocalHostServerManager(
                 }
             }
             activeEngine = candidateEngine
+            val refreshedNetwork = networkStateProvider.refreshNow()
             val runningSnapshot = HostServerStatusSnapshot(
                 state = HostServerState.RUNNING,
                 hostId = hostId,
                 bindHost = targetBindHost,
-                displayIpAddress = targetBindHost,
+                displayIpAddress = bindHostOverride?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: refreshedNetwork.localIpAddress
+                    ?: targetDisplayIp,
                 port = requestedPort,
                 certFingerprintSha256 = tlsMaterial.certFingerprintSha256,
                 startedAtEpochMs = System.currentTimeMillis(),
                 activeConnections = activeConnections.get(),
                 databaseHealth = inspectDatabaseHealth(),
-                networkState = networkStateProvider.refreshNow(),
+                networkState = refreshedNetwork,
                 errorCode = null,
                 errorMessage = null,
                 userExplicitlyStopped = false,
@@ -596,7 +601,11 @@ class LocalHostServerManager(
             }
         }
         val detectedIp = network.localIpAddress?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return if (LocalHostAuthGuard.isPrivateSiteLocalIpv4(detectedIp)) detectedIp else null
+        if (!LocalHostAuthGuard.isPrivateSiteLocalIpv4(detectedIp)) return null
+        // Dengarkan di semua antarmuka lokal (Wi-Fi + Hotspot) agar perangkat Kader tidak gagal
+        // saat HP Ketua memiliki dua antarmuka sekaligus (mis. Wi-Fi & Hotspot aktif bersamaan).
+        // Keamanan tetap dijaga ketat oleh LocalHostAuthGuard yang menolak seluruh IP publik.
+        return "0.0.0.0"
     }
 
     private fun buildHttpsKtorServer(
@@ -1870,7 +1879,7 @@ class LocalHostServerManager(
                 _status.value = current.copy(
                     networkState = nextNetwork,
                     displayIpAddress = if (current.isRunning) {
-                        bindHostOverride ?: nextNetwork.localIpAddress ?: current.bindHost
+                        bindHostOverride ?: nextNetwork.localIpAddress ?: current.displayIpAddress ?: current.bindHost?.takeUnless { it == "0.0.0.0" }
                     } else {
                         nextNetwork.localIpAddress
                     },
@@ -1896,6 +1905,7 @@ class LocalHostServerManager(
                     current.state == HostServerState.RUNNING &&
                     nextNetwork.localIpAddress != null &&
                     current.bindHost != null &&
+                    current.bindHost != "0.0.0.0" &&
                     nextNetwork.localIpAddress != current.bindHost
                 ) {
                     serverMutex.withLock {

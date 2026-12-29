@@ -51,13 +51,36 @@ object LocalHostAuthGuard {
             (first == 192 && second == 168)
     }
 
+    private fun normalizeHost(rawHost: String?): String {
+        var host = rawHost?.trim()?.lowercase().orEmpty()
+        if (host.startsWith("[") && host.endsWith("]")) {
+            host = host.substring(1, host.length - 1)
+        }
+        host = host.substringBefore('%').trim()
+        // Unwrap IPv4-mapped IPv6 (contoh: ::ffff:192.168.43.12 atau 0:0:0:0:0:ffff:192.168.43.12)
+        if (host.startsWith("::ffff:")) {
+            host = host.removePrefix("::ffff:")
+        } else if (host.startsWith("0:0:0:0:0:ffff:")) {
+            host = host.removePrefix("0:0:0:0:0:ffff:")
+        }
+        return host
+    }
+
     fun isAllowedLocalIpv4OrLoopback(rawHost: String?): Boolean {
-        val host = rawHost?.trim()?.substringBefore('%')?.lowercase().orEmpty()
+        val host = normalizeHost(rawHost)
         if (host.isEmpty()) return false
         if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "0:0:0:0:0:0:0:1") {
             return true
         }
         return isPrivateSiteLocalIpv4(host)
+    }
+
+    internal fun isAllowedLocalSocketAddress(rawHost: String?): Boolean {
+        val host = normalizeHost(rawHost)
+        if (host == "0.0.0.0" || host == "::" || host == "0:0:0:0:0:0:0:0") {
+            return true
+        }
+        return isAllowedLocalIpv4OrLoopback(host)
     }
 
     fun installSecurityMiddleware(
@@ -69,7 +92,7 @@ object LocalHostAuthGuard {
             val remoteHost = call.request.origin.remoteHost
             val localHost = call.request.local.localHost
 
-            if (!isAllowedLocalIpv4OrLoopback(remoteHost) || !isAllowedLocalIpv4OrLoopback(localHost)) {
+            if (!isAllowedLocalIpv4OrLoopback(remoteHost) || !isAllowedLocalSocketAddress(localHost)) {
                 val payload = JSONObject().apply {
                     put("error", "FORBIDDEN_NON_LOCAL_NETWORK")
                     put("message", "Akses hanya diizinkan melalui jaringan lokal Host PosMawar.")

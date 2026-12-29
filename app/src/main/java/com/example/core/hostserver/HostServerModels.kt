@@ -87,7 +87,9 @@ data class HostServerStatusSnapshot(
         get() = state == HostServerState.RUNNING
 
     fun baseUrl(): String? {
-        val ip = displayIpAddress ?: bindHost ?: return null
+        val ip = displayIpAddress?.takeUnless { it == "0.0.0.0" }
+            ?: bindHost?.takeUnless { it == "0.0.0.0" }
+            ?: return null
         return if (state == HostServerState.RUNNING) "${HostServerConstants.PROTOCOL_SCHEME}://$ip:$port" else null
     }
 

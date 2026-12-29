@@ -165,6 +165,10 @@ fun HostPairingQrContent(
     } else {
         null
     }
+    val currentHostIp = uiState.serverStatus.displayIpAddress
+    val hasIpMismatch = activeInvitation != null &&
+        !currentHostIp.isNullOrBlank() &&
+        activeInvitation.hostIp != currentHostIp
 
     val activeConnectedDevices = remember(uiState.connectedDevices) {
         uiState.connectedDevices.filter {
@@ -314,12 +318,32 @@ fun HostPairingQrContent(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                if (hasIpMismatch) {
+                                    PosMawarStatusNotice(
+                                        title = "Alamat IP Host Berubah",
+                                        message = "QR ini masih memakai IP lama (${activeInvitation.hostIp}), sedangkan Host sekarang berada di $currentHostIp. Perbarui QR agar Kader dapat langsung terhubung.",
+                                        icon = Icons.Outlined.ErrorOutline,
+                                        tone = BadgeTone.WARNING,
+                                        modifier = Modifier.testTag("host_pairing_ip_mismatch_notice"),
+                                        action = {
+                                            Button(
+                                                onClick = onRefreshInvitation,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("host_pairing_ip_mismatch_refresh_button"),
+                                            ) {
+                                                Text("Perbarui QR ke IP Baru")
+                                            }
+                                        },
+                                    )
+                                }
                                 // QR Code bersih hitam-putih pada bidang putih dengan quiet zone lega
                                 PosMawarQrCodeView(
                                     payload = activeInvitation.qrPayloadString,
                                     contentDescription = "QR koneksi untuk perangkat Kader. Ketuk untuk memperbesar.",
-                                    size = 212.dp,
-                                    quietZone = 14.dp,
+                                    size = 236.dp,
+                                    quietZone = 10.dp,
                                     showBorder = true,
                                     onClick = { showFullscreenQr = true },
                                     modifier = Modifier.testTag("host_pairing_qr_view"),
@@ -909,7 +933,7 @@ fun HostPairingQrFullscreenDialog(
                                 payload = usableInvitation.qrPayloadString,
                                 contentDescription = "QR koneksi untuk perangkat Kader diperbesar",
                                 size = qrSize,
-                                quietZone = 20.dp,
+                                quietZone = 14.dp,
                                 showBorder = false,
                                 modifier = Modifier.testTag("host_pairing_fullscreen_qr_view"),
                             )

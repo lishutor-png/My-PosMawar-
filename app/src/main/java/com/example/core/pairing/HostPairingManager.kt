@@ -171,6 +171,7 @@ class HostPairingManager(
             port = port,
             ttlMs = ttlMs,
             reusable = true,
+            useCompactQr = true,
             auditActionOverride = DatabaseConstants.AuditAction.PAIRING_INVITATION_CREATED,
             auditSummaryOverride = "QR undangan pairing reusable diaktifkan untuk banyak perangkat Kader (berlaku ${(ttlMs.coerceIn(10_000L, MAX_REUSABLE_INVITATION_TTL_MS) / 60_000L).coerceAtLeast(1L)} menit)",
         )
@@ -186,6 +187,7 @@ class HostPairingManager(
             port = port,
             ttlMs = ttlMs,
             reusable = true,
+            useCompactQr = true,
             auditActionOverride = DatabaseConstants.AuditAction.PAIRING_INVITATION_CREATED,
             auditSummaryOverride = "QR pairing reusable diperbarui oleh Host. QR lama dinonaktifkan; perangkat terdaftar tetap aktif.",
         )
@@ -201,6 +203,7 @@ class HostPairingManager(
             port = port,
             ttlMs = ttlMs,
             reusable = true,
+            useCompactQr = true,
             auditActionOverride = DatabaseConstants.AuditAction.PAIRING_REGISTRATION_REOPENED,
             auditSummaryOverride = "Pendaftaran perangkat Kader dibuka kembali dengan QR undangan reusable baru.",
         )
@@ -211,6 +214,7 @@ class HostPairingManager(
         port: Int,
         ttlMs: Long = defaultInvitationTtlMs,
         reusable: Boolean = false,
+        useCompactQr: Boolean = false,
         auditActionOverride: String? = null,
         auditSummaryOverride: String? = null,
     ): PairingInvitationSnapshot = mutex.withLock {
@@ -227,20 +231,23 @@ class HostPairingManager(
         val effectiveTtl = ttlMs.coerceIn(10_000L, maxTtl)
         val expiresAt = now + effectiveTtl
 
-        val qrPayloadString = HostPairingQrCodec.encode(
-            HostPairingQrPayload(
-                version = HostPairingQrCodec.CURRENT_VERSION,
-                hostUuid = hostUuid,
-                hostName = HostServerConstants.POSYANDU_NAME,
-                ipAddress = hostIp,
-                port = port,
-                invitationId = invitationId,
-                inviteToken = inviteToken,
-                expiresAtEpochMs = expiresAt,
-                certFingerprintSha256 = fingerprint,
-                reusable = reusable,
-            ),
+        val qrPayloadObj = HostPairingQrPayload(
+            version = if (useCompactQr) HostPairingQrCodec.COMPACT_VERSION else HostPairingQrCodec.CURRENT_VERSION,
+            hostUuid = hostUuid,
+            hostName = HostServerConstants.POSYANDU_NAME,
+            ipAddress = hostIp,
+            port = port,
+            invitationId = invitationId,
+            inviteToken = inviteToken,
+            expiresAtEpochMs = expiresAt,
+            certFingerprintSha256 = fingerprint,
+            reusable = reusable,
         )
+        val qrPayloadString = if (useCompactQr) {
+            HostPairingQrCodec.encodeCompact(qrPayloadObj)
+        } else {
+            HostPairingQrCodec.encode(qrPayloadObj)
+        }
 
         val currentVault = vaultStore.read()
         val updatedInvitations = currentVault.invitations
@@ -377,7 +384,16 @@ class HostPairingManager(
         val cleanName = deviceName.trim().ifEmpty { "Perangkat Client" }
         val cleanModel = deviceModel.trim().ifEmpty { "Android" }
         val currentVault = vaultStore.read()
-        val invIdx = currentVault.invitations.indexOfFirst { it.invitationId == invitationId.trim() }
+        val cleanInvId = invitationId.trim()
+        val presentedTokenHash = sha256Hex(inviteToken.trim())
+        val invIdx = if (cleanInvId.isNotEmpty()) {
+            currentVault.invitations.indexOfFirst { it.invitationId == cleanInvId }
+        } else {
+            // Mode QR ringkas V2: cari undangan dari hash SHA-256 token (constant-time)
+            currentVault.invitations.indexOfLast { inv ->
+                constantTimeHexEquals(presentedTokenHash, inv.inviteTokenHashSha256)
+            }
+        }
         if (invIdx < 0) {
             recordFailedAttempt(remoteIp, now)
             writeAuditLog(

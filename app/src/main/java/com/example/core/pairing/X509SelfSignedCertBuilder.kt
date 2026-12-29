@@ -104,8 +104,8 @@ object X509SelfSignedCertBuilder {
         validityDays: Int,
     ): X509Certificate {
         val nowMs = System.currentTimeMillis()
-        // Mundurkan notBefore 5 menit untuk toleransi selisih jam perangkat
-        val notBefore = Date(nowMs - 5 * 60_000L)
+        // Mundurkan notBefore 7 hari untuk toleransi selisih jam perangkat offline di Posyandu
+        val notBefore = Date(nowMs - 7L * 86_400_000L)
         val notAfter = Date(nowMs + validityDays.toLong() * 86_400_000L)
 
         val serialBytes = ByteArray(16).also { random.nextBytes(it) }

@@ -8,6 +8,7 @@ import com.google.zxing.LuminanceSource
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.BitMatrix
+import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import com.google.zxing.qrcode.QRCodeWriter
@@ -57,7 +58,19 @@ object PosMawarQrCodec {
             val y = index / width
             if (matrix.get(x, y)) 0 else 255.toByte()
         }
-        return decodeFromYPlane(yBytes, width, width, height)
+        decodeFromYPlane(yBytes, width, width, height)?.let { return it }
+
+        // BitMatrix sintetis tanpa rotasi dapat memicu edge case detektor pada ~4% pola mask tertentu.
+        val source = PlanarYUVLuminanceSource(yBytes, width, height, 0, 0, width, height, false)
+        val pureHints = mapOf(
+            DecodeHintType.CHARACTER_SET to "UTF-8",
+            DecodeHintType.PURE_BARCODE to true,
+        )
+        return try {
+            QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), pureHints).text
+        } catch (_: ReaderException) {
+            null
+        }
     }
 
     private fun decodeLuminanceSource(source: LuminanceSource): String? {
@@ -66,9 +79,19 @@ object PosMawarQrCodec {
             DecodeHintType.CHARACTER_SET to "UTF-8",
             DecodeHintType.TRY_HARDER to true,
         )
-        val bitmap = BinaryBitmap(HybridBinarizer(source))
+        val hybridBitmap = BinaryBitmap(HybridBinarizer(source))
+        val hybridResult = try {
+            reader.decode(hybridBitmap, hints).text
+        } catch (_: ReaderException) {
+            null
+        }
+        if (!hybridResult.isNullOrBlank()) return hybridResult
+
+        // Fallback ke GlobalHistogramBinarizer untuk layar HP yang silau atau pencahayaan tidak merata
+        reader.reset()
+        val histogramBitmap = BinaryBitmap(GlobalHistogramBinarizer(source))
         return try {
-            reader.decode(bitmap, hints).text
+            reader.decode(histogramBitmap, hints).text
         } catch (_: ReaderException) {
             null
         }
