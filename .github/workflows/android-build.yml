@@ -208,20 +208,39 @@ jobs:
           TEST_DIR="app/build/test-results/testDebugUnitTest"
           if [ -d "$TEST_DIR" ]; then
             read -r TOTAL FAILURES ERRORS SKIPPED < <(python3 -c '
-          import glob, xml.etree.ElementTree as ET
+          import glob, sys, xml.etree.ElementTree as ET
           total = failures = errors = skipped = 0
-          for path in glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"):
+          for path in sorted(glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml")):
               root = ET.parse(path).getroot()
               total += int(root.attrib.get("tests", 0))
               failures += int(root.attrib.get("failures", 0))
               errors += int(root.attrib.get("errors", 0))
               skipped += int(root.attrib.get("skipped", 0))
+              for case in root.findall("testcase"):
+                  for tag in ("failure", "error"):
+                      node = case.find(tag)
+                      if node is not None:
+                          cls = case.attrib.get("classname", "")
+                          name = case.attrib.get("name", "")
+                          msg = (node.attrib.get("message") or "").replace("\n", " ")[:240]
+                          print(f"::error::{cls}.{name}: {msg}", file=sys.stderr)
           print(total, failures, errors, skipped)
           ')
             echo "summary=${TOTAL} tes | ${FAILURES} gagal | ${ERRORS} error | ${SKIPPED} dilewati" >> "$GITHUB_OUTPUT"
           else
             echo "summary=Laporan hasil unit test tidak ditemukan" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Upload unit test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PosMawar-UnitTest-Reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Build Debug APK
         id: assemble_debug

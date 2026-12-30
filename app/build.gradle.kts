@@ -67,6 +67,14 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
+        it.maxHeapSize = "2g"
+        it.forkEvery = 8L
+        it.testLogging {
+          events("failed")
+          showExceptions = true
+          showCauses = true
+          showStackTraces = true
+        }
         val localM2 = file("/home/appuser/.m2/repository")
         if (localM2.exists()) {
           it.systemProperty("maven.repo.local", localM2.absolutePath)
