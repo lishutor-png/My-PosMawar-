@@ -245,7 +245,7 @@ class PosMawarModularMeasurementAndExcelTest {
     }
 
     @Test
-    fun `XLSX export creates exactly 3 separate unmixed worksheets PENGUKURAN PELAYANAN KUNJUNGAN with blank missing cells`() = runBlocking {
+    fun `XLSX export creates 4 separate unmixed worksheets PENGUKURAN PELAYANAN KUNJUNGAN Rekap Kunjungan with blank missing cells`() = runBlocking {
         val (token, participantId, visitId) = seedKetuaSessionAndVisit()
         val user = dbManager.hostDatabase.managementDao().getAllNonDeletedUsers().first()
         // Save ONLY height & weight — leave head circumference & LiLA missing (must be blank "")
@@ -305,12 +305,14 @@ class PosMawarModularMeasurementAndExcelTest {
         assertTrue(workbookXml.contains("name=\"PENGUKURAN\""))
         assertTrue(workbookXml.contains("name=\"PELAYANAN\""))
         assertTrue(workbookXml.contains("name=\"KUNJUNGAN\""))
+        assertTrue(workbookXml.contains("name=\"Rekap Kunjungan\""))
         val sheetCount = Regex("<sheet ").findAll(workbookXml).count()
-        assertEquals(3, sheetCount)
+        assertEquals(4, sheetCount)
 
         val sheet1 = entries["xl/worksheets/sheet1.xml"].orEmpty()
         val sheet2 = entries["xl/worksheets/sheet2.xml"].orEmpty()
         val sheet3 = entries["xl/worksheets/sheet3.xml"].orEmpty()
+        val sheet4 = entries["xl/worksheets/sheet4.xml"].orEmpty()
 
         // PENGUKURAN has height & weight, NOT service name
         assertTrue(sheet1.contains("75.5"))
@@ -325,6 +327,9 @@ class PosMawarModularMeasurementAndExcelTest {
         assertTrue(sheet3.contains("#1"))
         assertTrue(sheet3.contains("Kunjungan rutin bulanan"))
         assertFalse(sheet3.contains("Vitamin A Biru"))
+
+        // Rekap Kunjungan has recap summary header
+        assertTrue(sheet4.contains("Rekap Kunjungan Posyandu"))
     }
 
     @Test
