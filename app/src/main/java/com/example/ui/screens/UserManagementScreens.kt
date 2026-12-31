@@ -5,6 +5,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -433,7 +436,8 @@ fun UserFormScreen(
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = 680.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .imePadding(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -753,42 +757,57 @@ fun UserDetailScreen(
 
                             if (canEditTarget) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                @OptIn(ExperimentalLayoutApi::class)
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     OutlinedButton(
                                         onClick = { onEditUser(detail.user.userId) },
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                         modifier = Modifier
-                                            .weight(1f)
                                             .heightIn(min = 48.dp)
                                             .testTag("user_detail_edit_button"),
                                     ) {
                                         Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Ubah Identitas & Peran")
+                                        Text(
+                                            text = "Ubah Identitas & Peran",
+                                            softWrap = true,
+                                            maxLines = 2,
+                                        )
                                     }
                                     OutlinedButton(
                                         onClick = { showResetPinDialog = true },
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                         modifier = Modifier
-                                            .weight(1f)
                                             .heightIn(min = 48.dp)
                                             .testTag("user_detail_reset_pin_button"),
                                     ) {
                                         Icon(Icons.Outlined.Key, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Reset PIN")
+                                        Text(
+                                            text = "Reset PIN",
+                                            softWrap = true,
+                                            maxLines = 2,
+                                        )
                                     }
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (canManageRoles) {
                                         OutlinedButton(
                                             onClick = { onOpenPermissionOverrides(detail.user.userId) },
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                             modifier = Modifier
-                                                .weight(1f)
                                                 .heightIn(min = 48.dp)
                                                 .testTag("user_detail_permissions_button"),
                                         ) {
                                             Icon(Icons.Outlined.Security, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Hak Khusus")
+                                            Text(
+                                                text = "Hak Khusus",
+                                                softWrap = true,
+                                                maxLines = 2,
+                                            )
                                         }
                                     }
                                     Button(
@@ -803,12 +822,16 @@ fun UserDetailScreen(
                                         } else {
                                             ButtonDefaults.buttonColors()
                                         },
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                         modifier = Modifier
-                                            .weight(1f)
                                             .heightIn(min = 48.dp)
                                             .testTag("user_detail_toggle_active_button"),
                                     ) {
-                                        Text(if (detail.user.isActive) "Nonaktifkan Akun" else "Aktifkan Akun")
+                                        Text(
+                                            text = if (detail.user.isActive) "Nonaktifkan Akun" else "Aktifkan Akun",
+                                            softWrap = true,
+                                            maxLines = 2,
+                                        )
                                     }
                                 }
                             }
@@ -962,7 +985,8 @@ fun UserProfileScreen(
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = 680.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .imePadding(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -1065,36 +1089,40 @@ fun UserProfileScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
 
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            @OptIn(ExperimentalLayoutApi::class)
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 Button(
                                     onClick = {
                                         viewModel.updateOwnProfile(editFullName, editNickname, editPhone)
                                     },
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1f)
                                         .heightIn(min = 48.dp)
                                         .testTag("user_profile_save_button"),
                                 ) {
-                                    Text("Simpan Profil")
+                                    Text("Simpan Profil", softWrap = true, maxLines = 2)
                                 }
                                 OutlinedButton(
                                     onClick = { showChangePinDialog = true },
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                     modifier = Modifier
                                         .heightIn(min = 48.dp)
                                         .testTag("user_profile_change_pin_button"),
                                 ) {
-                                    Text("Ubah PIN")
+                                    Text("Ubah PIN", softWrap = true, maxLines = 2)
                                 }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
                                     onClick = onOpenLogin,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1f)
                                         .heightIn(min = 48.dp)
                                         .testTag("user_profile_switch_button"),
                                 ) {
-                                    Text("Ganti Akun")
+                                    Text("Ganti Akun", softWrap = true, maxLines = 2)
                                 }
                                 Button(
                                     onClick = {
@@ -1102,14 +1130,14 @@ fun UserProfileScreen(
                                         onBack()
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1f)
                                         .heightIn(min = 48.dp)
                                         .testTag("user_profile_logout_button"),
                                 ) {
                                     Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Logout")
+                                    Text("Logout", softWrap = true, maxLines = 2)
                                 }
                             }
                         }

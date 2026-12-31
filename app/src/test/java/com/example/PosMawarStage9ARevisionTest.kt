@@ -146,7 +146,7 @@ class PosMawarStage9ARevisionTest {
         val seededSecond = authManager.ensureInitialAdminBootstrapIfNeeded()
         assertFalse(seededSecond)
 
-        // Login awal dengan admin / admin -> wajib ganti password
+        // Login awal dengan admin / admin -> tidak memaksa ganti password (Stage 9B)
         val firstLogin = authManager.loginUser(
             username = "admin",
             pin = "admin",
@@ -156,13 +156,13 @@ class PosMawarStage9ARevisionTest {
         )
         assertTrue(firstLogin is UserLoginOutcome.Success)
         firstLogin as UserLoginOutcome.Success
-        assertTrue(firstLogin.mustChangePassword)
+        assertFalse(firstLogin.mustChangePassword)
         assertEquals(PosMawarRoleCatalog.ROLE_KETUA_POSYANDU, firstLogin.permissions.roleCode)
 
-        // Validasi sesi ikut melaporkan mustChangePassword = true
+        // Validasi sesi ikut melaporkan mustChangePassword = false
         val validBeforeChange = authManager.validateSessionToken(firstLogin.sessionToken, hostDeviceId)
         assertTrue(validBeforeChange is UserSessionValidationOutcome.Valid)
-        assertTrue((validBeforeChange as UserSessionValidationOutcome.Valid).mustChangePassword)
+        assertFalse((validBeforeChange as UserSessionValidationOutcome.Valid).mustChangePassword)
 
         // Tolak penggunaan ulang password default "admin"
         try {
@@ -252,7 +252,7 @@ class PosMawarStage9ARevisionTest {
     }
 
     @Test
-    fun `UserAuthUiState denies permissions while mustChangePassword or idle locked`() {
+    fun `UserAuthUiState denies permissions while idle locked but allows active session even if legacy mustChangePassword flag is set`() {
         val forcedSession = ActiveUserSessionSnapshot(
             sessionToken = "tok-force",
             sessionId = "ses-force",
@@ -274,8 +274,8 @@ class PosMawarStage9ARevisionTest {
             mustChangePassword = true,
         )
 
-        val forcedState = UserAuthUiState(activeSession = forcedSession)
-        assertFalse(forcedState.hasPermission(PosMawarPermission.USERS_MANAGE))
+        val legacyFlagState = UserAuthUiState(activeSession = forcedSession)
+        assertTrue(legacyFlagState.hasPermission(PosMawarPermission.USERS_MANAGE))
 
         val idleLockedState = UserAuthUiState(
             activeSession = forcedSession.copy(mustChangePassword = false),
@@ -504,10 +504,10 @@ class PosMawarStage9ARevisionTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `KetuaHubScreen locks privileged menus when mustChangePassword is true`() {
-        val forcedSession = ActiveUserSessionSnapshot(
-            sessionToken = "tok-force",
-            sessionId = "ses-force",
+    fun `KetuaHubScreen locks privileged menus when idle locked and opens when authenticated`() {
+        val activeSession = ActiveUserSessionSnapshot(
+            sessionToken = "tok-active",
+            sessionId = "ses-active",
             userId = "usr-admin",
             username = "admin",
             fullName = "Admin Awal",
@@ -533,7 +533,7 @@ class PosMawarStage9ARevisionTest {
             PosMawarTheme {
                 KetuaHubScreen(
                     identityData = PosyanduIdentityData(),
-                    authState = UserAuthUiState(activeSession = forcedSession),
+                    authState = UserAuthUiState(activeSession = activeSession, isIdleLocked = true),
                     hostServerStatus = null,
                     syncStatus = SyncStatusSnapshot(),
                     totalParticipants = 0,

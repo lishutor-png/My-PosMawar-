@@ -18,6 +18,7 @@ object PosMawarRoutes {
     const val ROUTE_DASHBOARD = "dashboard"
     const val ROUTE_KETUA_HUB = "ketua_hub"
     const val ROUTE_KETUA_REPORTS = "ketua_reports"
+    const val ROUTE_KETUA_ACCOUNT_SETTINGS = "ketua_account_settings"
     const val ROUTE_KADER_HUB = "kader_hub"
     const val ROUTE_POSYANDU_IDENTITY_EDIT = "posyandu_identity_edit"
     const val ROUTE_PARTICIPANTS = "participants"

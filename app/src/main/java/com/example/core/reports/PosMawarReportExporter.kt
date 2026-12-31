@@ -156,7 +156,281 @@ object PosMawarReportExporter {
             headers = VISIT_SHEET_HEADERS,
             rows = visitRows,
         )
-        return XlsxCodec.writeXlsx(listOf(measurementSheet, serviceSheet, visitSheet))
+        val recapSheet = buildVisitRecapSheet(snapshot)
+        return XlsxCodec.writeXlsx(listOf(measurementSheet, serviceSheet, visitSheet, recapSheet))
+    }
+
+    private val VISIT_RECAP_HEADERS = listOf(
+        "Periode / Keterangan",
+        "Total Kunjungan",
+        "Peserta Unik",
+        "Bayi",
+        "Balita",
+        "Ibu Hamil",
+        "Ibu Nifas/Menyusui",
+        "Lansia",
+        "Tidak Terklasifikasi",
+        "Laki-laki",
+        "Perempuan",
+        "Tidak Diketahui",
+        "Perbandingan / Catatan",
+    )
+
+    private fun buildVisitRecapSheet(snapshot: ReportSnapshot): SpreadsheetSheet {
+        val recap = snapshot.visitRecap
+        val categoryFilterLabel = resolveCategoryFilterLabel(snapshot)
+        val rows = mutableListOf<List<String>>()
+        fun rowOf(vararg cols: String): List<String> =
+            VISIT_RECAP_HEADERS.indices.map { idx -> cols.getOrElse(idx) { "" } }
+
+        rows.add(rowOf("JUDUL LAPORAN", "Rekap Kunjungan Posyandu"))
+        rows.add(rowOf("Nama Posyandu", snapshot.posyanduName))
+        rows.add(rowOf("Wilayah / Alamat", snapshot.posyanduAddress.ifBlank { "-" }))
+        rows.add(rowOf("Periode Filter", snapshot.periodLabel))
+        rows.add(rowOf("Filter Kategori", categoryFilterLabel))
+        rows.add(rowOf("Filter Jenis Kegiatan", snapshot.filter.activityType.label))
+        rows.add(rowOf("Tanggal Cetak", formatDateTime(snapshot.generatedAtEpochMs)))
+        rows.add(rowOf())
+
+        if (recap == null) {
+            rows.add(rowOf("Belum ada ringkasan rekap kunjungan yang tersedia."))
+            return SpreadsheetSheet(
+                name = "Rekap Kunjungan",
+                headers = VISIT_RECAP_HEADERS,
+                rows = rows,
+            )
+        }
+
+        // Ringkasan Statistik
+        rows.add(rowOf("RINGKASAN STATISTIK KUNJUNGAN AKTUAL"))
+        rows.add(
+            rowOf(
+                "Ringkasan Periode Filter",
+                recap.totalActualVisits.toString(),
+                recap.totalUniqueParticipants.toString(),
+                "",
+                "",
+                "",
+                "",
+                "",
+                recap.unclassifiedCategoryVisits.toString(),
+                "",
+                "",
+                recap.unknownGenderVisits.toString(),
+                "Aktivitas terkait: ${recap.totalLinkedActivities} | Bulan ini vs lalu: ${recap.currentMonthComparisonText}",
+            ),
+        )
+        rows.add(
+            rowOf(
+                "Aturan Perhitungan",
+                "1 kunjungan = 1 ID kunjungan unik",
+                "Peserta unik dihitung per ID peserta",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "Dikecualikan batal: ${recap.excludedCancelledCount}",
+                "",
+                "",
+                "Dikecualikan daftar saja: ${recap.excludedRegistrationOnlyCount}",
+                "Multi-aktivitas dalam 1 kunjungan dihitung 1 kunjungan; peserta sama lintas bulan dihitung kunjungan baru per bulan.",
+            ),
+        )
+        rows.add(rowOf())
+
+        // Tabel 1: Rekap Bulanan
+        rows.add(rowOf("1. REKAP KUNJUNGAN BULANAN (Bulan Berjalan & Sebelumnya)"))
+        recap.monthlyRows.forEach { m ->
+            rows.add(
+                rowOf(
+                    m.monthLabel,
+                    m.totalVisits.toString(),
+                    m.uniqueParticipants.toString(),
+                    m.bayiVisits.toString(),
+                    m.balitaVisits.toString(),
+                    m.ibuHamilVisits.toString(),
+                    m.ibuMenyusuiVisits.toString(),
+                    m.lansiaVisits.toString(),
+                    m.unclassifiedVisits.toString(),
+                    m.maleVisits.toString(),
+                    m.femaleVisits.toString(),
+                    m.unknownGenderVisits.toString(),
+                    m.comparisonText,
+                ),
+            )
+        }
+        rows.add(
+            rowOf(
+                "TOTAL BULANAN (Seluruh Bulan)",
+                recap.monthlyRows.sumOf { it.totalVisits }.toString(),
+                recap.annualSummary.uniqueParticipants.takeIf { recap.monthlyRows.size <= 12 }?.toString()
+                    ?: recap.totalUniqueParticipants.toString(),
+                recap.monthlyRows.sumOf { it.bayiVisits }.toString(),
+                recap.monthlyRows.sumOf { it.balitaVisits }.toString(),
+                recap.monthlyRows.sumOf { it.ibuHamilVisits }.toString(),
+                recap.monthlyRows.sumOf { it.ibuMenyusuiVisits }.toString(),
+                recap.monthlyRows.sumOf { it.lansiaVisits }.toString(),
+                recap.monthlyRows.sumOf { it.unclassifiedVisits }.toString(),
+                recap.monthlyRows.sumOf { it.maleVisits }.toString(),
+                recap.monthlyRows.sumOf { it.femaleVisits }.toString(),
+                recap.monthlyRows.sumOf { it.unknownGenderVisits }.toString(),
+                "Jumlah kunjungan per bulan",
+            ),
+        )
+        rows.add(rowOf())
+
+        // Tabel 2: Distribusi Kategori x Jenis Kelamin (Periode Filter)
+        rows.add(rowOf("2. DISTRIBUSI KATEGORI & JENIS KELAMIN (Periode Filter)"))
+        rows.add(
+            rowOf(
+                "Kategori Peserta",
+                "Total Kunjungan",
+                "Peserta Unik",
+                "-",
+                "-",
+                "-",
+                "-",
+                "-",
+                "-",
+                "Laki-laki",
+                "Perempuan",
+                "Tidak Diketahui",
+                "Catatan",
+            ),
+        )
+        recap.categoryGenderRows.forEach { cg ->
+            rows.add(
+                rowOf(
+                    cg.categoryLabel,
+                    cg.totalVisits.toString(),
+                    cg.uniqueParticipants.toString(),
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    cg.maleVisits.toString(),
+                    cg.femaleVisits.toString(),
+                    cg.unknownGenderVisits.toString(),
+                    if (cg.categoryCode == PosMawarReportRepository.CATEGORY_UNCLASSIFIED) {
+                        "Kategori belum ditentukan"
+                    } else {
+                        ""
+                    },
+                ),
+            )
+        }
+        rows.add(
+            rowOf(
+                "GRAND TOTAL KATEGORI",
+                recap.categoryGenderRows.sumOf { it.totalVisits }.toString(),
+                recap.totalUniqueParticipants.toString(),
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                recap.categoryGenderRows.sumOf { it.maleVisits }.toString(),
+                recap.categoryGenderRows.sumOf { it.femaleVisits }.toString(),
+                recap.categoryGenderRows.sumOf { it.unknownGenderVisits }.toString(),
+                "Total peserta unik periode filter",
+            ),
+        )
+        rows.add(rowOf())
+
+        // Tabel 3: Rekap Tahunan (Januari - Desember)
+        val annual = recap.annualSummary
+        rows.add(rowOf("3. REKAP KUNJUNGAN TAHUNAN — ${annual.year}"))
+        rows.add(
+            rowOf(
+                "Ringkasan Tahun ${annual.year}",
+                annual.totalVisits.toString(),
+                annual.uniqueParticipants.toString(),
+                annual.bayiVisits.toString(),
+                annual.balitaVisits.toString(),
+                annual.ibuHamilVisits.toString(),
+                annual.ibuMenyusuiVisits.toString(),
+                annual.lansiaVisits.toString(),
+                annual.unclassifiedVisits.toString(),
+                annual.maleVisits.toString(),
+                annual.femaleVisits.toString(),
+                annual.unknownGenderVisits.toString(),
+                "Teramai: ${annual.busiestMonthLabel} (${annual.busiestMonthVisits}) | Tersepi: ${annual.quietestMonthLabel} (${annual.quietestMonthVisits})",
+            ),
+        )
+        annual.monthlyBreakdown.forEach { m ->
+            rows.add(
+                rowOf(
+                    m.monthLabel,
+                    m.totalVisits.toString(),
+                    m.uniqueParticipants.toString(),
+                    m.bayiVisits.toString(),
+                    m.balitaVisits.toString(),
+                    m.ibuHamilVisits.toString(),
+                    m.ibuMenyusuiVisits.toString(),
+                    m.lansiaVisits.toString(),
+                    m.unclassifiedVisits.toString(),
+                    m.maleVisits.toString(),
+                    m.femaleVisits.toString(),
+                    m.unknownGenderVisits.toString(),
+                    m.comparisonText,
+                ),
+            )
+        }
+        rows.add(
+            rowOf(
+                "GRAND TOTAL TAHUN ${annual.year}",
+                annual.totalVisits.toString(),
+                annual.uniqueParticipants.toString(),
+                annual.bayiVisits.toString(),
+                annual.balitaVisits.toString(),
+                annual.ibuHamilVisits.toString(),
+                annual.ibuMenyusuiVisits.toString(),
+                annual.lansiaVisits.toString(),
+                annual.unclassifiedVisits.toString(),
+                annual.maleVisits.toString(),
+                annual.femaleVisits.toString(),
+                annual.unknownGenderVisits.toString(),
+                "Total aktivitas terkait: ${annual.totalActivities}",
+            ),
+        )
+        rows.add(rowOf())
+
+        // Tabel 4: Kategori x Jenis Kelamin Tahunan
+        rows.add(rowOf("4. KATEGORI & JENIS KELAMIN TAHUN ${annual.year}"))
+        annual.categoryGenderBreakdown.forEach { cg ->
+            rows.add(
+                rowOf(
+                    cg.categoryLabel,
+                    cg.totalVisits.toString(),
+                    cg.uniqueParticipants.toString(),
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    cg.maleVisits.toString(),
+                    cg.femaleVisits.toString(),
+                    cg.unknownGenderVisits.toString(),
+                    "",
+                ),
+            )
+        }
+
+        return SpreadsheetSheet(
+            name = "Rekap Kunjungan",
+            headers = VISIT_RECAP_HEADERS,
+            rows = rows,
+        )
+    }
+
+    private fun resolveCategoryFilterLabel(snapshot: ReportSnapshot): String {
+        val code = snapshot.filter.participantCategory?.takeIf { it.isNotBlank() } ?: return "Semua Kategori"
+        return snapshot.categoryOptions.firstOrNull { it.id == code }?.label ?: code
     }
 
     fun exportCsv(snapshot: ReportSnapshot): ByteArray {
@@ -165,6 +439,7 @@ object PosMawarReportExporter {
             "# Wilayah: ${snapshot.posyanduAddress.ifBlank { "-" }}",
             "# Periode: ${snapshot.periodLabel}",
             "# Jenis Kegiatan: ${snapshot.filter.activityType.label}",
+            "# Kategori Peserta: ${resolveCategoryFilterLabel(snapshot)}",
             "# Peserta Unik: ${snapshot.summary.uniqueParticipantsServed} | Total Baris: ${snapshot.rows.size}",
             "# Dibuat: ${formatDateTime(snapshot.generatedAtEpochMs)}",
         )
@@ -290,8 +565,15 @@ object PosMawarReportExporter {
     ): ByteArray {
         val lines = mutableListOf<String>()
         lines.add("Laporan Kegiatan Posyandu - ${snapshot.posyanduName}")
-        lines.add("Wilayah: ${snapshot.posyanduAddress.ifBlank { "-" }} | Periode: ${snapshot.periodLabel}")
+        lines.add("Wilayah: ${snapshot.posyanduAddress.ifBlank { "-" }} | Periode: ${snapshot.periodLabel} | Kategori: ${resolveCategoryFilterLabel(snapshot)}")
         lines.add("Dibuat: ${formatDateTime(snapshot.generatedAtEpochMs)}")
+        snapshot.visitRecap?.let { recap ->
+            lines.add(
+                "Rekap Kunjungan Aktual: ${recap.totalActualVisits} kunjungan | ${recap.totalUniqueParticipants} peserta unik | " +
+                    "Aktivitas: ${recap.totalLinkedActivities} | Batal dikecualikan: ${recap.excludedCancelledCount} | " +
+                    "Daftar saja dikecualikan: ${recap.excludedRegistrationOnlyCount}",
+            )
+        }
         lines.add(
             "Peserta Unik: ${snapshot.summary.uniqueParticipantsServed} | Kunjungan: ${snapshot.summary.totalVisits} | " +
                 "Pengukuran: ${snapshot.summary.totalMeasurements} | Pemeriksaan: ${snapshot.summary.totalExaminations} | " +
@@ -368,7 +650,7 @@ object PosMawarReportExporter {
         canvas.drawText("Laporan Kegiatan Posyandu — ${snapshot.posyanduName}", margin, y, titlePaint)
         y += 16f
         canvas.drawText(
-            "Wilayah: ${snapshot.posyanduAddress.ifBlank { "-" }}  •  Periode: ${snapshot.periodLabel}  •  Dibuat: ${formatDateTime(snapshot.generatedAtEpochMs)}",
+            "Wilayah: ${snapshot.posyanduAddress.ifBlank { "-" }}  •  Periode: ${snapshot.periodLabel}  •  Kategori: ${resolveCategoryFilterLabel(snapshot)}  •  Dibuat: ${formatDateTime(snapshot.generatedAtEpochMs)}",
             margin,
             y,
             subtitlePaint,

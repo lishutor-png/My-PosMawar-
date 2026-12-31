@@ -91,9 +91,11 @@ fun VisitDetailScreen(
     onOpenParticipantMeasurementHistory: (String) -> Unit = {},
     canCreateExamination: Boolean = false,
     canViewExamination: Boolean = false,
+    canEditExamination: Boolean = false,
     canViewExaminationHistory: Boolean = false,
     onOpenExaminationForm: (String) -> Unit = {},
     onOpenExaminationResult: (String) -> Unit = {},
+    onEditExamination: (String) -> Unit = onOpenExaminationForm,
     onOpenParticipantExaminationHistory: (String) -> Unit = {},
     canCreateService: Boolean = false,
     canViewService: Boolean = false,
@@ -388,9 +390,9 @@ fun VisitDetailScreen(
                                         isOwnedByCurrentUser = leaseOwnedByActor,
                                     )
                                     if (isSessionOpen) {
-                                        Row(
+                                        Column(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
                                             if (leaseOwnedByActor && uiState.canClaimVisit) {
                                                 if (currentStationEntry?.queueStatus == DatabaseConstants.StationQueueStatus.CLAIMED) {
@@ -399,52 +401,86 @@ fun VisitDetailScreen(
                                                             viewModel.startStationStage(visitId, lease.stationType)
                                                         },
                                                         enabled = !uiState.isMutating,
+                                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                                         modifier = Modifier
-                                                            .weight(1f)
+                                                            .fillMaxWidth()
                                                             .heightIn(min = 48.dp)
                                                             .testTag("visit_detail_start_stage_button"),
                                                     ) {
                                                         Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                        Spacer(modifier = Modifier.width(4.dp))
-                                                        Text("Mulai Tahap")
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Text(
+                                                            text = "Mulai Tahap",
+                                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                            softWrap = true,
+                                                            maxLines = 2,
+                                                        )
                                                     }
                                                 } else {
                                                     Button(
                                                         onClick = { showCompleteDialog = true },
                                                         enabled = !uiState.isMutating,
+                                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                                         modifier = Modifier
-                                                            .weight(1f)
+                                                            .fillMaxWidth()
                                                             .heightIn(min = 48.dp)
                                                             .testTag("visit_detail_complete_stage_button"),
                                                     ) {
                                                         Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                        Spacer(modifier = Modifier.width(4.dp))
-                                                        Text("Selesai Tahap")
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Text(
+                                                            text = "Selesai Tahap",
+                                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                            softWrap = true,
+                                                            maxLines = 2,
+                                                        )
                                                     }
                                                 }
-
-                                                OutlinedButton(
-                                                    onClick = { viewModel.renewLease(visitId) },
-                                                    enabled = !uiState.isMutating,
-                                                    modifier = Modifier
-                                                        .heightIn(min = 48.dp)
-                                                        .testTag("visit_detail_renew_lease_button"),
-                                                ) {
-                                                    Icon(Icons.Outlined.Timer, contentDescription = "Perpanjang waktu klaim", modifier = Modifier.size(18.dp))
-                                                }
                                             }
-
-                                            if ((leaseOwnedByActor && uiState.canReleaseClaim) || uiState.canForceReleaseQueue) {
-                                                OutlinedButton(
-                                                    onClick = { viewModel.releaseLease(visitId) },
-                                                    enabled = !uiState.isMutating,
-                                                    modifier = Modifier
-                                                        .heightIn(min = 48.dp)
-                                                        .testTag("visit_detail_release_lease_button"),
+                                            val showRenewBtn = leaseOwnedByActor && uiState.canClaimVisit
+                                            val showReleaseBtn = (leaseOwnedByActor && uiState.canReleaseClaim) || uiState.canForceReleaseQueue
+                                            if (showRenewBtn || showReleaseBtn) {
+                                                FlowRow(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                                 ) {
-                                                    Icon(Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text(if (!leaseOwnedByActor && uiState.canForceReleaseQueue) "Lepas Paksa" else "Lepas")
+                                                    if (showRenewBtn) {
+                                                        OutlinedButton(
+                                                            onClick = { viewModel.renewLease(visitId) },
+                                                            enabled = !uiState.isMutating,
+                                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                                            modifier = Modifier
+                                                                .heightIn(min = 48.dp)
+                                                                .testTag("visit_detail_renew_lease_button"),
+                                                        ) {
+                                                            Icon(Icons.Outlined.Timer, contentDescription = "Perpanjang waktu klaim", modifier = Modifier.size(18.dp))
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text(
+                                                                text = "Perpanjang",
+                                                                softWrap = true,
+                                                                maxLines = 2,
+                                                            )
+                                                        }
+                                                    }
+                                                    if (showReleaseBtn) {
+                                                        OutlinedButton(
+                                                            onClick = { viewModel.releaseLease(visitId) },
+                                                            enabled = !uiState.isMutating,
+                                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                                            modifier = Modifier
+                                                                .heightIn(min = 48.dp)
+                                                                .testTag("visit_detail_release_lease_button"),
+                                                        ) {
+                                                            Icon(Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text(
+                                                                text = if (!leaseOwnedByActor && uiState.canForceReleaseQueue) "Lepas Paksa" else "Lepas",
+                                                                softWrap = true,
+                                                                maxLines = 2,
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -455,19 +491,25 @@ fun VisitDetailScreen(
                     }
 
                     item {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             if (uiState.canViewQueues) {
                                 OutlinedButton(
                                     onClick = { onOpenQueues(v.sessionId) },
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1f)
                                         .heightIn(min = 48.dp)
                                         .testTag("visit_detail_open_queues_button"),
                                 ) {
-                                    Text("Buka Antrean Meja")
+                                    Text(
+                                        text = "Buka Antrean Meja",
+                                        softWrap = true,
+                                        maxLines = 2,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    )
                                 }
                             }
                             if (canCancelThisVisit) {
@@ -477,14 +519,18 @@ fun VisitDetailScreen(
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         contentColor = MaterialTheme.colorScheme.error,
                                     ),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1f)
                                         .heightIn(min = 48.dp)
                                         .testTag("visit_detail_cancel_button"),
                                 ) {
                                     Icon(Icons.Outlined.Block, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Batalkan")
+                                    Text(
+                                        text = "Batalkan",
+                                        softWrap = true,
+                                        maxLines = 2,
+                                    )
                                 }
                             }
                         }
@@ -555,13 +601,26 @@ fun VisitDetailScreen(
                         leaseOwnedByActor &&
                         canCreateExamination &&
                         !examCompleted
+                    val examBlockingReason = when {
+                        canFillExaminationHere -> null
+                        examCompleted && !canViewExamination -> "Pemeriksaan sudah selesai dan akun tidak memiliki izin melihat hasil pemeriksaan."
+                        examCompleted -> null
+                        !canCreateExamination && v.currentStage == DatabaseConstants.VisitStage.EXAMINATION ->
+                            "Akun Anda tidak memiliki izin membuat data pemeriksaan (examinations.create)."
+                        !isSessionOpen && v.currentStage == DatabaseConstants.VisitStage.EXAMINATION ->
+                            "Sesi Posyandu sedang tidak terbuka sehingga pemeriksaan tidak dapat diisi."
+                        v.currentStage == DatabaseConstants.VisitStage.EXAMINATION && !leaseOwnedByActor ->
+                            "Klaim kunjungan ke meja Pemeriksaan terlebih dahulu sebelum mengisi formulir pemeriksaan."
+                        else -> null
+                    }
 
-                    if (canFillExaminationHere || (examCompleted && canViewExamination) || canViewExaminationHistory) {
+                    if (canFillExaminationHere || (examCompleted && canViewExamination) || (examCompleted && canEditExamination) || canViewExaminationHistory || examBlockingReason != null) {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (canFillExaminationHere) {
                                     Button(
                                         onClick = { onOpenExaminationForm(v.visitId) },
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 48.dp)
@@ -569,12 +628,18 @@ fun VisitDetailScreen(
                                     ) {
                                         Icon(Icons.Outlined.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Isi Formulir Pemeriksaan Kesehatan")
+                                        Text(
+                                            text = "Isi Pemeriksaan",
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            softWrap = true,
+                                            maxLines = 2,
+                                        )
                                     }
                                 }
                                 if (examCompleted && canViewExamination) {
                                     OutlinedButton(
                                         onClick = { onOpenExaminationResult(v.visitId) },
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 48.dp)
@@ -582,12 +647,37 @@ fun VisitDetailScreen(
                                     ) {
                                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Lihat Hasil Pemeriksaan Kunjungan")
+                                        Text(
+                                            text = "Lihat Pemeriksaan",
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            softWrap = true,
+                                            maxLines = 2,
+                                        )
+                                    }
+                                }
+                                if (examCompleted && canEditExamination) {
+                                    OutlinedButton(
+                                        onClick = { onEditExamination(v.visitId) },
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .testTag("visit_detail_edit_examination_button"),
+                                    ) {
+                                        Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Edit Pemeriksaan",
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            softWrap = true,
+                                            maxLines = 2,
+                                        )
                                     }
                                 }
                                 if (canViewExaminationHistory) {
                                     OutlinedButton(
                                         onClick = { onOpenParticipantExaminationHistory(v.participantId) },
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 48.dp)
@@ -595,7 +685,28 @@ fun VisitDetailScreen(
                                     ) {
                                         Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Riwayat Pemeriksaan Peserta")
+                                        Text(
+                                            text = "Riwayat Pemeriksaan Peserta",
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            softWrap = true,
+                                            maxLines = 2,
+                                        )
+                                    }
+                                }
+                                if (examBlockingReason != null) {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("visit_detail_examination_blocked_reason"),
+                                    ) {
+                                        Text(
+                                            text = examBlockingReason,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(12.dp),
+                                        )
                                     }
                                 }
                             }

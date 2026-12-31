@@ -504,6 +504,15 @@ fun KetuaReportScreen(
                             testTag = "report_kader_dropdown",
                         )
 
+                        ReportFilterDropdown(
+                            label = "Kategori Peserta",
+                            selectedId = uiState.filter.participantCategory,
+                            allLabel = "Semua Kategori",
+                            options = snap?.categoryOptions.orEmpty(),
+                            onSelect = viewModel::selectParticipantCategory,
+                            testTag = "report_category_dropdown",
+                        )
+
                         OutlinedTextField(
                             value = uiState.filter.searchQuery,
                             onValueChange = viewModel::updateSearchQuery,
@@ -608,7 +617,7 @@ fun KetuaReportScreen(
                                     )
                                     if (selectedFormat == ReportExportFormat.XLSX && snap != null) {
                                         Text(
-                                            text = "Sheet Excel terpisah: PENGUKURAN (${snap.measurementExportRows.size}) • PELAYANAN (${snap.serviceExportRows.size}) • KUNJUNGAN (${snap.visitExportRows.size})",
+                                            text = "Sheet Excel (4 lembar): PENGUKURAN (${snap.measurementExportRows.size}) • PELAYANAN (${snap.serviceExportRows.size}) • KUNJUNGAN (${snap.visitExportRows.size}) • Rekap Kunjungan (${snap.visitRecap?.totalActualVisits ?: 0} aktual)",
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.Medium,
                                             color = MaterialTheme.colorScheme.onSurface,
@@ -643,6 +652,54 @@ fun KetuaReportScreen(
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 2,
                                     textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
+
+                    snap?.visitRecap?.let { recap ->
+                        item {
+                            PosMawarCard(modifier = Modifier.testTag("report_visit_recap_card")) {
+                                Text(
+                                    text = "Pratinjau Rekap Kunjungan (Excel)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                if (recap.availableYears.isNotEmpty()) {
+                                    Text(
+                                        text = "Tahun Rekap Tahunan:",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        recap.availableYears.forEach { yr ->
+                                            FilterChip(
+                                                selected = recap.selectedYear == yr,
+                                                onClick = { viewModel.selectRecapYear(yr) },
+                                                label = { Text(yr.toString(), maxLines = 1) },
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("report_recap_year_chip_$yr"),
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = "Rekap ${recap.selectedYear}: ${recap.annualSummary.totalVisits} kunjungan aktual (${recap.annualSummary.uniqueParticipants} peserta unik) • Teramai: ${recap.annualSummary.busiestMonthLabel} (${recap.annualSummary.busiestMonthVisits}) • Bulan ini vs lalu: ${recap.currentMonthComparisonText}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.testTag("report_recap_preview_summary"),
+                                )
+                                Text(
+                                    text = "Dikecualikan: ${recap.excludedCancelledCount} batal • ${recap.excludedRegistrationOnlyCount} pendaftaran belum berjalan • Gender tidak diketahui: ${recap.unknownGenderVisits} • Tanpa kategori: ${recap.unclassifiedCategoryVisits}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }

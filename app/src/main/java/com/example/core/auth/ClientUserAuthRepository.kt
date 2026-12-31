@@ -186,6 +186,55 @@ class ClientUserAuthRepository(
             RemoteCallOutcome.Success(json.optString("message", "PIN berhasil diperbarui."))
         }
 
+    suspend fun changeOwnPassword(
+        currentPassword: String,
+        newPassword: String,
+    ): RemoteCallOutcome<String> = withContext(Dispatchers.IO) {
+        val (deviceCreds, userSession) = requireBothCredentials()
+            ?: return@withContext RemoteCallOutcome.Error(401, "AUTH_REQUIRED", "Login perangkat & pengguna diperlukan.")
+        val body = JSONObject().apply {
+            put("currentPassword", currentPassword)
+            put("newPassword", newPassword)
+        }.toString()
+        val resp = executePost(deviceCreds, "/user-auth/change-password", body, userSession.sessionToken)
+            ?: return@withContext RemoteCallOutcome.Error(0, "NETWORK_ERROR", "Gagal menghubungi Host.")
+        val json = runCatching { JSONObject(resp.body) }.getOrNull()
+        if (resp.statusCode !in 200..299 || json == null) {
+            return@withContext RemoteCallOutcome.Error(
+                resp.statusCode,
+                json?.optString("error", "CHANGE_PASSWORD_FAILED") ?: "CHANGE_PASSWORD_FAILED",
+                json?.optString("message", "Gagal memperbarui password.") ?: "Gagal memperbarui password.",
+            )
+        }
+        RemoteCallOutcome.Success(json.optString("message", "Password berhasil diperbarui."))
+    }
+
+    suspend fun changeOwnUsername(
+        currentPassword: String,
+        newUsername: String,
+    ): RemoteCallOutcome<String> = withContext(Dispatchers.IO) {
+        val (deviceCreds, userSession) = requireBothCredentials()
+            ?: return@withContext RemoteCallOutcome.Error(401, "AUTH_REQUIRED", "Login perangkat & pengguna diperlukan.")
+        val body = JSONObject().apply {
+            put("currentPassword", currentPassword)
+            put("newUsername", newUsername)
+        }.toString()
+        val resp = executePost(deviceCreds, "/user-auth/change-username", body, userSession.sessionToken)
+            ?: return@withContext RemoteCallOutcome.Error(0, "NETWORK_ERROR", "Gagal menghubungi Host.")
+        val json = runCatching { JSONObject(resp.body) }.getOrNull()
+        if (resp.statusCode !in 200..299 || json == null) {
+            return@withContext RemoteCallOutcome.Error(
+                resp.statusCode,
+                json?.optString("error", "CHANGE_USERNAME_FAILED") ?: "CHANGE_USERNAME_FAILED",
+                json?.optString("message", "Gagal memperbarui username.") ?: "Gagal memperbarui username.",
+            )
+        }
+        val updatedUsername = json.optString("username", newUsername.trim().lowercase())
+        val updatedSession = userSession.copy(username = updatedUsername)
+        sessionStore.save(updatedSession)
+        RemoteCallOutcome.Success(updatedUsername)
+    }
+
     suspend fun fetchAllowedKaderRoles(): RemoteCallOutcome<List<AllowedKaderRoleOption>> =
         withContext(Dispatchers.IO) {
             val deviceCreds = credentialStore.load()

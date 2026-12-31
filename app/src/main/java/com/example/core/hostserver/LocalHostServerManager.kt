@@ -1078,6 +1078,57 @@ class LocalHostServerManager(
                         }
                     }
 
+                    post("/user-auth/change-password") {
+                        val deviceAuth = authValidator.validate(
+                            call.request.headers["Authorization"],
+                            call.request.origin.remoteHost,
+                        ) as? HostAuthValidationResult.Allowed
+                            ?: return@post call.respondJsonError(HttpStatusCode.Unauthorized, "MISSING_DEVICE_AUTH", "Perangkat belum terautentikasi.")
+                        val bodyJson = runCatching { JSONObject(call.receiveText()) }.getOrNull()
+                            ?: return@post call.respondJsonError(HttpStatusCode.BadRequest, "INVALID_JSON", "Payload ganti password tidak valid.")
+                        val userToken = call.request.headers[UserAuthAccountManager.HEADER_USER_SESSION_TOKEN]
+                        runAuthorizedBlock(call) {
+                            userAuthManager.changeOwnPassword(
+                                sessionToken = userToken.orEmpty(),
+                                currentPassword = bodyJson.optString("currentPassword", ""),
+                                newPassword = bodyJson.optString("newPassword", ""),
+                                expectedDeviceId = deviceAuth.clientId,
+                            )
+                            call.respondText(
+                                text = JSONObject().put("message", "Password akun Anda berhasil diperbarui.").toString(),
+                                contentType = ContentType.Application.Json,
+                                status = HttpStatusCode.OK,
+                            )
+                        }
+                    }
+
+                    post("/user-auth/change-username") {
+                        val deviceAuth = authValidator.validate(
+                            call.request.headers["Authorization"],
+                            call.request.origin.remoteHost,
+                        ) as? HostAuthValidationResult.Allowed
+                            ?: return@post call.respondJsonError(HttpStatusCode.Unauthorized, "MISSING_DEVICE_AUTH", "Perangkat belum terautentikasi.")
+                        val bodyJson = runCatching { JSONObject(call.receiveText()) }.getOrNull()
+                            ?: return@post call.respondJsonError(HttpStatusCode.BadRequest, "INVALID_JSON", "Payload ganti username tidak valid.")
+                        val userToken = call.request.headers[UserAuthAccountManager.HEADER_USER_SESSION_TOKEN]
+                        runAuthorizedBlock(call) {
+                            val updated = userAuthManager.changeOwnUsername(
+                                sessionToken = userToken.orEmpty(),
+                                currentPassword = bodyJson.optString("currentPassword", ""),
+                                newUsername = bodyJson.optString("newUsername", ""),
+                                expectedDeviceId = deviceAuth.clientId,
+                            )
+                            call.respondText(
+                                text = JSONObject().apply {
+                                    put("message", "Username akun Anda berhasil diperbarui menjadi '@${updated.user.username}'.")
+                                    put("username", updated.user.username)
+                                }.toString(),
+                                contentType = ContentType.Application.Json,
+                                status = HttpStatusCode.OK,
+                            )
+                        }
+                    }
+
                     get("/user-auth/kader-roles") {
                         val deviceAuth = authValidator.validate(
                             call.request.headers["Authorization"],
@@ -2149,7 +2200,8 @@ class LocalHostServerManager(
         } catch (ex: AuthorizationException) {
             val status = when (ex.code) {
                 "MISSING_USER_SESSION", "INVALID_USER_SESSION", "USER_SESSION_REVOKED",
-                "USER_SESSION_EXPIRED", "USER_SESSION_IDLE_LOCKED", "INVALID_CURRENT_PIN" -> HttpStatusCode.Unauthorized
+                "USER_SESSION_EXPIRED", "USER_SESSION_IDLE_LOCKED", "INVALID_CURRENT_PIN",
+                "INVALID_CURRENT_PASSWORD" -> HttpStatusCode.Unauthorized
                 else -> HttpStatusCode.Forbidden
             }
             call.respondJsonError(status, ex.code, ex.message)

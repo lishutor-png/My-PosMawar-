@@ -471,7 +471,7 @@ object XlsxCodec {
                 header.length,
                 sheet.rows.maxOfOrNull { it.getOrElse(colIdx) { "" }.length } ?: 12,
             )
-            min(44, max(14, maxContent + 4))
+            min(52, max(14, maxContent + 4))
         }
         if (colWidths.isNotEmpty()) {
             sb.append("  <cols>\n")

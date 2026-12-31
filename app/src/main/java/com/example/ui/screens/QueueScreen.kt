@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CheckCircleOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.MedicalServices
@@ -91,8 +92,10 @@ fun QueueScreen(
     onOpenVisitMeasurement: (String) -> Unit = {},
     canCreateExamination: Boolean = false,
     canViewExamination: Boolean = false,
+    canEditExamination: Boolean = false,
     onOpenExaminationForm: (String) -> Unit = {},
     onOpenVisitExamination: (String) -> Unit = {},
+    onEditExamination: (String) -> Unit = onOpenExaminationForm,
     canCreateService: Boolean = false,
     canViewService: Boolean = false,
     canViewServiceHistory: Boolean = false,
@@ -357,55 +360,69 @@ fun QueueScreen(
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                     )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        if (uiState.canRegisterVisit && uiState.isSessionOpen) {
-                                            Button(
-                                                onClick = { onOpenRegistration(effectiveSessionId) },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .heightIn(min = 48.dp)
-                                                    .testTag("queue_register_visit_button"),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.PersonAdd,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Daftar Baru")
+                                    if ((uiState.canRegisterVisit && uiState.isSessionOpen) || uiState.canViewVisits) {
+                                        FlowRow(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            if (uiState.canRegisterVisit && uiState.isSessionOpen) {
+                                                Button(
+                                                    onClick = { onOpenRegistration(effectiveSessionId) },
+                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                                    modifier = Modifier
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("queue_register_visit_button"),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.PersonAdd,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = "Daftar Baru",
+                                                        textAlign = TextAlign.Center,
+                                                        softWrap = true,
+                                                        maxLines = 2,
+                                                    )
+                                                }
                                             }
-                                        }
-                                        if (uiState.canViewVisits) {
-                                            OutlinedButton(
-                                                onClick = { onOpenVisitList(effectiveSessionId) },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .heightIn(min = 48.dp)
-                                                    .testTag("queue_open_visit_list_button"),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.EventAvailable,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Semua Kunjungan")
+                                            if (uiState.canViewVisits) {
+                                                OutlinedButton(
+                                                    onClick = { onOpenVisitList(effectiveSessionId) },
+                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                                    modifier = Modifier
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("queue_open_visit_list_button"),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.EventAvailable,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = "Semua Kunjungan",
+                                                        textAlign = TextAlign.Center,
+                                                        softWrap = true,
+                                                        maxLines = 2,
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                     if (canViewServiceHistory || canManageServiceCatalog) {
-                                        Row(
+                                        FlowRow(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
                                             if (canViewServiceHistory) {
                                                 OutlinedButton(
                                                     onClick = { onOpenServiceSummary(effectiveSessionId) },
+                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                                     modifier = Modifier
-                                                        .weight(1f)
                                                         .heightIn(min = 48.dp)
                                                         .testTag("queue_open_service_summary_button"),
                                                 ) {
@@ -426,8 +443,8 @@ fun QueueScreen(
                                             if (canManageServiceCatalog) {
                                                 OutlinedButton(
                                                     onClick = onOpenServiceCatalog,
+                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                                     modifier = Modifier
-                                                        .weight(1f)
                                                         .heightIn(min = 48.dp)
                                                         .testTag("queue_open_service_catalog_button"),
                                                 ) {
@@ -493,8 +510,10 @@ fun QueueScreen(
                                         onOpenMeasurementResult = { onOpenVisitMeasurement(entry.visitId) },
                                         canCreateExamination = canCreateExamination,
                                         canViewExamination = canViewExamination,
+                                        canEditExamination = canEditExamination,
                                         onOpenExaminationForm = { onOpenExaminationForm(entry.visitId) },
                                         onOpenExaminationResult = { onOpenVisitExamination(entry.visitId) },
+                                        onEditExamination = { onEditExamination(entry.visitId) },
                                         canCreateService = canCreateService,
                                         canViewService = canViewService,
                                         onOpenServiceForm = { onOpenServiceForm(entry.visitId) },
@@ -568,8 +587,10 @@ fun QueueScreen(
                                         onOpenMeasurementResult = { onOpenVisitMeasurement(entry.visitId) },
                                         canCreateExamination = false,
                                         canViewExamination = canViewExamination,
+                                        canEditExamination = canEditExamination,
                                         onOpenExaminationForm = {},
                                         onOpenExaminationResult = { onOpenVisitExamination(entry.visitId) },
+                                        onEditExamination = { onEditExamination(entry.visitId) },
                                         canCreateService = false,
                                         canViewService = canViewService,
                                         onOpenServiceForm = {},
@@ -609,8 +630,10 @@ private fun StationQueueItemCard(
     onOpenMeasurementResult: () -> Unit = {},
     canCreateExamination: Boolean = false,
     canViewExamination: Boolean = false,
+    canEditExamination: Boolean = false,
     onOpenExaminationForm: () -> Unit = {},
     onOpenExaminationResult: () -> Unit = {},
+    onEditExamination: () -> Unit = onOpenExaminationForm,
     canCreateService: Boolean = false,
     canViewService: Boolean = false,
     onOpenServiceForm: () -> Unit = {},
@@ -704,17 +727,18 @@ private fun StationQueueItemCard(
             }
 
             if (entry.activeLease != null && isSessionOpen) {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (isOwnedByActor && canClaim) {
                         if (entry.queueStatus == DatabaseConstants.StationQueueStatus.CLAIMED) {
                             Button(
                                 onClick = onStartClick,
                                 enabled = !isMutating,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                                     .testTag("queue_start_stage_button_${entry.visitId}"),
                             ) {
@@ -723,15 +747,21 @@ private fun StationQueueItemCard(
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Mulai")
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Mulai",
+                                    textAlign = TextAlign.Center,
+                                    softWrap = true,
+                                    maxLines = 2,
+                                )
                             }
                         } else {
                             Button(
                                 onClick = onCompleteClick,
                                 enabled = !isMutating,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                                     .testTag("queue_complete_stage_button_${entry.visitId}"),
                             ) {
@@ -740,41 +770,71 @@ private fun StationQueueItemCard(
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Selesai Tahap")
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Selesai Tahap",
+                                    textAlign = TextAlign.Center,
+                                    softWrap = true,
+                                    maxLines = 2,
+                                )
                             }
-                        }
-
-                        OutlinedButton(
-                            onClick = onRenewClick,
-                            enabled = !isMutating,
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("queue_renew_lease_button_${entry.visitId}"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Timer,
-                                contentDescription = "Perpanjang waktu klaim",
-                                modifier = Modifier.size(18.dp),
-                            )
                         }
                     }
 
-                    if ((isOwnedByActor && canRelease) || canForceRelease) {
-                        OutlinedButton(
-                            onClick = onReleaseClick,
-                            enabled = !isMutating,
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("queue_release_lease_button_${entry.visitId}"),
+                    val showRenew = isOwnedByActor && canClaim
+                    val showRelease = (isOwnedByActor && canRelease) || canForceRelease
+                    if (showRenew || showRelease) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.LockOpen,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(if (!isOwnedByActor && canForceRelease) "Lepas Paksa" else "Lepas")
+                            if (showRenew) {
+                                OutlinedButton(
+                                    onClick = onRenewClick,
+                                    enabled = !isMutating,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("queue_renew_lease_button_${entry.visitId}"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Timer,
+                                        contentDescription = "Perpanjang waktu klaim",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Perpanjang",
+                                        textAlign = TextAlign.Center,
+                                        softWrap = true,
+                                        maxLines = 2,
+                                    )
+                                }
+                            }
+                            if (showRelease) {
+                                OutlinedButton(
+                                    onClick = onReleaseClick,
+                                    enabled = !isMutating,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("queue_release_lease_button_${entry.visitId}"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.LockOpen,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (!isOwnedByActor && canForceRelease) "Lepas Paksa" else "Lepas",
+                                        textAlign = TextAlign.Center,
+                                        softWrap = true,
+                                        maxLines = 2,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -824,48 +884,94 @@ private fun StationQueueItemCard(
                 }
             }
 
-            if (entry.stationType == DatabaseConstants.VisitStage.EXAMINATION &&
-                isSessionOpen &&
-                isOwnedByActor &&
-                entry.activeLease != null &&
-                canCreateExamination
-            ) {
-                Button(
-                    onClick = onOpenExaminationForm,
-                    enabled = !isMutating,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("queue_open_examination_form_button_${entry.visitId}"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.MedicalServices,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Isi Pemeriksaan Kesehatan")
+            if (entry.stationType == DatabaseConstants.VisitStage.EXAMINATION) {
+                val examCompleted = entry.queueStatus == DatabaseConstants.StationQueueStatus.COMPLETED
+                val canFillExamNow = isSessionOpen && isOwnedByActor && entry.activeLease != null && canCreateExamination && !examCompleted
+                if (canFillExamNow) {
+                    Button(
+                        onClick = onOpenExaminationForm,
+                        enabled = !isMutating,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("queue_open_examination_form_button_${entry.visitId}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.MedicalServices,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Isi Pemeriksaan",
+                            textAlign = TextAlign.Center,
+                            softWrap = true,
+                            maxLines = 2,
+                        )
+                    }
                 }
-            }
-
-            if (entry.stationType == DatabaseConstants.VisitStage.EXAMINATION &&
-                entry.queueStatus == DatabaseConstants.StationQueueStatus.COMPLETED &&
-                canViewExamination
-            ) {
-                OutlinedButton(
-                    onClick = onOpenExaminationResult,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("queue_view_examination_button_${entry.visitId}"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Visibility,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                if (examCompleted && canViewExamination) {
+                    OutlinedButton(
+                        onClick = onOpenExaminationResult,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("queue_view_examination_button_${entry.visitId}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Lihat Pemeriksaan",
+                            textAlign = TextAlign.Center,
+                            softWrap = true,
+                            maxLines = 2,
+                        )
+                    }
+                }
+                if (examCompleted && canEditExamination) {
+                    OutlinedButton(
+                        onClick = onEditExamination,
+                        enabled = !isMutating,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("queue_edit_examination_button_${entry.visitId}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Edit Pemeriksaan",
+                            textAlign = TextAlign.Center,
+                            softWrap = true,
+                            maxLines = 2,
+                        )
+                    }
+                }
+                val blockedReason = when {
+                    canFillExamNow || examCompleted -> null
+                    !isSessionOpen -> "Sesi Posyandu sedang tidak terbuka sehingga pemeriksaan tidak dapat diisi."
+                    !canCreateExamination -> "Akun ini belum memiliki izin mengisi pemeriksaan (examinations.create)."
+                    entry.activeLease == null || !isOwnedByActor -> "Klaim kunjungan ke meja Pemeriksaan untuk membuka formulir pemeriksaan."
+                    else -> null
+                }
+                if (blockedReason != null) {
+                    Text(
+                        text = blockedReason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("queue_examination_blocked_reason_${entry.visitId}"),
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Lihat Hasil Pemeriksaan")
                 }
             }
 

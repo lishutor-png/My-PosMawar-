@@ -452,7 +452,7 @@ fun HostPairingQrContent(
                                                             .heightIn(min = 48.dp)
                                                             .testTag("host_pairing_ip_chip_$ip"),
                                                     ) {
-                                                        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        Text(label, maxLines = 2, softWrap = true)
                                                     }
                                                 } else {
                                                     OutlinedButton(
@@ -461,7 +461,7 @@ fun HostPairingQrContent(
                                                             .heightIn(min = 48.dp)
                                                             .testTag("host_pairing_ip_chip_$ip"),
                                                     ) {
-                                                        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        Text(label, maxLines = 2, softWrap = true)
                                                     }
                                                 }
                                             }

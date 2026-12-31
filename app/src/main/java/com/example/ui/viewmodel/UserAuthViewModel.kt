@@ -52,7 +52,7 @@ data class UserAuthUiState(
 ) {
     fun hasPermission(permission: PosMawarPermission): Boolean {
         val session = activeSession ?: return false
-        if (isIdleLocked || session.mustChangePassword) return false
+        if (isIdleLocked) return false
         return session.hasPermission(permission)
     }
 }
@@ -330,11 +330,7 @@ class UserAuthViewModel(
                                 isLoading = false,
                                 activeSession = snapshot,
                                 isIdleLocked = false,
-                                statusMessage = if (snapshot.mustChangePassword) {
-                                    "Login pertama berhasil. Wajib ganti password sebelum mengakses menu Ketua."
-                                } else {
-                                    "Masuk sebagai ${snapshot.fullName} (${snapshot.roleDisplayName})."
-                                },
+                                statusMessage = "Masuk sebagai ${snapshot.fullName} (${snapshot.roleDisplayName}).",
                             )
                         }
                         startHostObservers()
@@ -458,34 +454,132 @@ class UserAuthViewModel(
         onSuccess: () -> Unit = {},
     ) {
         viewModelScope.launch {
-            val session = _uiState.value.activeSession ?: return@launch
+            val session = _uiState.value.activeSession ?: run {
+                _uiState.update { it.copy(errorMessage = "Silakan masuk terlebih dahulu.") }
+                return@launch
+            }
+            if (currentPassword.isEmpty()) {
+                _uiState.update { it.copy(errorMessage = "Masukkan password saat ini terlebih dahulu.") }
+                return@launch
+            }
             if (newPassword != confirmPassword) {
                 _uiState.update { it.copy(errorMessage = "Konfirmasi password baru tidak cocok.") }
                 return@launch
             }
             _uiState.update { it.copy(isLoading = true, errorMessage = null, statusMessage = null) }
-            try {
-                hostUserManager.changeOwnPassword(
-                    sessionToken = session.sessionToken,
-                    currentPassword = currentPassword,
-                    newPassword = newPassword,
-                )
-                val updatedSession = session.copy(mustChangePassword = false)
-                localSessionStore.save(updatedSession)
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        activeSession = updatedSession,
-                        statusMessage = "Password berhasil diperbarui. Selamat datang di Area Ketua Posyandu.",
-                    )
+            if (_uiState.value.currentDeviceMode == DeviceMode.CLIENT) {
+                when (val res = clientAuthRepository.changeOwnPassword(currentPassword, newPassword)) {
+                    is RemoteCallOutcome.Success -> {
+                        val updatedSession = session.copy(mustChangePassword = false)
+                        localSessionStore.save(updatedSession)
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                activeSession = updatedSession,
+                                statusMessage = res.data,
+                            )
+                        }
+                        onSuccess()
+                    }
+                    is RemoteCallOutcome.Error -> {
+                        _uiState.update {
+                            it.copy(isLoading = false, errorMessage = res.message)
+                        }
+                    }
                 }
-                onSuccess()
-            } catch (ex: Throwable) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = ex.message ?: "Gagal memperbarui password.",
+            } else {
+                try {
+                    hostUserManager.changeOwnPassword(
+                        sessionToken = session.sessionToken,
+                        currentPassword = currentPassword,
+                        newPassword = newPassword,
                     )
+                    val updatedSession = session.copy(mustChangePassword = false)
+                    localSessionStore.save(updatedSession)
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            activeSession = updatedSession,
+                            statusMessage = "Password berhasil diperbarui.",
+                        )
+                    }
+                    onSuccess()
+                } catch (ex: Throwable) {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = ex.message ?: "Gagal memperbarui password.",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun changeOwnUsername(
+        currentPassword: String,
+        newUsername: String,
+        onSuccess: () -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            val session = _uiState.value.activeSession ?: run {
+                _uiState.update { it.copy(errorMessage = "Silakan masuk terlebih dahulu.") }
+                return@launch
+            }
+            if (currentPassword.isEmpty()) {
+                _uiState.update { it.copy(errorMessage = "Masukkan password saat ini untuk mengonfirmasi perubahan username.") }
+                return@launch
+            }
+            val cleaned = newUsername.trim()
+            if (cleaned.length < 3) {
+                _uiState.update { it.copy(errorMessage = "Username baru minimal 3 karakter.") }
+                return@launch
+            }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, statusMessage = null) }
+            if (_uiState.value.currentDeviceMode == DeviceMode.CLIENT) {
+                when (val res = clientAuthRepository.changeOwnUsername(currentPassword, cleaned)) {
+                    is RemoteCallOutcome.Success -> {
+                        val updatedSession = session.copy(username = res.data)
+                        localSessionStore.save(updatedSession)
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                activeSession = updatedSession,
+                                statusMessage = "Username berhasil diperbarui menjadi '@${res.data}'.",
+                            )
+                        }
+                        onSuccess()
+                    }
+                    is RemoteCallOutcome.Error -> {
+                        _uiState.update {
+                            it.copy(isLoading = false, errorMessage = res.message)
+                        }
+                    }
+                }
+            } else {
+                try {
+                    val updated = hostUserManager.changeOwnUsername(
+                        sessionToken = session.sessionToken,
+                        currentPassword = currentPassword,
+                        newUsername = cleaned,
+                    )
+                    val updatedSession = session.copy(username = updated.user.username)
+                    localSessionStore.save(updatedSession)
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            activeSession = updatedSession,
+                            statusMessage = "Username berhasil diperbarui menjadi '@${updated.user.username}'.",
+                        )
+                    }
+                    onSuccess()
+                } catch (ex: Throwable) {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = ex.message ?: "Gagal memperbarui username.",
+                        )
+                    }
                 }
             }
         }

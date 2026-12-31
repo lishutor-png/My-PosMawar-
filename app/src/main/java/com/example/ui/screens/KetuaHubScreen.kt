@@ -106,10 +106,10 @@ fun KetuaHubScreen(
     onOpenAuditLogs: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenReports: () -> Unit = {},
+    onOpenAccountSettings: () -> Unit = onOpenProfile,
 ) {
     val activeSession = authState.activeSession
-    val mustChangePassword = activeSession?.mustChangePassword == true
-    val isAuthenticated = activeSession != null && !authState.isIdleLocked && !mustChangePassword
+    val isAuthenticated = activeSession != null && !authState.isIdleLocked
     val isServerRunning = hostServerStatus?.state == HostServerState.RUNNING
 
     fun can(permission: PosMawarPermission): Boolean = authState.hasPermission(permission)
@@ -151,17 +151,14 @@ fun KetuaHubScreen(
                 item {
                     if (!isAuthenticated || activeSession == null) {
                         val noticeTitle = when {
-                            mustChangePassword -> "Wajib Ganti Password Awal"
                             authState.isIdleLocked -> "Sesi Terkunci"
                             else -> "Masuk Diperlukan"
                         }
                         val noticeMsg = when {
-                            mustChangePassword -> "Ganti password awal terlebih dahulu sebelum mengakses menu administrasi Ketua Posyandu."
                             authState.isIdleLocked -> "Sesi dikunci sementara. Masukkan password atau PIN untuk melanjutkan."
                             else -> "Silakan masuk dengan akun Ketua Posyandu untuk membuka pengelolaan data, kegiatan, perangkat, dan audit."
                         }
                         val buttonText = when {
-                            mustChangePassword -> "Ganti Password Sekarang"
                             authState.isIdleLocked -> "Buka Kunci Akun"
                             else -> "Masuk Ketua Posyandu"
                         }
@@ -231,22 +228,24 @@ fun KetuaHubScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 OutlinedButton(
-                                    onClick = onOpenProfile,
+                                    onClick = onOpenAccountSettings,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
-                                        .testTag("ketua_open_profile_button"),
+                                        .testTag("ketua_open_account_settings_button"),
                                 ) {
-                                    Text("Profil")
+                                    Text("Akun & Sandi", maxLines = 2)
                                 }
                                 OutlinedButton(
                                     onClick = onOpenLogin,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
                                         .testTag("ketua_switch_account_button"),
                                 ) {
-                                    Text("Akun")
+                                    Text("Ganti Akun", maxLines = 2)
                                 }
                             }
                         }
@@ -388,6 +387,20 @@ fun KetuaHubScreen(
 
                 // 3. PENGELOLAAN
                 item { PosMawarGroupTitle("Pengelolaan") }
+                item {
+                    PosMawarMenuRow(
+                        title = "Pengaturan Akun & Keamanan",
+                        subtitle = "Ubah username, ubah password, atau periksa sesi akun Ketua Posyandu Anda.",
+                        icon = Icons.Outlined.Lock,
+                        onClick = {
+                            if (isAuthenticated) onOpenAccountSettings() else onOpenLogin()
+                        },
+                        testTag = "ketua_menu_account_settings",
+                        badgeText = if (isAuthenticated) "Aktif" else null,
+                        badgeTone = BadgeTone.PRIMARY,
+                        locked = !isAuthenticated,
+                    )
+                }
                 item {
                     PosMawarMenuRow(
                         title = "Pengguna & Kader",

@@ -89,10 +89,11 @@ fun UserAuthLoginScreen(
     var showNewPassword by remember { mutableStateOf(false) }
 
     val session = state.activeSession
-    val requiresPasswordChange = session != null && session.mustChangePassword
+    // Tahap 9B: Tidak memaksa ganti password saat login pertama. Perubahan username & password
+    // tersedia kapan saja melalui menu Pengaturan Akun / Akun & Keamanan Ketua Posyandu.
+    val requiresPasswordChange = false
 
     val headerTitle = when {
-        requiresPasswordChange -> "Ganti Password Awal"
         session != null && state.isIdleLocked -> "Buka Kunci Sesi"
         else -> "Masuk Ketua Posyandu"
     }
@@ -470,7 +471,7 @@ fun UserAuthLoginScreen(
                                     viewModel.login(usernameInput, passwordInput) {
                                         passwordInput = ""
                                         val nextSession = viewModel.uiState.value.activeSession
-                                        if (nextSession != null && !nextSession.mustChangePassword) {
+                                        if (nextSession != null) {
                                             onAuthenticatedReady()
                                         }
                                     }

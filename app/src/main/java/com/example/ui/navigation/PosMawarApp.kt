@@ -3,8 +3,10 @@ package com.example.ui.navigation
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -77,6 +79,7 @@ import com.example.ui.screens.HostDeviceRequestsScreen
 import com.example.ui.screens.HostPairingQrScreen
 import com.example.ui.screens.HostServerScreen
 import com.example.ui.screens.KaderHubScreen
+import com.example.ui.screens.KetuaAccountSettingsScreen
 import com.example.ui.screens.KetuaHubScreen
 import com.example.ui.screens.KetuaReportScreen
 import com.example.ui.screens.MeasurementDetailScreen
@@ -230,6 +233,7 @@ fun PosMawarApp(
 
     val canCreateExamination = userAuthUiState.activeSession?.hasPermission(PosMawarPermission.EXAMINATIONS_CREATE) == true
     val canViewExamination = userAuthUiState.activeSession?.hasPermission(PosMawarPermission.EXAMINATIONS_VIEW) == true
+    val canEditExamination = userAuthUiState.activeSession?.hasPermission(PosMawarPermission.EXAMINATIONS_EDIT) == true
     val canViewExaminationHistory = userAuthUiState.activeSession?.hasPermission(PosMawarPermission.EXAMINATIONS_VIEW_HISTORY) == true
 
     val canCreateService = userAuthUiState.activeSession?.hasPermission(PosMawarPermission.SERVICES_CREATE) == true
@@ -310,7 +314,7 @@ fun PosMawarApp(
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets.safeDrawing,
+            contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.ime),
             topBar = {
                 if (showChrome) {
                     val topTitle = when (currentRoute) {
@@ -461,7 +465,7 @@ fun PosMawarApp(
                             onSelectKetua = {
                                 viewModel.selectDeviceMode(DeviceMode.HOST)
                                 val session = userAuthUiState.activeSession
-                                if (session == null || session.mustChangePassword || userAuthUiState.isIdleLocked) {
+                                if (session == null || userAuthUiState.isIdleLocked) {
                                     userAuthViewModel.clearMessages()
                                     navController.navigate(PosMawarRoutes.ROUTE_USER_LOGIN) {
                                         launchSingleTop = true
@@ -585,6 +589,21 @@ fun PosMawarApp(
                                 ketuaReportViewModel.clearMessages()
                                 navController.navigate(PosMawarRoutes.ROUTE_KETUA_REPORTS)
                             },
+                            onOpenAccountSettings = {
+                                userAuthViewModel.clearMessages()
+                                navController.navigate(PosMawarRoutes.ROUTE_KETUA_ACCOUNT_SETTINGS)
+                            },
+                        )
+                    }
+
+                    composable(PosMawarRoutes.ROUTE_KETUA_ACCOUNT_SETTINGS) {
+                        KetuaAccountSettingsScreen(
+                            viewModel = userAuthViewModel,
+                            onOpenLogin = {
+                                userAuthViewModel.clearMessages()
+                                navController.navigate(PosMawarRoutes.ROUTE_USER_LOGIN)
+                            },
+                            onBack = { navController.popBackStack() },
                         )
                     }
 
@@ -1527,11 +1546,16 @@ fun PosMawarApp(
                             },
                             canCreateExamination = canCreateExamination,
                             canViewExamination = canViewExamination,
+                            canEditExamination = canEditExamination,
                             onOpenExaminationForm = { vid ->
                                 examinationViewModel.clearMessages()
                                 navController.navigate(PosMawarRoutes.examinationFormRoute(vid))
                             },
                             onOpenVisitExamination = { vid ->
+                                examinationViewModel.clearMessages()
+                                navController.navigate(PosMawarRoutes.examinationDetailRoute(vid))
+                            },
+                            onEditExamination = { vid ->
                                 examinationViewModel.clearMessages()
                                 navController.navigate(PosMawarRoutes.examinationDetailRoute(vid))
                             },
@@ -1597,12 +1621,17 @@ fun PosMawarApp(
                             },
                             canCreateExamination = canCreateExamination,
                             canViewExamination = canViewExamination,
+                            canEditExamination = canEditExamination,
                             canViewExaminationHistory = canViewExaminationHistory,
                             onOpenExaminationForm = { targetVid ->
                                 examinationViewModel.clearMessages()
                                 navController.navigate(PosMawarRoutes.examinationFormRoute(targetVid))
                             },
                             onOpenExaminationResult = { targetVid ->
+                                examinationViewModel.clearMessages()
+                                navController.navigate(PosMawarRoutes.examinationDetailRoute(targetVid))
+                            },
+                            onEditExamination = { targetVid ->
                                 examinationViewModel.clearMessages()
                                 navController.navigate(PosMawarRoutes.examinationDetailRoute(targetVid))
                             },

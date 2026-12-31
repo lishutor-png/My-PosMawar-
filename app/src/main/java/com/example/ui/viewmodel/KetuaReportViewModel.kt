@@ -119,6 +119,16 @@ class KetuaReportViewModel(
         refresh()
     }
 
+    fun selectParticipantCategory(categoryCode: String?) {
+        _uiState.update { it.copy(filter = it.filter.copy(participantCategory = categoryCode)) }
+        refresh()
+    }
+
+    fun selectRecapYear(year: Int?) {
+        _uiState.update { it.copy(filter = it.filter.copy(recapYear = year)) }
+        refresh()
+    }
+
     fun updateSearchQuery(query: String) {
         _uiState.update { it.copy(filter = it.filter.copy(searchQuery = query)) }
         refresh()

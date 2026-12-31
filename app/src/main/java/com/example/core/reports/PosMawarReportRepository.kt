@@ -62,20 +62,30 @@ class PosMawarReportRepository(
 
         val (fromBound, toBound, periodLabel) = resolveDateRange(filter, now)
         val trimmedQuery = filter.searchQuery.trim().lowercase(Locale.ROOT)
+        val selectedCategory = filter.participantCategory?.trim()?.takeIf { it.isNotBlank() }
 
-        // Baris yang sudah difilter tanggal, sesi, kader, dan kata kunci (sebelum filter jenis kegiatan untuk ringkasan lengkap)
+        fun matchesCategory(categoryCode: String?): Boolean {
+            if (selectedCategory == null) return true
+            val normalized = normalizeCategoryCode(categoryCode)
+            return normalized == selectedCategory
+        }
+
+        // Baris yang sudah difilter tanggal, sesi, kader, kategori peserta, dan kata kunci
         val baseFiltered = allRows.filter { row ->
+            val pCat = participantsById[row.participantId]?.primaryCategory
             val matchDate = (fromBound == null || row.dateIso >= fromBound) &&
                 (toBound == null || row.dateIso <= toBound)
             val matchSession = filter.sessionId.isNullOrBlank() || row.sessionId == filter.sessionId
             val matchKader = filter.kaderUserId.isNullOrBlank() || row.kaderUserId == filter.kaderUserId
+            val matchCategory = matchesCategory(pCat)
             val matchSearch = trimmedQuery.isEmpty() ||
                 row.participantName.lowercase(Locale.ROOT).contains(trimmedQuery) ||
                 row.participantCode.lowercase(Locale.ROOT).contains(trimmedQuery) ||
+                row.participantCategoryLabel.lowercase(Locale.ROOT).contains(trimmedQuery) ||
                 row.kaderDisplayName.lowercase(Locale.ROOT).contains(trimmedQuery) ||
                 row.summaryLine.lowercase(Locale.ROOT).contains(trimmedQuery) ||
                 row.sessionLabel.lowercase(Locale.ROOT).contains(trimmedQuery)
-            matchDate && matchSession && matchKader && matchSearch
+            matchDate && matchSession && matchKader && matchCategory && matchSearch
         }
 
         val finalRows = if (filter.activityType == ReportActivityType.SEMUA) {
@@ -110,22 +120,35 @@ class PosMawarReportRepository(
                 )
             }
 
+        val hasUnclassified = participantsById.values.any { normalizeCategoryCode(it.primaryCategory) == CATEGORY_UNCLASSIFIED } ||
+            visits.any { normalizeCategoryCode(it.categoryAtVisit.ifBlank { participantsById[it.participantId]?.primaryCategory }) == CATEGORY_UNCLASSIFIED }
+        val categoryOptions = buildList {
+            ParticipantCategory.entries.forEach { cat ->
+                add(ReportFilterOption(id = cat.name, label = cat.title))
+            }
+            if (hasUnclassified) {
+                add(ReportFilterOption(id = CATEGORY_UNCLASSIFIED, label = LABEL_UNCLASSIFIED))
+            }
+        }
+
         // Bangun 3 kumpulan baris terpisah untuk ekspor Excel (.xlsx): PENGUKURAN, PELAYANAN, KUNJUNGAN
         // Seluruh nilai yang tidak tersedia dibiarkan kosong "" (tidak pernah mengarang data).
         fun matchesCommonFilters(
             dateIso: String,
             sessionId: String?,
             kaderUserId: String?,
+            categoryCode: String?,
             searchableFields: List<String>,
         ): Boolean {
             val matchDate = (fromBound == null || dateIso >= fromBound) &&
                 (toBound == null || dateIso <= toBound)
             val matchSession = filter.sessionId.isNullOrBlank() || sessionId == filter.sessionId
             val matchKader = filter.kaderUserId.isNullOrBlank() || kaderUserId == filter.kaderUserId
+            val matchCategory = matchesCategory(categoryCode)
             val matchSearch = trimmedQuery.isEmpty() || searchableFields.any {
                 it.lowercase(Locale.ROOT).contains(trimmedQuery)
             }
-            return matchDate && matchSession && matchKader && matchSearch
+            return matchDate && matchSession && matchKader && matchCategory && matchSearch
         }
 
         val measurementExportRows = buildMeasurementExportRows(
@@ -134,13 +157,17 @@ class PosMawarReportRepository(
             sessions = sessionsById,
             users = usersById,
         ).filter { (row, sessionId, kaderId) ->
+            val matchedCat = ParticipantCategory.entries.firstOrNull { it.title == row.participantCategoryLabel }?.name
+                ?: CATEGORY_UNCLASSIFIED
             matchesCommonFilters(
                 dateIso = row.measurementDate,
                 sessionId = sessionId,
                 kaderUserId = kaderId,
+                categoryCode = matchedCat,
                 searchableFields = listOf(
                     row.participantName,
                     row.participantCode,
+                    row.participantCategoryLabel,
                     row.kaderDisplayName,
                     row.sessionLabel,
                     row.notes,
@@ -155,13 +182,17 @@ class PosMawarReportRepository(
             sessions = sessionsById,
             users = usersById,
         ).filter { (row, sessionId, kaderId) ->
+            val matchedCat = ParticipantCategory.entries.firstOrNull { it.title == row.participantCategoryLabel }?.name
+                ?: CATEGORY_UNCLASSIFIED
             matchesCommonFilters(
                 dateIso = row.serviceDate,
                 sessionId = sessionId,
                 kaderUserId = kaderId,
+                categoryCode = matchedCat,
                 searchableFields = listOf(
                     row.participantName,
                     row.participantCode,
+                    row.participantCategoryLabel,
                     row.kaderDisplayName,
                     row.sessionLabel,
                     row.serviceType,
@@ -177,13 +208,17 @@ class PosMawarReportRepository(
             sessions = sessionsById,
             users = usersById,
         ).filter { (row, sessionId, kaderId) ->
+            val matchedCat = ParticipantCategory.entries.firstOrNull { it.title == row.participantCategoryLabel }?.name
+                ?: CATEGORY_UNCLASSIFIED
             matchesCommonFilters(
                 dateIso = row.visitDate,
                 sessionId = sessionId,
                 kaderUserId = kaderId,
+                categoryCode = matchedCat,
                 searchableFields = listOf(
                     row.participantName,
                     row.participantCode,
+                    row.participantCategoryLabel,
                     row.kaderDisplayName,
                     row.sessionLabel,
                     row.visitType,
@@ -192,6 +227,23 @@ class PosMawarReportRepository(
                 ),
             )
         }.map { it.first }
+
+        // Bangun rekapitulasi kunjungan bulanan & tahunan aktual untuk worksheet "Rekap Kunjungan".
+        val visitRecap = buildVisitRecap(
+            visits = visits,
+            measurements = measurements,
+            examinations = examinations,
+            services = services,
+            followUps = followUps,
+            referrals = referrals,
+            participantsById = participantsById,
+            sessionsById = sessionsById,
+            usersById = usersById,
+            filter = filter,
+            fromBound = fromBound,
+            toBound = toBound,
+            nowMs = now,
+        )
 
         ReportSnapshot(
             posyanduName = identity.namaPosyandu.ifBlank { "PosMawar Posyandu" },
@@ -203,9 +255,338 @@ class PosMawarReportRepository(
             rows = finalRows,
             sessionOptions = sessionOptions,
             kaderOptions = kaderOptions,
+            categoryOptions = categoryOptions,
             measurementExportRows = measurementExportRows,
             serviceExportRows = serviceExportRows,
             visitExportRows = visitExportRows,
+            visitRecap = visitRecap,
+        )
+    }
+
+    private data class NormalizedActualVisit(
+        val visitId: String,
+        val participantId: String,
+        val year: Int,
+        val month: Int,
+        val yearMonth: String,
+        val dateIso: String,
+        val categoryCode: String,
+        val genderBucket: GenderBucket,
+        val activityCount: Int,
+    )
+
+    private enum class GenderBucket {
+        MALE,
+        FEMALE,
+        UNKNOWN,
+    }
+
+    private fun buildVisitRecap(
+        visits: List<VisitEntity>,
+        measurements: List<MeasurementEntity>,
+        examinations: List<ExaminationEntity>,
+        services: List<ServiceWithDetails>,
+        followUps: List<FollowUpEntity>,
+        referrals: List<ReferralEntity>,
+        participantsById: Map<String, ParticipantEntity>,
+        sessionsById: Map<String, PosyanduSessionEntity>,
+        usersById: Map<String, UserEntity>,
+        filter: ReportFilterQuery,
+        fromBound: String?,
+        toBound: String?,
+        nowMs: Long,
+    ): VisitRecapSnapshot {
+        val trimmedQuery = filter.searchQuery.trim().lowercase(Locale.ROOT)
+        val selectedCategory = filter.participantCategory?.trim()?.takeIf { it.isNotBlank() }
+
+        // Hitung jumlah aktivitas nyata per visitId (multiple aktivitas dalam 1 kunjungan tetap dihitung 1 kunjungan).
+        val activityCountByVisit = mutableMapOf<String, Int>()
+        fun addActivityForVisit(visitId: String?) {
+            val clean = visitId?.trim().orEmpty()
+            if (clean.isNotEmpty()) {
+                activityCountByVisit[clean] = (activityCountByVisit[clean] ?: 0) + 1
+            }
+        }
+        measurements.groupBy { it.measurementGroupId?.takeIf { id -> id.isNotBlank() } ?: it.measurementId }
+            .values
+            .forEach { group -> addActivityForVisit(group.firstOrNull()?.visitId) }
+        examinations.forEach { addActivityForVisit(it.visitId) }
+        services.forEach { addActivityForVisit(it.service.visitId) }
+        followUps.forEach { addActivityForVisit(it.visitId) }
+        referrals.forEach { addActivityForVisit(it.visitId) }
+
+        val nonDeletedVisits = visits.filter { !it.isDeleted }.distinctBy { it.visitId }
+        val nonDateFilteredVisits = nonDeletedVisits.filter { v ->
+            val p = participantsById[v.participantId]
+            val s = sessionsById[v.sessionId]
+            val kaderId = v.registeredByUserId ?: v.createdByUserId
+            val categoryCode = normalizeCategoryCode(v.categoryAtVisit.ifBlank { p?.primaryCategory })
+            val matchSession = filter.sessionId.isNullOrBlank() || v.sessionId == filter.sessionId
+            val matchKader = filter.kaderUserId.isNullOrBlank() || kaderId == filter.kaderUserId
+            val matchCategory = selectedCategory == null || categoryCode == selectedCategory
+            val matchSearch = trimmedQuery.isEmpty() || listOf(
+                p?.fullName.orEmpty(),
+                p?.participantCode.orEmpty(),
+                categoryDisplayLabel(categoryCode),
+                kaderId?.let { usersById[it]?.fullName }.orEmpty(),
+                formatSessionLabel(s),
+                v.notes.orEmpty(),
+            ).any { it.lowercase(Locale.ROOT).contains(trimmedQuery) }
+            matchSession && matchKader && matchCategory && matchSearch
+        }
+
+        var excludedCancelled = 0
+        var excludedRegistrationOnly = 0
+        val allActualVisits = mutableListOf<NormalizedActualVisit>()
+
+        nonDateFilteredVisits.forEach { v ->
+            val canonicalStatus = DatabaseConstants.VisitStatus.normalizeCanonical(v.visitStatus)
+            val activityCount = activityCountByVisit[v.visitId] ?: 0
+            if (DatabaseConstants.VisitStatus.isCancelledLike(v.visitStatus)) {
+                excludedCancelled++
+                return@forEach
+            }
+            val isRegistrationOnly = canonicalStatus == DatabaseConstants.VisitStatus.REGISTERED &&
+                v.currentStage.equals(DatabaseConstants.VisitStage.REGISTRATION, ignoreCase = true) &&
+                v.completedAt == null &&
+                activityCount == 0
+            if (isRegistrationOnly) {
+                excludedRegistrationOnly++
+                return@forEach
+            }
+
+            val p = participantsById[v.participantId]
+            val cal = Calendar.getInstance().apply { timeInMillis = v.arrivedAt }
+            val year = cal.get(Calendar.YEAR)
+            val month = cal.get(Calendar.MONTH) + 1
+            val yearMonth = String.format(Locale.ROOT, "%04d-%02d", year, month)
+            val categoryCode = normalizeCategoryCode(v.categoryAtVisit.ifBlank { p?.primaryCategory })
+            allActualVisits.add(
+                NormalizedActualVisit(
+                    visitId = v.visitId,
+                    participantId = v.participantId,
+                    year = year,
+                    month = month,
+                    yearMonth = yearMonth,
+                    dateIso = formatIsoDate(v.arrivedAt),
+                    categoryCode = categoryCode,
+                    genderBucket = normalizeGenderBucket(p?.gender),
+                    activityCount = activityCount,
+                ),
+            )
+        }
+
+        // Kunjungan aktual dalam periode filter aktif (dipakai untuk ringkasan filter & matriks kategori/JK)
+        val periodActualVisits = allActualVisits.filter { v ->
+            (fromBound == null || v.dateIso >= fromBound) &&
+                (toBound == null || v.dateIso <= toBound)
+        }
+
+        val currentCal = Calendar.getInstance().apply { timeInMillis = nowMs }
+        val currentYear = currentCal.get(Calendar.YEAR)
+        val currentMonth = currentCal.get(Calendar.MONTH) + 1
+        val currentYm = String.format(Locale.ROOT, "%04d-%02d", currentYear, currentMonth)
+
+        val prevCal = Calendar.getInstance().apply {
+            timeInMillis = nowMs
+            set(Calendar.DAY_OF_MONTH, 1)
+            add(Calendar.MONTH, -1)
+        }
+        val prevYm = String.format(Locale.ROOT, "%04d-%02d", prevCal.get(Calendar.YEAR), prevCal.get(Calendar.MONTH) + 1)
+
+        val availableYears = (allActualVisits.map { it.year } + currentYear).distinct().sortedDescending()
+        val selectedYear = filter.recapYear?.takeIf { it in availableYears }
+            ?: allActualVisits.maxOfOrNull { it.year }
+            ?: currentYear
+
+        // Rekap bulanan dari seluruh bulan aktual (bulan saat ini + bulan sebelumnya selalu terlihat jelas).
+        val monthsByKey = allActualVisits.groupBy { it.yearMonth }.toSortedMap()
+        val monthlyKeysOrdered = (monthsByKey.keys + currentYm + prevYm)
+            .filter { key -> monthsByKey.containsKey(key) || key == currentYm }
+            .distinct()
+            .sorted()
+
+        val allMonthlyRows = mutableListOf<VisitRecapMonthRow>()
+        monthlyKeysOrdered.forEach { ym ->
+            val rows = monthsByKey[ym].orEmpty()
+            val prevCount = allMonthlyRows.lastOrNull()?.totalVisits
+            val row = buildMonthRow(
+                yearMonth = ym,
+                visits = rows,
+                previousTotalVisits = prevCount,
+            )
+            allMonthlyRows.add(row)
+        }
+
+        val currentMonthRow = allMonthlyRows.firstOrNull { it.yearMonth == currentYm }
+        val previousMonthRow = allMonthlyRows.firstOrNull { it.yearMonth == prevYm }
+        val currentComparison = when {
+            currentMonthRow == null -> "Belum ada kunjungan bulan berjalan"
+            previousMonthRow == null -> "Belum ada data bulan sebelumnya"
+            else -> formatComparison(currentMonthRow.totalVisits, previousMonthRow.totalVisits)
+        }
+
+        // Rekap tahunan 12 bulan (Jan - Des) untuk selectedYear.
+        val yearVisits = allActualVisits.filter { it.year == selectedYear }
+        val annualMonthlyRows = mutableListOf<VisitRecapMonthRow>()
+        for (m in 1..12) {
+            val ym = String.format(Locale.ROOT, "%04d-%02d", selectedYear, m)
+            val mVisits = yearVisits.filter { it.month == m }
+            val prevVisitsCount = annualMonthlyRows.lastOrNull()?.totalVisits
+            annualMonthlyRows.add(
+                buildMonthRow(
+                    yearMonth = ym,
+                    visits = mVisits,
+                    previousTotalVisits = prevVisitsCount,
+                ),
+            )
+        }
+
+        val activeAnnualMonths = annualMonthlyRows.filter { it.totalVisits > 0 }
+        val busiest = activeAnnualMonths.maxByOrNull { it.totalVisits }
+        val quietest = activeAnnualMonths.minByOrNull { it.totalVisits }
+
+        val annualCategoryGender = buildCategoryGenderRows(yearVisits)
+        val periodCategoryGender = buildCategoryGenderRows(periodActualVisits)
+
+        val annualSummary = VisitRecapAnnualSummary(
+            year = selectedYear,
+            totalVisits = yearVisits.size,
+            uniqueParticipants = yearVisits.map { it.participantId }.filter { it.isNotBlank() }.distinct().size,
+            totalActivities = yearVisits.sumOf { it.activityCount },
+            monthlyBreakdown = annualMonthlyRows,
+            categoryGenderBreakdown = annualCategoryGender,
+            bayiVisits = yearVisits.count { it.categoryCode == ParticipantCategory.BAYI.name },
+            balitaVisits = yearVisits.count { it.categoryCode == ParticipantCategory.BALITA.name },
+            ibuHamilVisits = yearVisits.count { it.categoryCode == ParticipantCategory.IBU_HAMIL.name },
+            ibuMenyusuiVisits = yearVisits.count { it.categoryCode == ParticipantCategory.IBU_NIFAS_MENYUSUI.name },
+            lansiaVisits = yearVisits.count { it.categoryCode == ParticipantCategory.LANSIA.name },
+            unclassifiedVisits = yearVisits.count { it.categoryCode == CATEGORY_UNCLASSIFIED },
+            maleVisits = yearVisits.count { it.genderBucket == GenderBucket.MALE },
+            femaleVisits = yearVisits.count { it.genderBucket == GenderBucket.FEMALE },
+            unknownGenderVisits = yearVisits.count { it.genderBucket == GenderBucket.UNKNOWN },
+            busiestMonthLabel = busiest?.monthLabel ?: "Belum ada kunjungan",
+            busiestMonthVisits = busiest?.totalVisits ?: 0,
+            quietestMonthLabel = quietest?.monthLabel ?: "Belum ada kunjungan",
+            quietestMonthVisits = quietest?.totalVisits ?: 0,
+        )
+
+        return VisitRecapSnapshot(
+            selectedYear = selectedYear,
+            availableYears = availableYears,
+            totalActualVisits = periodActualVisits.size,
+            totalUniqueParticipants = periodActualVisits.map { it.participantId }.filter { it.isNotBlank() }.distinct().size,
+            totalLinkedActivities = periodActualVisits.sumOf { it.activityCount },
+            excludedCancelledCount = excludedCancelled,
+            excludedRegistrationOnlyCount = excludedRegistrationOnly,
+            unknownGenderVisits = periodActualVisits.count { it.genderBucket == GenderBucket.UNKNOWN },
+            unclassifiedCategoryVisits = periodActualVisits.count { it.categoryCode == CATEGORY_UNCLASSIFIED },
+            monthlyRows = allMonthlyRows,
+            categoryGenderRows = periodCategoryGender,
+            currentMonthRow = currentMonthRow,
+            previousMonthRow = previousMonthRow,
+            currentMonthComparisonText = currentComparison,
+            annualSummary = annualSummary,
+        )
+    }
+
+    private fun buildMonthRow(
+        yearMonth: String,
+        visits: List<NormalizedActualVisit>,
+        previousTotalVisits: Int?,
+    ): VisitRecapMonthRow {
+        val total = visits.size
+        val delta = previousTotalVisits?.let { total - it }
+        val comparison = if (previousTotalVisits == null) {
+            "Belum ada pembanding"
+        } else {
+            formatComparison(total, previousTotalVisits)
+        }
+        return VisitRecapMonthRow(
+            yearMonth = yearMonth,
+            monthLabel = formatYearMonthLabel(yearMonth),
+            totalVisits = total,
+            uniqueParticipants = visits.map { it.participantId }.filter { it.isNotBlank() }.distinct().size,
+            bayiVisits = visits.count { it.categoryCode == ParticipantCategory.BAYI.name },
+            balitaVisits = visits.count { it.categoryCode == ParticipantCategory.BALITA.name },
+            ibuHamilVisits = visits.count { it.categoryCode == ParticipantCategory.IBU_HAMIL.name },
+            ibuMenyusuiVisits = visits.count { it.categoryCode == ParticipantCategory.IBU_NIFAS_MENYUSUI.name },
+            lansiaVisits = visits.count { it.categoryCode == ParticipantCategory.LANSIA.name },
+            unclassifiedVisits = visits.count { it.categoryCode == CATEGORY_UNCLASSIFIED },
+            maleVisits = visits.count { it.genderBucket == GenderBucket.MALE },
+            femaleVisits = visits.count { it.genderBucket == GenderBucket.FEMALE },
+            unknownGenderVisits = visits.count { it.genderBucket == GenderBucket.UNKNOWN },
+            deltaFromPrevious = delta,
+            comparisonText = comparison,
+        )
+    }
+
+    private fun buildCategoryGenderRows(visits: List<NormalizedActualVisit>): List<VisitRecapCategoryGenderRow> {
+        val orderedCodes = ParticipantCategory.entries.map { it.name } + CATEGORY_UNCLASSIFIED
+        return orderedCodes.mapNotNull { code ->
+            val group = visits.filter { it.categoryCode == code }
+            if (code == CATEGORY_UNCLASSIFIED && group.isEmpty()) return@mapNotNull null
+            VisitRecapCategoryGenderRow(
+                categoryCode = code,
+                categoryLabel = categoryDisplayLabel(code),
+                maleVisits = group.count { it.genderBucket == GenderBucket.MALE },
+                femaleVisits = group.count { it.genderBucket == GenderBucket.FEMALE },
+                unknownGenderVisits = group.count { it.genderBucket == GenderBucket.UNKNOWN },
+                uniqueParticipants = group.map { it.participantId }.filter { it.isNotBlank() }.distinct().size,
+            )
+        }
+    }
+
+    private fun formatComparison(current: Int, previous: Int): String {
+        val delta = current - previous
+        return when {
+            previous == 0 && current == 0 -> "Tetap (0)"
+            previous == 0 -> "+$delta kunjungan (baru)"
+            delta == 0 -> "Tetap (0%)"
+            delta > 0 -> {
+                val pct = (delta * 100.0 / previous)
+                "+$delta (+${trimNumber(pct)}%)"
+            }
+            else -> {
+                val pct = (delta * 100.0 / previous)
+                "$delta (${trimNumber(pct)}%)"
+            }
+        }
+    }
+
+    private fun normalizeGenderBucket(raw: String?): GenderBucket {
+        return when (raw?.trim()?.uppercase(Locale.ROOT)) {
+            "L", "LK", "LAKI-LAKI", "LAKI LAKI", "MALE", "M" -> GenderBucket.MALE
+            "P", "PR", "PEREMPUAN", "FEMALE", "F" -> GenderBucket.FEMALE
+            else -> GenderBucket.UNKNOWN
+        }
+    }
+
+    private fun normalizeCategoryCode(raw: String?): String {
+        val clean = raw?.trim()?.uppercase(Locale.ROOT).orEmpty()
+        return ParticipantCategory.entries.firstOrNull { it.name == clean }?.name ?: CATEGORY_UNCLASSIFIED
+    }
+
+    private fun categoryDisplayLabel(code: String): String {
+        return ParticipantCategory.entries.firstOrNull { it.name == code }?.title ?: LABEL_UNCLASSIFIED
+    }
+
+    private fun formatYearMonthLabel(yearMonth: String): String {
+        val parts = yearMonth.split("-")
+        val year = parts.getOrNull(0)?.toIntOrNull() ?: return yearMonth
+        val month = parts.getOrNull(1)?.toIntOrNull() ?: return yearMonth
+        val name = INDONESIAN_MONTHS.getOrNull(month - 1) ?: return yearMonth
+        return "$name $year"
+    }
+
+    companion object {
+        const val CATEGORY_UNCLASSIFIED = "UNCLASSIFIED"
+        const val LABEL_UNCLASSIFIED = "Tidak Terklasifikasi"
+        const val LABEL_UNKNOWN_GENDER = "Tidak Diketahui"
+
+        private val INDONESIAN_MONTHS = listOf(
+            "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+            "Juli", "Agustus", "September", "Oktober", "November", "Desember",
         )
     }
 

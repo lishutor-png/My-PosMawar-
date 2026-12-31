@@ -257,7 +257,7 @@ class UserAuthAccountManager(
                     action = DatabaseConstants.AuditAction.CREATE,
                     actorUserId = user.userId,
                     actorDeviceId = hostDeviceId,
-                    summary = "Akun bootstrap awal '${user.username}' dibuat; wajib ganti password pada login pertama.",
+                    summary = "Akun bootstrap awal '${user.username}' dibuat; username dan password dapat diubah kapan saja melalui Pengaturan Akun.",
                     previousVersion = null,
                     newVersion = 1L,
                     createdAt = now,
@@ -268,7 +268,7 @@ class UserAuthAccountManager(
 
         bootstrapStateStore.markBootstrapSeeded()
         if (createdUserId != null) {
-            bootstrapStateStore.setMustChangePassword(createdUserId, true)
+            bootstrapStateStore.setMustChangePassword(createdUserId, false)
             return true
         }
         return false
@@ -1352,6 +1352,62 @@ class UserAuthAccountManager(
             buildSummaryForUser(updated).also {
                 bootstrapStateStore.setMustChangePassword(user.userId, false)
             }
+        }
+    }
+
+    /**
+     * Mengganti username akun sendiri (Ketua Posyandu) setelah verifikasi password saat ini.
+     * Menjaga sesi aktif tetap aman dan mencatat jejak audit tanpa pernah menyimpan password.
+     */
+    suspend fun changeOwnUsername(
+        sessionToken: String,
+        currentPassword: String,
+        newUsername: String,
+        expectedDeviceId: String? = null,
+    ): UserAccountSummary {
+        val validated = when (val res = validateSessionToken(sessionToken, expectedDeviceId, touchActivity = true)) {
+            is UserSessionValidationOutcome.Valid -> res
+            is UserSessionValidationOutcome.Invalid -> throw AuthorizationException(res.errorCode, res.message)
+        }
+        val db = databaseController.hostDatabase
+        val dao = db.managementDao()
+        val user = validated.user
+
+        if (currentPassword.isEmpty() || !PinHasher.verifyCredential(currentPassword, user.pinHash)) {
+            throw AuthorizationException("INVALID_CURRENT_PASSWORD", "Password saat ini tidak cocok.")
+        }
+        val normalizedUsername = normalizeAndValidateUsername(newUsername)
+        if (normalizedUsername.equals(user.username, ignoreCase = true)) {
+            throw IllegalArgumentException("Username baru harus berbeda dari username saat ini.")
+        }
+        val now = clock()
+        return db.withTransaction {
+            val conflict = dao.getActiveUserByUsername(normalizedUsername)
+            if (conflict != null && conflict.userId != user.userId) {
+                throw IllegalArgumentException("Username '$normalizedUsername' sudah digunakan akun lain.")
+            }
+            val updated = user.copy(
+                username = normalizedUsername,
+                updatedAt = now,
+                updatedByUserId = user.userId,
+                version = user.version + 1L,
+            )
+            dao.updateUser(updated)
+            db.syncSecurityDao().insertAuditLog(
+                AuditLogEntity(
+                    auditId = IdGenerator.newPermanentId("aud"),
+                    tableName = "users",
+                    recordId = user.userId,
+                    action = DatabaseConstants.AuditAction.UPDATE,
+                    actorUserId = user.userId,
+                    actorDeviceId = validated.session.deviceId,
+                    summary = "Pengguna '${user.fullName}' mengubah username akun dari '${user.username}' menjadi '$normalizedUsername'.",
+                    previousVersion = user.version,
+                    newVersion = updated.version,
+                    createdAt = now,
+                ),
+            )
+            buildSummaryForUser(updated)
         }
     }
 
